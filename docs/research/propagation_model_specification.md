@@ -966,4 +966,214 @@ Consequently, the version-one transition sequence is:
 
 This convention fixes the graph-time indexing used by the mathematical risk evaluator, simulator, tests, and experiment configurations.
 
+
+
+## 21. Global edge-time budgeted uncertainty set
+
+This section selects a version-one uncertainty-set family for the robust finite-horizon risk model. It specifies a mathematical uncertainty set only. It does not assert that the corresponding robust-risk maximization or allocation optimization has been implemented.
+
+### 21.1 Edge-time uncertainty coordinates
+
+For a graph sequence \(G_{0:H}\), define the set of propagation edge-time coordinates:
+
+\[
+\mathcal I(G_{0:H})
+=
+\left\{
+(e,t):
+t\in\{0,\ldots,H-1\},
+e\in E_t^{\mathrm{prop}}
+\right\}.
+\]
+
+Here, \(E_t^{\mathrm{prop}}\) contains only the propagation edges active in transition graph \(G_t\).
+
+The same edge identifier appearing at different time steps represents distinct uncertainty coordinates. The terminal graph \(G_H\) contributes no propagation coordinates because it does not generate an additional transition.
+
+Let \(N=|\mathcal I(G_{0:H})|\). For compactness, write \(\mathcal I:=\mathcal I(G_{0:H})\) below. When \(N=0\), the uncertainty set contains the unique empty probability tensor.
+
+### 21.2 Global upward budgeted uncertainty set
+
+For each coordinate \(i=(e,t)\in\mathcal I(G_{0:H})\), let:
+
+- \(\hat p_i\) denote its nominal propagation probability;
+- \(\bar p_i\) denote its calibrated upper probability;
+- \(d_i\) denote its normalized upward deviation.
+
+Require:
+
+\[
+0\leq \hat p_i\leq \bar p_i\leq 1,
+\qquad
+0\leq d_i\leq 1.
+\]
+
+The uncertain probability is:
+
+\[
+p_i
+=
+\hat p_i+
+(\bar p_i-\hat p_i)d_i.
+\]
+
+The version-one global upward budgeted uncertainty set is:
+
+\[
+\mathcal P_U(G_{0:H})
+=
+\left\{
+p:
+\begin{array}{l}
+p_i=\hat p_i+(\bar p_i-\hat p_i)d_i,\\
+0\leq d_i\leq 1,\quad \forall i\in\mathcal I,\\
+\displaystyle\sum_{i\in\mathcal I}d_i\leq\Gamma_U
+\end{array}
+\right\}.
+\]
+
+For this version-one specification, the generic uncertainty set \(\mathcal P\) used in Sections 9 and 20 is instantiated as \(\mathcal P_U(G_{0:H})\) for the graph sequence and horizon being evaluated. Thus:
+
+\[
+\mathcal P:=\mathcal P_U(G_{0:H}).
+\]
+
+Accordingly, the generic supremum in Section 20.5 is taken over this selected global upward budgeted family.
+
+The uncertainty budget satisfies:
+
+\[
+0\leq\Gamma_U\leq N.
+\]
+
+The budget is global across all propagation edge-time coordinates in the evaluated horizon. It is not independently reset for each edge, agent, or transition.
+
+The following properties follow directly from the definition:
+
+1. Nominal inclusion: \(\hat p\in\mathcal P_U\).
+2. Zero budget: \(\Gamma_U=0\) permits only the nominal tensor.
+3. Full budget: \(\Gamma_U=N\) permits the complete coordinate-wise upper box.
+4. Set monotonicity: increasing \(\Gamma_U\) cannot shrink the admissible set.
+5. Empty coordinate set: when \(N=0\), the set contains the unique empty tensor.
+
+The uncertainty budget \(\Gamma_U\) is distinct from the protected-resource risk tolerance \(\Gamma\) in Sections 9 and 20. The former controls admissible probability deviations; the latter limits robust protected-resource compromise risk.
+
+### 21.3 Horizon-wide uncertainty realization
+
+One admissible probability tensor is selected before stochastic simulation begins and remains fixed throughout the evaluated horizon.
+
+The selected tensor contains the probabilities corresponding to the active propagation edges in their respective transition graphs. Its selection does not change the graph sequence, allocation schedule, initial compromise state, or transition timing.
+
+Conditional independence of edge-time propagation attempts remains as specified in Section 16.
+
+The uncertainty budget is shared across the entire finite horizon. This is not an adaptive adversary that observes propagation outcomes and changes future probabilities.
+
+Repeated receding-horizon evaluations do not, by themselves, establish an indefinitely repeated process risk guarantee. Section 20.6 remains applicable.
+
+### 21.4 Robust risk under the selected uncertainty set
+
+Using the complete risk-function notation from Section 20.5, define:
+
+\[
+R_H^{\mathrm{rob},U}
+(x;G_{0:H},z_0)
+=
+\sup_{p\in\mathcal P_U(G_{0:H})}
+R_H(x,p;G_{0:H},z_0).
+\]
+
+The corresponding finite-horizon risk constraint is:
+
+\[
+R_H^{\mathrm{rob},U}
+(x;G_{0:H},z_0)
+\leq\Gamma.
+\]
+
+This definition specifies the objective of worst-case risk evaluation over the selected admissible probability tensors. It does not establish that the supremum can be computed exactly or efficiently for arbitrary networks.
+
+### 21.5 Coordinate-wise monotonicity of protected-event risk
+
+Under the propagation assumptions already specified in this document, protected-event risk is nondecreasing when any propagation probability is increased while all other inputs remain fixed.
+
+Consider two admissible fixed probability tensors \(p\) and \(q\) satisfying:
+
+\[
+p_i\leq q_i
+\qquad
+\forall i\in\mathcal I.
+\]
+
+Couple the two simulations using the same independent uniform random variable \(U_i\sim\operatorname{Uniform}(0,1)\) for every edge-time attempt coordinate.
+
+An attempt succeeds under tensor \(p\) when \(U_i<p_i\), and under tensor \(q\) when \(U_i<q_i\). Therefore, every attempt that succeeds under \(p\) also succeeds under \(q\).
+
+For the same initial compromise state, graph sequence, and deterministic allocation schedule, synchronous propagation and persistent compromise imply by induction over transitions that every node compromised under the \(p\) simulation is also compromised under the \(q\) simulation at the corresponding time.
+
+Consequently, the protected-resource event under \(p\) is contained in the protected-resource event under \(q\). Taking probabilities gives:
+
+\[
+R_H(x,p;G_{0:H},z_0)
+\leq
+R_H(x,q;G_{0:H},z_0).
+\]
+
+This establishes coordinate-wise monotonicity under the stated coupling assumptions.
+
+It does not establish convexity of the risk function, submodularity, greedy optimality, or computational tractability of the budgeted worst-case optimization.
+
+### 21.6 Calibration and evidence requirements
+
+The nominal and upper probabilities must be justified by an explicit calibration procedure.
+
+Experiment metadata must identify, at minimum:
+
+- the source data and collection procedure;
+- the operational interpretation and mapping of propagation events to typed graph edges;
+- the estimation procedure for nominal probabilities;
+- the estimation procedure for upper probabilities;
+- sample sizes and observation windows;
+- pooling, stratification, and smoothing choices;
+- the selected global uncertainty budget;
+- sensitivity analyses and limitations on transfer to LLM-agent networks.
+
+A calibrated upper probability is not automatically a statistically valid confidence bound. Any claimed coverage level requires a separately justified statistical procedure and its assumptions.
+
+Network intrusion datasets may inform selected attack-pattern or event-frequency components, but they do not directly establish the transition probabilities of typed, stateful LLM-agent capability networks.
+
+### 21.7 Separation from Monte Carlo sampling error
+
+The fixed-probability Hoeffding interval described in the implementation applies to Monte Carlo sampling error for a specified probability tensor.
+
+It does not quantify uncertainty in the propagation probabilities, certify the supremum over \(\mathcal P_U\), or provide a robust-risk confidence bound.
+
+A future robust-risk implementation must distinguish:
+
+1. uncertainty-set construction and calibration error;
+2. worst-case probability-tensor search error;
+3. Monte Carlo sampling error for evaluated tensors;
+4. optimization error in the outer capability-allocation problem.
+
+Maximizing noisy Monte Carlo point estimates over candidate tensors does not, by itself, establish a valid upper bound on worst-case risk.
+
+Any approximation, numerical tolerance, search restriction, or statistical correction must be explicitly documented before making a robust-risk guarantee.
+
+### 21.8 Implementation and revision boundary
+
+This section specifies the mathematical uncertainty-set design only.
+
+It does not claim that the repository currently contains:
+
+- an uncertainty-set data structure;
+- a calibrated nominal/upper probability tensor;
+- a worst-case risk oracle;
+- an exact or approximate robust-risk optimizer;
+- a certified robust-risk upper bound;
+- a capability-allocation optimizer enforcing the robust constraint.
+
+These remain implementation and validation tasks. The fixed-probability simulator and estimator retain their existing semantics until separately revised, tested, and documented.
+
+The global budgeted uncertainty set is a version-one research choice. Alternative uncertainty families and adaptive adversarial models remain possible extensions requiring separate specifications.
+
+
 **End of specification.**
