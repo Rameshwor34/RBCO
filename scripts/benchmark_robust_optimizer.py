@@ -25,6 +25,7 @@ from rbco.graphs.types import (
     NodeType,
     PropagationEdge,
 )
+from rbco.risk.bernstein import bernstein_box_bounds
 from rbco.risk.robust_certificate import verify_robust_risk_certificate
 from rbco.risk.robust_objective import (
     RobustRiskPolynomial,
@@ -145,12 +146,53 @@ def _run_case(
     *,
     measure_memory: bool,
 ) -> None:
+    total_start = perf_counter()
     setup_start = perf_counter()
     polynomial, known_optimum, transition_count = _build_instance(
         family,
         coordinate_count,
     )
     setup_seconds = perf_counter() - setup_start
+    coordinate_count = len(polynomial.coordinates)
+    lower_box = {
+        coordinate: Fraction(0)
+        for coordinate in polynomial.coordinates
+    }
+    upper_box = {
+        coordinate: Fraction(1)
+        for coordinate in polynomial.coordinates
+    }
+    bound_start = perf_counter()
+    root_upper_bound = bernstein_box_bounds(
+        polynomial,
+        lower_box,
+        upper_box,
+        max_coordinates=max(COORDINATE_COUNTS),
+    ).upper_bound
+    root_bound_seconds = perf_counter() - bound_start
+    saturated = []
+    remaining = polynomial.gamma_u
+    for _ in polynomial.coordinates:
+        increase = min(Fraction(1), remaining)
+        saturated.append(increase)
+        remaining -= increase
+    initial_lower_bound = polynomial.evaluate_deviations(
+        dict(zip(polynomial.coordinates, saturated))
+    )
+    nonzero_coefficients = sum(
+        coefficient != 0
+        for coefficient in polynomial.deviation_coefficients
+    )
+    maximum_degree = max(
+        (
+            bin(mask).count("1")
+            for mask, coefficient in enumerate(
+                polynomial.deviation_coefficients
+            )
+            if coefficient
+        ),
+        default=0,
+    )
 
     if measure_memory:
         tracemalloc.start()
@@ -175,15 +217,35 @@ def _run_case(
             "enclose its analytical optimum."
         )
 
+    verification_start = perf_counter()
     verify_robust_risk_certificate(polynomial, certificate)
+    verification_seconds = perf_counter() - verification_start
+    partition_stack = [(certificate.root, 0)]
+    maximum_depth = 0
+    while partition_stack:
+        node, depth = partition_stack.pop()
+        maximum_depth = max(maximum_depth, depth)
+        if node.children is not None:
+            partition_stack.extend(
+                (child, depth + 1)
+                for child in node.children
+            )
+    total_seconds = perf_counter() - total_start
     print(
-        f"{family},{coordinate_count},{known_optimum},"
+        f"{family},{coordinate_count},{transition_count},"
+        f"{nonzero_coefficients},{maximum_degree},{known_optimum},"
+        f"{root_upper_bound},{initial_lower_bound},"
         f"{certificate.lower_bound},{certificate.upper_bound},"
-        f"{certificate.upper_bound - known_optimum},"
-        f"{certificate.optimality_gap},{certificate.status},"
-        f"{transition_count},{certificate.explored_boxes},"
-        f"{certificate.subdivisions},{setup_seconds:.6f},"
-        f"{elapsed_seconds:.6f},{peak_memory}"
+        f"{certificate.optimality_gap},{TOLERANCE},"
+        f"{certificate.explored_boxes},"
+        f"{certificate.pruned_infeasible_boxes},"
+        f"{certificate.pruned_by_bound_boxes},"
+        f"{certificate.resource_limited_boxes},"
+        f"{certificate.subdivisions},{maximum_depth},"
+        f"{certificate.status},{setup_seconds:.6f},"
+        f"{root_bound_seconds:.6f},{elapsed_seconds:.6f},"
+        f"{verification_seconds:.6f},{total_seconds:.6f},"
+        f"{peak_memory}"
     )
 
 
@@ -202,6 +264,7 @@ def main() -> None:
     print(f"# Python {sys.version.split()[0]}")
     print(f"# Platform {platform.platform()}")
     print(f"# tolerance={TOLERANCE}; max_nodes={MAX_NODES}; budget=1")
+    print("# algorithm=bernstein-bnb-v1; timing_runs=1; random_seed=not_applicable")
     print(f"# tracemalloc={arguments.measure_memory}")
     coordinate_counts = (
         MEMORY_COORDINATE_COUNTS
@@ -214,9 +277,12 @@ def main() -> None:
             f"{MEMORY_COORDINATE_COUNTS}"
         )
     print(
-        "family,coordinates,analytical_optimum,lower_bound,upper_bound,"
-        "upper_excess,gap,status,transitions,explored_boxes,subdivisions,"
-        "setup_seconds,optimizer_seconds,peak_traced_bytes"
+        "family,coordinates,transitions,nonzero_coefficients,max_degree,"
+        "analytical_optimum,root_upper,initial_lower,lower_bound,upper_bound,"
+        "gap,epsilon,explored_nodes,pruned_infeasible,pruned_by_bound,"
+        "resource_limited_nodes,subdivisions,max_depth,status,setup_seconds,"
+        "root_bound_seconds,optimizer_seconds,verification_seconds,"
+        "total_seconds,peak_traced_bytes"
     )
     for coordinate_count in coordinate_counts:
         for family in ("chain", "parallel"):

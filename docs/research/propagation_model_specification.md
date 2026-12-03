@@ -1170,15 +1170,22 @@ exact binary values), and rejects more than 16 coordinates by default. Its
 coordinate limit is configurable. It does not optimize over the uncertainty
 set.
 
-The repository does not claim to contain:
+The repository also provides an exact rational multilinear polynomial
+builder, Bernstein box bounds, and a small-instance branch-and-bound search
+with a certificate verifier. For a polynomial built from validated inputs,
+the search returns a feasible lower bound and a rational upper bound over the
+global budgeted domain. A verified zero gap supports an exact optimum claim;
+a verified gap at most the requested positive tolerance supports only an
+epsilon-optimal claim. A resource-limited certificate may have a larger gap
+and must not be described as optimal. The verifier independently reconstructs
+partition coverage and recomputes multilinear corner bounds, but the codebase
+is not formally verified.
 
-- a calibrated nominal/upper probability tensor;
-- a worst-case risk oracle;
-- an exact or approximate robust-risk optimizer;
-- a certified robust-risk upper bound;
-- a capability-allocation optimizer enforcing the robust constraint.
-
-These remain implementation and validation tasks. The fixed-probability simulator and estimator retain their existing semantics until separately revised, tested, and documented.
+The implementation does not supply calibrated nominal/upper probabilities,
+establish that the calibration procedure is valid, guarantee scalable
+worst-case optimization, or provide a capability-allocation optimizer that
+enforces the robust constraint. The fixed-probability simulator and estimator
+retain their existing semantics.
 
 The global budgeted uncertainty set is a version-one research choice. Alternative uncertainty families and adaptive adversarial models remain possible extensions requiring separate specifications.
 

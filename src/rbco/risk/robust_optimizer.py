@@ -56,22 +56,35 @@ def _validate_limit(value: int, name: str, minimum: int) -> None:
 def _freeze_partition(
     node: _MutablePartitionNode,
 ) -> BernsteinPartitionNode:
-    children = node.children
-    frozen_children = None
+    frozen_nodes: dict[int, BernsteinPartitionNode] = {}
+    stack = [(node, False)]
 
-    if children is not None:
-        frozen_children = (
-            _freeze_partition(children[0]),
-            _freeze_partition(children[1]),
+    while stack:
+        current, children_processed = stack.pop()
+        children = current.children
+
+        if children is not None and not children_processed:
+            stack.append((current, True))
+            stack.append((children[1], False))
+            stack.append((children[0], False))
+            continue
+
+        frozen_children = None
+        if children is not None:
+            frozen_children = (
+                frozen_nodes.pop(id(children[0])),
+                frozen_nodes.pop(id(children[1])),
+            )
+
+        frozen_nodes[id(current)] = BernsteinPartitionNode(
+            split_coordinate_index=current.split_coordinate_index,
+            split_value=current.split_value,
+            children=frozen_children,
+            leaf_kind=current.leaf_kind,
+            upper_bound=current.upper_bound,
         )
 
-    return BernsteinPartitionNode(
-        split_coordinate_index=node.split_coordinate_index,
-        split_value=node.split_value,
-        children=frozen_children,
-        leaf_kind=node.leaf_kind,
-        upper_bound=node.upper_bound,
-    )
+    return frozen_nodes[id(node)]
 
 
 def _feasible_corner_candidates(

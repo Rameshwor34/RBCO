@@ -1,6 +1,7 @@
 from dataclasses import replace
 from fractions import Fraction
 import unittest
+from unittest.mock import patch
 
 from rbco.risk.robust_optimizer import maximize_robust_risk
 from rbco.risk.robust_certificate import (
@@ -310,6 +311,53 @@ class TestRobustRiskOptimizer(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "inconsistent"):
             verify_robust_risk_certificate(polynomial, forged)
+
+    def test_verifier_does_not_call_search_bernstein_bound_routine(self):
+        polynomial = make_polynomial(
+            (Fraction(0), Fraction(0), Fraction(0), Fraction(1))
+        )
+        certificate = maximize_robust_risk(
+            polynomial,
+            Fraction(1, 1000),
+            max_nodes=20_000,
+        )
+
+        with patch(
+            "rbco.risk.bernstein.bernstein_box_bounds",
+            side_effect=AssertionError("search bound routine was called"),
+        ):
+            verify_robust_risk_certificate(polynomial, certificate)
+
+    def test_deep_partition_freezing_is_iterative(self):
+        coordinate = EdgeTimeCoordinate("edge", 0)
+        polynomial = make_polynomial(
+            (Fraction(0), Fraction(1)),
+            coordinates=(coordinate,),
+            gamma_u=Fraction(1, 2),
+        )
+
+        certificate = maximize_robust_risk(
+            polynomial,
+            Fraction(1, 1 << 2000),
+            max_nodes=4096,
+            max_coordinates=1,
+        )
+
+        stack = [(certificate.root, 0)]
+        maximum_depth = 0
+        while stack:
+            node, depth = stack.pop()
+            maximum_depth = max(maximum_depth, depth)
+            if node.children is not None:
+                stack.extend((child, depth + 1) for child in node.children)
+
+        self.assertGreater(maximum_depth, 1000)
+        self.assertEqual(certificate.status, "epsilon_optimal")
+        self.assertEqual(
+            certificate.optimality_gap,
+            Fraction(1, 1 << 2000),
+        )
+        verify_robust_risk_certificate(polynomial, certificate)
 
     def test_invalid_tolerance_and_limits_are_rejected(self):
         polynomial = make_polynomial(
