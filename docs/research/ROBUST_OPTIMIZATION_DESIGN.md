@@ -3,10 +3,10 @@
 ## Status and scope
 
 The current implementation constructs an exact multilinear polynomial for
-the horizon-wide protected-resource risk. This document selects and derives
-the first certified optimization primitive: exact Bernstein bounds on an
-axis-aligned box. It does not specify a completed optimizer or claim a
-worst-case risk result.
+the horizon-wide protected-resource risk. Exact Bernstein box bounds and a
+small-instance branch-and-bound implementation are available. The optimizer
+returns an exact-optimum, epsilon-optimality, or resource-limited certificate;
+an exact optimum is claimed only when its lower and upper bounds coincide.
 
 The objective is
 
@@ -75,15 +75,19 @@ with the fixed-tensor exact evaluator.
 
 ## Branch-and-bound design
 
-A future deterministic branch-and-bound can begin with the unit box and
-maintain a partition tree of rational boxes. A box can be discarded as
-infeasible when \(\sum_i\ell_i>\Gamma_U\). Otherwise its lower corner
-\(\ell\) is feasible and supplies an exact rational incumbent candidate;
-its Bernstein upper bound is a certified bound on every feasible point in
-the box. Bisecting a nonzero-width coordinate creates two children whose
-union covers the parent. A verifier can reconstruct the tree, recheck every
-split and infeasibility decision, recompute each leaf's Bernstein
-coefficients, and independently evaluate the recorded feasible witness.
+The deterministic branch-and-bound begins with the unit box and maintains a
+partition tree of rational boxes. A box is discarded as infeasible when
+\(\sum_i\ell_i>\Gamma_U\). Otherwise its lower corner \(\ell\) and a
+deterministic budget-filled point are checked as feasible rational incumbent
+candidates; its Bernstein upper bound is valid for every feasible point in
+the box. The search bisects a widest nonzero coordinate, with stable
+coordinate-order tie breaking. Each split creates two children whose union
+covers the parent.
+
+The certificate verifier reconstructs the tree from the unit box, checks
+every split and infeasibility decision, recomputes each bounded leaf's
+Bernstein coefficients, evaluates the recorded feasible witness, and
+aggregates the leaf bounds. It does not rerun the branch-and-bound search.
 
 For an absolute tolerance \(\epsilon>0\), report epsilon-optimal completion
 only when the feasible incumbent \(L\) and global certified upper bound
@@ -93,10 +97,26 @@ domain, and feasible lower corners give a convergent route to any positive
 tolerance; worst-case work remains exponential and can be very large.
 An exact-equality claim needs a separate proof or certificate.
 
-The bound primitive implemented alongside this design is deliberately
-smaller than this optimizer: it returns the exact Bernstein coefficients
-and their minimum and maximum for one box. It does not split boxes, find
-incumbents, enforce a global gap, or produce a certificate.
+The implementation reports `exact_optimum` only when the independently
+verifiable bounds satisfy \(U=L\). A positive gap no larger than the requested
+tolerance is reported as `epsilon_optimal`; a larger gap after reaching the
+node limit is `resource_limit` and is not an epsilon-optimality claim.
+`verify_robust_risk_certificate` checks the polynomial hash and coordinate
+order, the witness, each partition split, infeasible leaves, every bounded
+leaf's recomputed Bernstein upper bound, aggregate counters, and the final
+gap. Its proof applies to the exact polynomial and budget encoded by the
+verified input, not to the statistical calibration of that polynomial.
+The certificate distinguishes infeasible boxes, boxes closed by the gap
+test, and boxes left on the frontier by the node limit; it records explored
+boxes, both pruning counts, resource-limited leaves, subdivisions, the
+requested tolerance, coordinate order, arithmetic model, and polynomial
+SHA-256 identity.
+
+`bernstein_box_bounds` is also available as a standalone primitive. The
+optimizer defaults to at most eight coordinates and 4096 partition nodes;
+both limits are configurable. If the node limit prevents the gap target
+from being met, the result remains a valid lower/upper bound but is not
+epsilon-optimal. Both modules retain exponential worst-case complexity.
 
 ## Alternative global methods
 

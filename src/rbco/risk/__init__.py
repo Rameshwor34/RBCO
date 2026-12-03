@@ -9,6 +9,25 @@ from rbco.risk.exact import (
     DEFAULT_MAX_EXACT_COORDINATES,
     evaluate_fixed_tensor_risk_exact,
 )
+from rbco.risk.bernstein import (
+    BernsteinBoxBounds,
+    bernstein_box_bounds,
+)
+from rbco.risk.robust_certificate import (
+    BernsteinPartitionNode,
+    RobustRiskOptimizationCertificate,
+    robust_polynomial_sha256,
+    verify_robust_risk_certificate,
+)
+from rbco.risk.robust_objective import (
+    RobustRiskPolynomial,
+    build_robust_risk_polynomial,
+)
+from rbco.risk.robust_optimizer import (
+    DEFAULT_MAX_BNB_COORDINATES,
+    DEFAULT_MAX_BNB_NODES,
+    maximize_robust_risk,
+)
 
 __all__ = [
     "RiskEstimate",
@@ -16,4 +35,15 @@ __all__ = [
     "protected_event_occurred",
     "DEFAULT_MAX_EXACT_COORDINATES",
     "evaluate_fixed_tensor_risk_exact",
+    "BernsteinBoxBounds",
+    "bernstein_box_bounds",
+    "RobustRiskPolynomial",
+    "build_robust_risk_polynomial",
+    "BernsteinPartitionNode",
+    "RobustRiskOptimizationCertificate",
+    "robust_polynomial_sha256",
+    "verify_robust_risk_certificate",
+    "DEFAULT_MAX_BNB_COORDINATES",
+    "DEFAULT_MAX_BNB_NODES",
+    "maximize_robust_risk",
 ]

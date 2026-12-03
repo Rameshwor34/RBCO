@@ -1,0 +1,321 @@
+"""Certified small-instance branch-and-bound for robust risk polynomials."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from fractions import Fraction
+from math import isfinite
+from numbers import Rational, Real
+
+from rbco.risk.bernstein import bernstein_box_bounds
+from rbco.risk.exact import DEFAULT_MAX_EXACT_COORDINATES
+from rbco.risk.robust_certificate import (
+    BernsteinPartitionNode,
+    RobustRiskOptimizationCertificate,
+    robust_polynomial_sha256,
+)
+from rbco.risk.robust_objective import RobustRiskPolynomial
+
+
+DEFAULT_MAX_BNB_COORDINATES = 8
+DEFAULT_MAX_BNB_NODES = 4096
+
+
+@dataclass(slots=True)
+class _MutablePartitionNode:
+    split_coordinate_index: int | None = None
+    split_value: Fraction | None = None
+    children: tuple[_MutablePartitionNode, _MutablePartitionNode] | None = None
+    leaf_kind: str | None = None
+    upper_bound: Fraction | None = None
+
+
+def _as_fraction(value: Real, name: str) -> Fraction:
+    if isinstance(value, bool) or not isinstance(value, Real):
+        raise TypeError(f"{name} must be real and cannot be Boolean.")
+
+    if isinstance(value, Rational):
+        return Fraction(value)
+
+    numeric_value = float(value)
+
+    if not isfinite(numeric_value):
+        raise ValueError(f"{name} must be finite.")
+
+    return Fraction.from_float(numeric_value)
+
+
+def _validate_limit(value: int, name: str, minimum: int) -> None:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an integer and cannot be Boolean.")
+
+    if value < minimum:
+        raise ValueError(f"{name} must be at least {minimum}.")
+
+
+def _freeze_partition(
+    node: _MutablePartitionNode,
+) -> BernsteinPartitionNode:
+    children = node.children
+    frozen_children = None
+
+    if children is not None:
+        frozen_children = (
+            _freeze_partition(children[0]),
+            _freeze_partition(children[1]),
+        )
+
+    return BernsteinPartitionNode(
+        split_coordinate_index=node.split_coordinate_index,
+        split_value=node.split_value,
+        children=frozen_children,
+        leaf_kind=node.leaf_kind,
+        upper_bound=node.upper_bound,
+    )
+
+
+def _feasible_corner_candidates(
+    lower: tuple[Fraction, ...],
+    upper: tuple[Fraction, ...],
+    gamma_u: Fraction,
+) -> tuple[tuple[Fraction, ...], ...]:
+    candidates = [lower]
+    saturated = list(lower)
+    remaining = gamma_u - sum(lower, Fraction(0))
+
+    for index, (lower_value, upper_value) in enumerate(zip(lower, upper)):
+        increase = min(upper_value - lower_value, remaining)
+        saturated[index] += increase
+        remaining -= increase
+
+    candidates.append(tuple(saturated))
+    return tuple(candidates)
+
+
+def maximize_robust_risk(
+    polynomial: RobustRiskPolynomial,
+    absolute_tolerance: Real,
+    *,
+    max_nodes: int = DEFAULT_MAX_BNB_NODES,
+    max_coordinates: int = DEFAULT_MAX_BNB_COORDINATES,
+) -> RobustRiskOptimizationCertificate:
+    """Search the global budgeted domain with exact Bernstein bounds.
+
+    Returns a certificate containing a feasible rational lower-bound
+    witness and a global rational upper bound. ``epsilon_optimal`` is
+    reported only when their gap is at most ``absolute_tolerance``.
+    Otherwise the valid certificate has ``resource_limit`` status.
+
+    The search is deterministic. Its worst-case work is exponential in
+    coordinate count and may require many subdivisions; the defaults cap
+    the search at eight coordinates and 4096 partition nodes. Rational
+    tolerances are preserved, and other real tolerances are interpreted as
+    exact binary Python-float values.
+    """
+
+    if not isinstance(polynomial, RobustRiskPolynomial):
+        raise TypeError("polynomial must be a RobustRiskPolynomial.")
+
+    tolerance = _as_fraction(absolute_tolerance, "absolute_tolerance")
+    if tolerance <= 0:
+        raise ValueError("absolute_tolerance must be positive.")
+
+    _validate_limit(max_nodes, "max_nodes", 1)
+    _validate_limit(max_coordinates, "max_coordinates", 0)
+
+    coordinates = polynomial.coordinates
+    coordinate_count = len(coordinates)
+
+    if coordinate_count > max_coordinates:
+        raise ValueError(
+            "Exact robust-risk optimization supports at most "
+            f"{max_coordinates} coordinates; polynomial has "
+            f"{coordinate_count}."
+        )
+
+    if coordinate_count > DEFAULT_MAX_EXACT_COORDINATES:
+        raise ValueError(
+            "Exact robust-risk optimization cannot exceed the fixed-tensor "
+            f"limit of {DEFAULT_MAX_EXACT_COORDINATES} coordinates."
+        )
+
+    zero_box = tuple(Fraction(0) for _ in coordinates)
+    unit_box = tuple(Fraction(1) for _ in coordinates)
+    initial_witness = zero_box
+    initial_lower_bound = polynomial.evaluate_deviations(
+        dict(zip(coordinates, initial_witness))
+    )
+    incumbent = [initial_lower_bound, initial_witness]
+    root = _MutablePartitionNode()
+    stack: list[
+        tuple[
+            _MutablePartitionNode,
+            tuple[Fraction, ...],
+            tuple[Fraction, ...],
+            int,
+        ]
+    ] = [(root, zero_box, unit_box, 0)]
+    explored_boxes = 0
+    pruned_infeasible_boxes = 0
+    pruned_by_bound_boxes = 0
+    resource_limited_boxes = 0
+    subdivisions = 0
+
+    while stack:
+        node, lower, upper, reserved_nodes = stack.pop()
+        explored_boxes += 1
+
+        if sum(lower, Fraction(0)) > polynomial.gamma_u:
+            node.leaf_kind = "infeasible"
+            pruned_infeasible_boxes += 1
+            continue
+
+        bernstein = bernstein_box_bounds(
+            polynomial,
+            dict(zip(coordinates, lower)),
+            dict(zip(coordinates, upper)),
+            max_coordinates=max_coordinates,
+        )
+
+        for candidate in _feasible_corner_candidates(
+            lower,
+            upper,
+            polynomial.gamma_u,
+        ):
+            candidate_risk = polynomial.evaluate_deviations(
+                dict(zip(coordinates, candidate))
+            )
+            if candidate_risk > incumbent[0]:
+                incumbent[0] = candidate_risk
+                incumbent[1] = candidate
+
+        if bernstein.upper_bound - incumbent[0] <= tolerance:
+            node.leaf_kind = "gap_pruned"
+            node.upper_bound = bernstein.upper_bound
+            pruned_by_bound_boxes += 1
+            continue
+
+        splittable = [
+            index
+            for index, (lower_value, upper_value) in enumerate(
+                zip(lower, upper)
+            )
+            if lower_value < upper_value
+        ]
+
+        if not splittable:
+            node.leaf_kind = "gap_pruned"
+            node.upper_bound = bernstein.upper_bound
+            pruned_by_bound_boxes += 1
+            continue
+
+        if explored_boxes + reserved_nodes + 2 > max_nodes:
+            node.leaf_kind = "resource_limit"
+            node.upper_bound = bernstein.upper_bound
+            resource_limited_boxes += 1
+            continue
+
+        split_index = max(
+            splittable,
+            key=lambda index: (
+                upper[index] - lower[index],
+                -index,
+            ),
+        )
+        split_value = (lower[split_index] + upper[split_index]) / 2
+        left_node = _MutablePartitionNode()
+        right_node = _MutablePartitionNode()
+        node.split_coordinate_index = split_index
+        node.split_value = split_value
+        node.children = (left_node, right_node)
+        subdivisions += 1
+
+        left_upper = list(upper)
+        left_upper[split_index] = split_value
+        right_lower = list(lower)
+        right_lower[split_index] = split_value
+
+        stack.append(
+            (
+                right_node,
+                tuple(right_lower),
+                upper,
+                reserved_nodes,
+            )
+        )
+        stack.append(
+            (
+                left_node,
+                lower,
+                tuple(left_upper),
+                reserved_nodes + 1,
+            )
+        )
+
+    leaf_upper_bounds = []
+    verification_stack = [(root, zero_box, unit_box)]
+
+    while verification_stack:
+        node, lower, upper = verification_stack.pop()
+
+        if node.children is None:
+            if node.leaf_kind in ("gap_pruned", "resource_limit"):
+                if node.upper_bound is None:
+                    raise RuntimeError(
+                        "Internal bounded leaf is missing its upper bound."
+                    )
+                leaf_upper_bounds.append(node.upper_bound)
+            continue
+
+        split_index = node.split_coordinate_index
+        split_value = node.split_value
+        if split_index is None or split_value is None:
+            raise RuntimeError("Internal partition node is malformed.")
+        left_upper = list(upper)
+        left_upper[split_index] = split_value
+        right_lower = list(lower)
+        right_lower[split_index] = split_value
+        left_node, right_node = node.children
+        verification_stack.append(
+            (right_node, tuple(right_lower), upper)
+        )
+        verification_stack.append(
+            (left_node, lower, tuple(left_upper))
+        )
+
+    if not leaf_upper_bounds:
+        raise RuntimeError("Branch-and-bound produced no feasible leaf.")
+
+    lower_bound = incumbent[0]
+    upper_bound = max([lower_bound] + leaf_upper_bounds)
+    gap = upper_bound - lower_bound
+    if gap == 0:
+        status = "exact_optimum"
+        termination_reason = "bounds_equal"
+    elif gap <= tolerance:
+        status = "epsilon_optimal"
+        termination_reason = "gap_tolerance"
+    else:
+        status = "resource_limit"
+        termination_reason = "max_nodes"
+
+    return RobustRiskOptimizationCertificate(
+        algorithm_version="bernstein-bnb-v1",
+        arithmetic_model="exact-fraction",
+        polynomial_sha256=robust_polynomial_sha256(polynomial),
+        coordinate_order=coordinates,
+        absolute_tolerance=tolerance,
+        max_nodes=max_nodes,
+        max_coordinates=max_coordinates,
+        root=_freeze_partition(root),
+        witness_deviations=tuple(incumbent[1]),
+        lower_bound=lower_bound,
+        upper_bound=upper_bound,
+        explored_boxes=explored_boxes,
+        pruned_infeasible_boxes=pruned_infeasible_boxes,
+        pruned_by_bound_boxes=pruned_by_bound_boxes,
+        resource_limited_boxes=resource_limited_boxes,
+        subdivisions=subdivisions,
+        status=status,
+        termination_reason=termination_reason,
+    )
