@@ -28,3 +28,5 @@ Thumbs.db
 *.npz
 *.parquet
 *.pkl
+# Keep downloaded CIC-IDS2017 CSV data local; do not publish dataset files.
+/MachineLearningCVE/*.csv
