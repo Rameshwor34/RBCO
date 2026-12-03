@@ -1162,9 +1162,16 @@ Any approximation, numerical tolerance, search restriction, or statistical corre
 
 This section specifies the mathematical uncertainty-set design only.
 
-It does not claim that the repository currently contains:
+The repository provides immutable edge-time uncertainty-set types and an
+exact evaluator for a supplied fixed probability tensor on small instances.
+The evaluator enumerates all \(2^N\) edge-time attempt assignments, returns
+an exact rational probability (including for floats interpreted as their
+exact binary values), and rejects more than 16 coordinates by default. Its
+coordinate limit is configurable. It does not optimize over the uncertainty
+set.
 
-- an uncertainty-set data structure;
+The repository does not claim to contain:
+
 - a calibrated nominal/upper probability tensor;
 - a worst-case risk oracle;
 - an exact or approximate robust-risk optimizer;
