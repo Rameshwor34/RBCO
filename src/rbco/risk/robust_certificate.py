@@ -1,0 +1,427 @@
+"""Certificate records and independent verification for robust-risk search."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from fractions import Fraction
+import hashlib
+import json
+
+from rbco.risk.bernstein import bernstein_box_bounds
+from rbco.risk.robust_objective import RobustRiskPolynomial
+from rbco.uncertainty.types import EdgeTimeCoordinate
+
+
+@dataclass(frozen=True, slots=True)
+class BernsteinPartitionNode:
+    """One exact bisection-tree node or one certified leaf."""
+
+    split_coordinate_index: int | None
+    split_value: Fraction | None
+    children: tuple[BernsteinPartitionNode, BernsteinPartitionNode] | None
+    leaf_kind: str | None
+    upper_bound: Fraction | None
+
+    def __post_init__(self) -> None:
+        if self.split_coordinate_index is None:
+            if (
+                self.split_value is not None
+                or self.children is not None
+                or self.leaf_kind
+                not in ("infeasible", "gap_pruned", "resource_limit")
+            ):
+                raise ValueError("Invalid Bernstein partition leaf.")
+
+            if self.leaf_kind == "infeasible":
+                if self.upper_bound is not None:
+                    raise ValueError(
+                        "An infeasible leaf cannot have an upper bound."
+                    )
+            elif not isinstance(self.upper_bound, Fraction):
+                raise TypeError(
+                    "A bounded leaf requires an exact Fraction upper bound."
+                )
+            return
+
+        if (
+            isinstance(self.split_coordinate_index, bool)
+            or not isinstance(self.split_coordinate_index, int)
+            or self.split_coordinate_index < 0
+        ):
+            raise ValueError("Split coordinate index must be nonnegative.")
+
+        if not isinstance(self.split_value, Fraction):
+            raise TypeError("Split value must be a Fraction.")
+
+        if (
+            not isinstance(self.children, tuple)
+            or len(self.children) != 2
+            or any(
+                not isinstance(child, BernsteinPartitionNode)
+                for child in self.children
+            )
+        ):
+            raise TypeError("A split node requires exactly two child nodes.")
+
+        if self.leaf_kind is not None or self.upper_bound is not None:
+            raise ValueError("A split node cannot contain leaf data.")
+
+
+@dataclass(frozen=True, slots=True)
+class RobustRiskOptimizationCertificate:
+    """Exact search bounds, feasible witness, and partition proof record."""
+
+    algorithm_version: str
+    arithmetic_model: str
+    polynomial_sha256: str
+    coordinate_order: tuple[EdgeTimeCoordinate, ...]
+    absolute_tolerance: Fraction
+    max_nodes: int
+    max_coordinates: int
+    root: BernsteinPartitionNode
+    witness_deviations: tuple[Fraction, ...]
+    lower_bound: Fraction
+    upper_bound: Fraction
+    explored_boxes: int
+    pruned_infeasible_boxes: int
+    pruned_by_bound_boxes: int
+    resource_limited_boxes: int
+    subdivisions: int
+    status: str
+    termination_reason: str
+
+    def __post_init__(self) -> None:
+        coordinates = tuple(self.coordinate_order)
+        witness = tuple(self.witness_deviations)
+
+        if any(
+            not isinstance(coordinate, EdgeTimeCoordinate)
+            for coordinate in coordinates
+        ):
+            raise TypeError("Certificate coordinates are invalid.")
+
+        if len(set(coordinates)) != len(coordinates):
+            raise ValueError("Certificate coordinates must be unique.")
+
+        if len(witness) != len(coordinates):
+            raise ValueError(
+                "Witness deviations must match the coordinate count."
+            )
+
+        if any(not isinstance(value, Fraction) for value in witness):
+            raise TypeError("Witness deviations must be Fractions.")
+
+        for name, value in (
+            ("absolute_tolerance", self.absolute_tolerance),
+            ("lower_bound", self.lower_bound),
+            ("upper_bound", self.upper_bound),
+        ):
+            if not isinstance(value, Fraction):
+                raise TypeError(f"{name} must be a Fraction.")
+
+        if self.absolute_tolerance <= 0:
+            raise ValueError("absolute_tolerance must be positive.")
+
+        if self.lower_bound < 0 or self.upper_bound < self.lower_bound:
+            raise ValueError("Certificate risk bounds are inconsistent.")
+
+        for name, value in (
+            ("max_nodes", self.max_nodes),
+            ("explored_boxes", self.explored_boxes),
+            ("pruned_infeasible_boxes", self.pruned_infeasible_boxes),
+            ("pruned_by_bound_boxes", self.pruned_by_bound_boxes),
+            ("resource_limited_boxes", self.resource_limited_boxes),
+            ("subdivisions", self.subdivisions),
+            ("max_coordinates", self.max_coordinates),
+        ):
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise TypeError(f"{name} must be an integer.")
+
+        if (
+            self.max_nodes < 1
+            or self.max_coordinates < len(coordinates)
+            or self.explored_boxes < 1
+            or self.pruned_infeasible_boxes < 0
+            or self.pruned_by_bound_boxes < 0
+            or self.resource_limited_boxes < 0
+            or self.subdivisions < 0
+        ):
+            raise ValueError("Certificate counters or limits are invalid.")
+
+        if not isinstance(self.root, BernsteinPartitionNode):
+            raise TypeError("root must be a BernsteinPartitionNode.")
+
+        if self.algorithm_version != "bernstein-bnb-v1":
+            raise ValueError("Unsupported certificate algorithm version.")
+
+        if self.arithmetic_model != "exact-fraction":
+            raise ValueError("Unsupported certificate arithmetic model.")
+
+        if len(self.polynomial_sha256) != 64:
+            raise ValueError("polynomial_sha256 must be a SHA-256 digest.")
+
+        if self.status not in (
+            "exact_optimum",
+            "epsilon_optimal",
+            "resource_limit",
+        ):
+            raise ValueError("Unsupported optimization status.")
+
+        if self.termination_reason not in (
+            "bounds_equal",
+            "gap_tolerance",
+            "max_nodes",
+        ):
+            raise ValueError("Unsupported termination reason.")
+
+        object.__setattr__(self, "coordinate_order", coordinates)
+        object.__setattr__(self, "witness_deviations", witness)
+
+    @property
+    def optimality_gap(self) -> Fraction:
+        return self.upper_bound - self.lower_bound
+
+    @property
+    def is_epsilon_optimal(self) -> bool:
+        return self.status in ("exact_optimum", "epsilon_optimal")
+
+    @property
+    def is_exact_optimum(self) -> bool:
+        return self.status == "exact_optimum"
+
+
+def robust_polynomial_sha256(
+    polynomial: RobustRiskPolynomial,
+) -> str:
+    """Hash the ordered exact polynomial and budget using canonical JSON."""
+
+    if not isinstance(polynomial, RobustRiskPolynomial):
+        raise TypeError("polynomial must be a RobustRiskPolynomial.")
+
+    def fraction_pair(value: Fraction) -> list[int]:
+        return [value.numerator, value.denominator]
+
+    payload = {
+        "coordinates": [
+            [coordinate.edge_id, coordinate.time_index]
+            for coordinate in polynomial.coordinates
+        ],
+        "probability_coefficients": [
+            fraction_pair(value)
+            for value in polynomial.probability_coefficients
+        ],
+        "deviation_coefficients": [
+            fraction_pair(value)
+            for value in polynomial.deviation_coefficients
+        ],
+        "gamma_u": fraction_pair(polynomial.gamma_u),
+    }
+    encoded = json.dumps(
+        payload,
+        ensure_ascii=True,
+        separators=(",", ":"),
+        sort_keys=True,
+    ).encode("ascii")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def verify_robust_risk_certificate(
+    polynomial: RobustRiskPolynomial,
+    certificate: RobustRiskOptimizationCertificate,
+    *,
+    max_certificate_nodes: int = 100_000,
+) -> None:
+    """Verify a robust-risk certificate without rerunning its search.
+
+    Raises ``TypeError`` for invalid argument types and ``ValueError`` if
+    any polynomial identity, witness, partition, local bound, counter, or
+    reported gap is inconsistent.
+    """
+
+    if not isinstance(polynomial, RobustRiskPolynomial):
+        raise TypeError("polynomial must be a RobustRiskPolynomial.")
+
+    if not isinstance(
+        certificate,
+        RobustRiskOptimizationCertificate,
+    ):
+        raise TypeError(
+            "certificate must be a RobustRiskOptimizationCertificate."
+        )
+
+    if (
+        isinstance(max_certificate_nodes, bool)
+        or not isinstance(max_certificate_nodes, int)
+        or max_certificate_nodes < 1
+    ):
+        raise ValueError(
+            "max_certificate_nodes must be a positive integer."
+        )
+
+    if certificate.coordinate_order != polynomial.coordinates:
+        raise ValueError("Certificate coordinate order does not match.")
+
+    if certificate.polynomial_sha256 != robust_polynomial_sha256(polynomial):
+        raise ValueError("Certificate polynomial identity does not match.")
+
+    if certificate.explored_boxes > max_certificate_nodes:
+        raise ValueError("Certificate exceeds the verifier node limit.")
+
+    if certificate.explored_boxes > certificate.max_nodes:
+        raise ValueError("Certificate exceeds its declared node limit.")
+
+    if certificate.max_coordinates < len(polynomial.coordinates):
+        raise ValueError("Certificate coordinate limit is too small.")
+
+    coordinates = polynomial.coordinates
+    coordinate_count = len(coordinates)
+    zero_box = tuple(Fraction(0) for _ in coordinates)
+    unit_box = tuple(Fraction(1) for _ in coordinates)
+    stack = [(certificate.root, zero_box, unit_box)]
+    node_count = 0
+    infeasible_count = 0
+    pruned_by_bound_count = 0
+    resource_limited_count = 0
+    subdivision_count = 0
+    feasible_leaf_upper_bounds = []
+
+    while stack:
+        node, lower, upper = stack.pop()
+        node_count += 1
+
+        if node_count > max_certificate_nodes:
+            raise ValueError("Certificate tree exceeds the verifier node limit.")
+
+        split_index = node.split_coordinate_index
+
+        if split_index is not None:
+            if split_index >= coordinate_count:
+                raise ValueError("Certificate split index is out of range.")
+
+            split_value = node.split_value
+            if not lower[split_index] < split_value < upper[split_index]:
+                raise ValueError("Certificate split is outside its box.")
+
+            lower_child_upper = list(upper)
+            lower_child_upper[split_index] = split_value
+            upper_child_lower = list(lower)
+            upper_child_lower[split_index] = split_value
+            left_child, right_child = node.children
+            stack.append(
+                (
+                    right_child,
+                    tuple(upper_child_lower),
+                    upper,
+                )
+            )
+            stack.append(
+                (
+                    left_child,
+                    lower,
+                    tuple(lower_child_upper),
+                )
+            )
+            subdivision_count += 1
+            continue
+
+        if node.leaf_kind == "infeasible":
+            if sum(lower, Fraction(0)) <= polynomial.gamma_u:
+                raise ValueError(
+                    "Certificate marks a feasible box as infeasible."
+                )
+            infeasible_count += 1
+            continue
+
+        if node.leaf_kind not in ("gap_pruned", "resource_limit"):
+            raise ValueError("Certificate contains an invalid leaf kind.")
+
+        if sum(lower, Fraction(0)) > polynomial.gamma_u:
+            raise ValueError(
+                "Certificate retains an infeasible box as a bounded leaf."
+            )
+
+        bound = bernstein_box_bounds(
+            polynomial,
+            dict(zip(coordinates, lower)),
+            dict(zip(coordinates, upper)),
+            max_coordinates=certificate.max_coordinates,
+        )
+        if node.upper_bound != bound.upper_bound:
+            raise ValueError("A Bernstein leaf upper bound is incorrect.")
+        if node.leaf_kind == "gap_pruned":
+            if (
+                bound.upper_bound
+                > certificate.lower_bound + certificate.absolute_tolerance
+            ):
+                raise ValueError(
+                    "A bound-pruned leaf exceeds the certified gap."
+                )
+            pruned_by_bound_count += 1
+        else:
+            resource_limited_count += 1
+        feasible_leaf_upper_bounds.append(bound.upper_bound)
+
+    if node_count != certificate.explored_boxes:
+        raise ValueError("Certificate explored-box count is inconsistent.")
+
+    if infeasible_count != certificate.pruned_infeasible_boxes:
+        raise ValueError("Certificate infeasible-box count is inconsistent.")
+
+    if pruned_by_bound_count != certificate.pruned_by_bound_boxes:
+        raise ValueError("Certificate bound-pruned count is inconsistent.")
+
+    if resource_limited_count != certificate.resource_limited_boxes:
+        raise ValueError("Certificate resource-limit count is inconsistent.")
+
+    if subdivision_count != certificate.subdivisions:
+        raise ValueError("Certificate subdivision count is inconsistent.")
+
+    if not feasible_leaf_upper_bounds:
+        raise ValueError("Certificate has no feasible bounded leaf.")
+
+    witness = certificate.witness_deviations
+
+    if any(not 0 <= value <= 1 for value in witness):
+        raise ValueError("Certificate witness lies outside the unit box.")
+
+    if sum(witness, Fraction(0)) > polynomial.gamma_u:
+        raise ValueError("Certificate witness exceeds the global budget.")
+
+    witness_risk = polynomial.evaluate_deviations(
+        dict(zip(coordinates, witness))
+    )
+    if witness_risk != certificate.lower_bound:
+        raise ValueError("Certificate witness does not match its lower bound.")
+
+    global_upper_bound = max(
+        [certificate.lower_bound] + feasible_leaf_upper_bounds
+    )
+    if global_upper_bound != certificate.upper_bound:
+        raise ValueError("Certificate global upper bound is inconsistent.")
+
+    if certificate.optimality_gap < 0:
+        raise ValueError("Certificate reports a negative optimality gap.")
+
+    if certificate.status == "exact_optimum":
+        if certificate.termination_reason != "bounds_equal":
+            raise ValueError("Exact status needs equal-bound termination.")
+        if certificate.optimality_gap != 0:
+            raise ValueError("Exact status requires equal global bounds.")
+    elif certificate.status == "epsilon_optimal":
+        if certificate.termination_reason != "gap_tolerance":
+            raise ValueError("Epsilon-optimal status needs gap termination.")
+        if not 0 < certificate.optimality_gap <= certificate.absolute_tolerance:
+            raise ValueError("Certificate does not meet its requested gap.")
+    elif certificate.termination_reason != "max_nodes":
+        raise ValueError("Resource-limit status needs max_nodes termination.")
+    elif certificate.optimality_gap <= certificate.absolute_tolerance:
+        raise ValueError(
+            "Resource-limit status is inconsistent with the certified gap."
+        )
+    elif (
+        certificate.resource_limited_boxes == 0
+        or certificate.explored_boxes < certificate.max_nodes - 1
+    ):
+        raise ValueError(
+            "Resource-limit metadata is inconsistent with the partition."
+        )
