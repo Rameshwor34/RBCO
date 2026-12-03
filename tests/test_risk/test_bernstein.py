@@ -37,6 +37,53 @@ def box(
 
 
 class TestBernsteinBoxBounds(unittest.TestCase):
+    def test_bounds_match_independent_rational_corner_evaluation(self):
+        for coordinate_count in range(5):
+            coordinates = tuple(
+                EdgeTimeCoordinate(f"edge-{index}", index)
+                for index in range(coordinate_count)
+            )
+            coefficients = tuple(
+                Fraction((mask * 7 + coordinate_count * 3) % 13 - 6, 11)
+                for mask in range(1 << coordinate_count)
+            )
+            polynomial = RobustRiskPolynomial(
+                coordinates,
+                coefficients,
+                coefficients,
+                Fraction(coordinate_count),
+            )
+            lower_values = tuple(
+                Fraction(index, 2 * coordinate_count + 2)
+                for index in range(coordinate_count)
+            )
+            upper_values = tuple(
+                (lower + 1) / 2
+                for lower in lower_values
+            )
+            lower = dict(zip(coordinates, lower_values))
+            upper = dict(zip(coordinates, upper_values))
+
+            result = bernstein_box_bounds(polynomial, lower, upper)
+            corner_values = []
+
+            for mask in range(1 << coordinate_count):
+                point = {
+                    coordinate: (
+                        upper[coordinate]
+                        if mask & (1 << index)
+                        else lower[coordinate]
+                    )
+                    for index, coordinate in enumerate(coordinates)
+                }
+                corner_values.append(
+                    polynomial.evaluate_deviations(point)
+                )
+
+            self.assertEqual(result.coefficients, tuple(corner_values))
+            self.assertEqual(result.lower_bound, min(corner_values))
+            self.assertEqual(result.upper_bound, max(corner_values))
+
     def test_chain_bound_on_half_box_is_exact(self):
         polynomial = make_polynomial(
             (Fraction(0), Fraction(0), Fraction(0), Fraction(1))
