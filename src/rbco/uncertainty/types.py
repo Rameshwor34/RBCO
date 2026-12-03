@@ -1,0 +1,351 @@
+"""Immutable edge-time probability uncertainty domain types."""
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from math import fsum, isfinite
+from numbers import Real
+from types import MappingProxyType
+from typing import Any
+
+from rbco.graphs.types import GraphSequence
+
+
+@dataclass(frozen=True, slots=True, order=True)
+class EdgeTimeCoordinate:
+    """Identify one propagation edge at one transition index."""
+
+    edge_id: str
+    time_index: int
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.edge_id, str):
+            raise TypeError("edge_id must be a string.")
+
+        if not self.edge_id or self.edge_id.strip() != self.edge_id:
+            raise ValueError(
+                "edge_id must be nonempty and have no outer whitespace."
+            )
+
+        if type(self.time_index) is not int or self.time_index < 0:
+            raise ValueError(
+                "time_index must be a nonnegative integer."
+            )
+
+
+def _validated_probability(value: Any, name: str) -> float:
+    """Validate and normalize one finite probability in [0, 1]."""
+
+    if isinstance(value, bool) or not isinstance(value, Real):
+        raise TypeError(f"{name} must be a real numeric value.")
+
+    numeric_value = float(value)
+
+    if not isfinite(numeric_value):
+        raise ValueError(f"{name} must be finite.")
+
+    if not 0.0 <= numeric_value <= 1.0:
+        raise ValueError(f"{name} must lie in [0, 1].")
+
+    return numeric_value
+
+
+@dataclass(frozen=True, slots=True)
+class BudgetedProbabilityUncertaintySet:
+    """Global upward-only budgeted uncertainty over edge-time probabilities.
+
+    For every coordinate i:
+
+        p_i = nominal_i + (upper_i - nominal_i) * d_i
+
+    subject to:
+
+        0 <= d_i <= 1
+        sum(d_i) <= gamma_u
+
+    The coordinate domain is defined by propagation edges in the
+    transition snapshots G_0 through G_(H-1). The terminal snapshot
+    G_H is deliberately excluded.
+
+    This class defines and validates the uncertainty set. It does not
+    compute worst-case risk or optimize over the uncertainty set.
+    """
+
+    nominal_probabilities: Mapping[EdgeTimeCoordinate, float]
+    upper_probabilities: Mapping[EdgeTimeCoordinate, float]
+    gamma_u: float
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.nominal_probabilities, Mapping):
+            raise TypeError(
+                "nominal_probabilities must be a mapping."
+            )
+
+        if not isinstance(self.upper_probabilities, Mapping):
+            raise TypeError(
+                "upper_probabilities must be a mapping."
+            )
+
+        nominal = dict(self.nominal_probabilities)
+        upper = dict(self.upper_probabilities)
+
+        for coordinate in nominal:
+            if not isinstance(coordinate, EdgeTimeCoordinate):
+                raise TypeError(
+                    "Every nominal probability key must be "
+                    "an EdgeTimeCoordinate."
+                )
+
+        for coordinate in upper:
+            if not isinstance(coordinate, EdgeTimeCoordinate):
+                raise TypeError(
+                    "Every upper probability key must be "
+                    "an EdgeTimeCoordinate."
+                )
+
+        nominal_coordinates = set(nominal)
+        upper_coordinates = set(upper)
+
+        if nominal_coordinates != upper_coordinates:
+            missing = sorted(
+                nominal_coordinates - upper_coordinates,
+                key=lambda item: (item.time_index, item.edge_id),
+            )
+            unexpected = sorted(
+                upper_coordinates - nominal_coordinates,
+                key=lambda item: (item.time_index, item.edge_id),
+            )
+
+            raise ValueError(
+                "Nominal and upper probability mappings must have "
+                "identical coordinate domains. "
+                f"Missing upper coordinates: {missing!r}; "
+                f"unexpected upper coordinates: {unexpected!r}."
+            )
+
+        normalized_nominal = {}
+        normalized_upper = {}
+
+        for coordinate in sorted(
+            nominal_coordinates,
+            key=lambda item: (item.time_index, item.edge_id),
+        ):
+            nominal_value = _validated_probability(
+                nominal[coordinate],
+                f"Nominal probability for {coordinate!r}",
+            )
+            upper_value = _validated_probability(
+                upper[coordinate],
+                f"Upper probability for {coordinate!r}",
+            )
+
+            if upper_value < nominal_value:
+                raise ValueError(
+                    f"Upper probability for {coordinate!r} "
+                    "must be greater than or equal to its nominal "
+                    "probability."
+                )
+
+            normalized_nominal[coordinate] = nominal_value
+            normalized_upper[coordinate] = upper_value
+
+        budget = self.gamma_u
+
+        if isinstance(budget, bool) or not isinstance(budget, Real):
+            raise TypeError("gamma_u must be a real numeric value.")
+
+        numeric_budget = float(budget)
+
+        if not isfinite(numeric_budget):
+            raise ValueError("gamma_u must be finite.")
+
+        coordinate_count = len(nominal_coordinates)
+
+        if not 0.0 <= numeric_budget <= coordinate_count:
+            raise ValueError(
+                "gamma_u must satisfy 0 <= gamma_u <= N, "
+                f"where N={coordinate_count}."
+            )
+
+        object.__setattr__(
+            self,
+            "nominal_probabilities",
+            MappingProxyType(normalized_nominal),
+        )
+        object.__setattr__(
+            self,
+            "upper_probabilities",
+            MappingProxyType(normalized_upper),
+        )
+        object.__setattr__(self, "gamma_u", numeric_budget)
+
+    @property
+    def coordinates(self) -> tuple[EdgeTimeCoordinate, ...]:
+        """Return coordinates in deterministic transition-first order."""
+
+        return tuple(
+            sorted(
+                self.nominal_probabilities,
+                key=lambda item: (item.time_index, item.edge_id),
+            )
+        )
+
+    @property
+    def size(self) -> int:
+        """Return the number N of edge-time coordinates."""
+
+        return len(self.nominal_probabilities)
+
+    def materialize_probabilities(
+        self,
+        deviations: Mapping[EdgeTimeCoordinate, float],
+    ) -> Mapping[EdgeTimeCoordinate, float]:
+        """Materialize one admissible fixed probability tensor.
+
+        For each coordinate i:
+            p_i = nominal_i + (upper_i - nominal_i) * d_i
+
+        Deviations must cover the exact coordinate domain, lie in [0, 1],
+        and satisfy the global budget sum(d_i) <= gamma_u.
+
+        The returned mapping is immutable. No graph state is mutated,
+        and this method performs neither simulation nor optimization.
+        """
+
+        if not isinstance(deviations, Mapping):
+            raise TypeError("deviations must be a mapping.")
+
+        supplied = dict(deviations)
+
+        for coordinate in supplied:
+            if not isinstance(coordinate, EdgeTimeCoordinate):
+                raise TypeError(
+                    "Every deviation key must be an EdgeTimeCoordinate."
+                )
+
+        expected_coordinates = set(self.nominal_probabilities)
+        supplied_coordinates = set(supplied)
+
+        if supplied_coordinates != expected_coordinates:
+            missing = sorted(
+                expected_coordinates - supplied_coordinates,
+                key=lambda item: (item.time_index, item.edge_id),
+            )
+            unexpected = sorted(
+                supplied_coordinates - expected_coordinates,
+                key=lambda item: (item.time_index, item.edge_id),
+            )
+            raise ValueError(
+                "Deviation coordinates must exactly match the "
+                "uncertainty-set domain. "
+                f"Missing coordinates: {missing!r}; "
+                f"unexpected coordinates: {unexpected!r}."
+            )
+
+        normalized_deviations = {}
+
+        for coordinate in self.coordinates:
+            value = supplied[coordinate]
+
+            if isinstance(value, bool) or not isinstance(value, Real):
+                raise TypeError(
+                    f"Deviation for {coordinate!r} must be real "
+                    "and cannot be Boolean."
+                )
+
+            numeric_value = float(value)
+
+            if not isfinite(numeric_value):
+                raise ValueError(
+                    f"Deviation for {coordinate!r} must be finite."
+                )
+
+            if not 0.0 <= numeric_value <= 1.0:
+                raise ValueError(
+                    f"Deviation for {coordinate!r} must lie in [0, 1]."
+                )
+
+            normalized_deviations[coordinate] = numeric_value
+
+        deviation_budget = fsum(normalized_deviations.values())
+
+        if deviation_budget > self.gamma_u:
+            raise ValueError(
+                "The sum of deviations exceeds gamma_u: "
+                f"{deviation_budget!r} > {self.gamma_u!r}."
+            )
+
+        probabilities = {}
+
+        for coordinate in self.coordinates:
+            nominal = self.nominal_probabilities[coordinate]
+            upper = self.upper_probabilities[coordinate]
+            deviation = normalized_deviations[coordinate]
+
+            probabilities[coordinate] = (
+                nominal + (upper - nominal) * deviation
+            )
+
+        return MappingProxyType(probabilities)
+
+    def validate_against(self, graph_sequence: GraphSequence) -> None:
+        """Validate exact coordinate coverage and nominal graph agreement.
+
+        Every propagation edge in every transition snapshot must have
+        exactly one uncertainty coordinate. Terminal-snapshot edges
+        must not have coordinates.
+
+        The nominal probability at each coordinate must equal the
+        corresponding probability stored in that graph transition.
+        """
+
+        if not isinstance(graph_sequence, GraphSequence):
+            raise TypeError(
+                "graph_sequence must be a GraphSequence."
+            )
+
+        expected_nominal = {}
+
+        for snapshot in graph_sequence.transition_snapshots:
+            probabilities = snapshot.propagation_probabilities
+
+            if probabilities is None:
+                raise ValueError(
+                    f"Transition snapshot G_{snapshot.time_index} "
+                    "has no propagation probability mapping."
+                )
+
+            for edge in snapshot.propagation_edges:
+                coordinate = EdgeTimeCoordinate(
+                    edge_id=edge.edge_id,
+                    time_index=snapshot.time_index,
+                )
+                expected_nominal[coordinate] = probabilities[edge.edge_id]
+
+        expected_coordinates = set(expected_nominal)
+        actual_coordinates = set(self.nominal_probabilities)
+
+        if actual_coordinates != expected_coordinates:
+            missing = sorted(
+                expected_coordinates - actual_coordinates,
+                key=lambda item: (item.time_index, item.edge_id),
+            )
+            unexpected = sorted(
+                actual_coordinates - expected_coordinates,
+                key=lambda item: (item.time_index, item.edge_id),
+            )
+
+            raise ValueError(
+                "Uncertainty coordinates must exactly match "
+                "the graph sequence's transition propagation edges. "
+                f"Missing coordinates: {missing!r}; "
+                f"unexpected coordinates: {unexpected!r}."
+            )
+
+        for coordinate, graph_probability in expected_nominal.items():
+            if self.nominal_probabilities[coordinate] != graph_probability:
+                raise ValueError(
+                    f"Nominal probability mismatch for {coordinate!r}: "
+                    f"uncertainty set has "
+                    f"{self.nominal_probabilities[coordinate]!r}, "
+                    f"graph sequence has {graph_probability!r}."
+                )
