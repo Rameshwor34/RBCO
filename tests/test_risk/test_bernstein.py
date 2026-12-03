@@ -1,0 +1,225 @@
+from fractions import Fraction
+import unittest
+
+from rbco.risk.bernstein import bernstein_box_bounds
+from rbco.risk.robust_objective import RobustRiskPolynomial
+from rbco.uncertainty.types import EdgeTimeCoordinate
+
+
+FIRST = EdgeTimeCoordinate("first", 0)
+SECOND = EdgeTimeCoordinate("second", 0)
+
+
+def make_polynomial(
+    deviation_coefficients: tuple[Fraction, ...],
+    *,
+    coordinates: tuple[EdgeTimeCoordinate, ...] = (FIRST, SECOND),
+    gamma_u: Fraction = Fraction(1),
+) -> RobustRiskPolynomial:
+    return RobustRiskPolynomial(
+        coordinates=coordinates,
+        probability_coefficients=deviation_coefficients,
+        deviation_coefficients=deviation_coefficients,
+        gamma_u=gamma_u,
+    )
+
+
+def box(
+    first_lower: Fraction,
+    first_upper: Fraction,
+    second_lower: Fraction,
+    second_upper: Fraction,
+) -> tuple[dict[EdgeTimeCoordinate, Fraction], ...]:
+    return (
+        {FIRST: first_lower, SECOND: second_lower},
+        {FIRST: first_upper, SECOND: second_upper},
+    )
+
+
+class TestBernsteinBoxBounds(unittest.TestCase):
+    def test_chain_bound_on_half_box_is_exact(self):
+        polynomial = make_polynomial(
+            (Fraction(0), Fraction(0), Fraction(0), Fraction(1))
+        )
+        lower, upper = box(
+            Fraction(0),
+            Fraction(1, 2),
+            Fraction(0),
+            Fraction(1, 2),
+        )
+
+        result = bernstein_box_bounds(polynomial, lower, upper)
+
+        self.assertEqual(
+            result.coefficients,
+            (
+                Fraction(0),
+                Fraction(0),
+                Fraction(0),
+                Fraction(1, 4),
+            ),
+        )
+        self.assertEqual(result.lower_bound, Fraction(0))
+        self.assertEqual(result.upper_bound, Fraction(1, 4))
+
+    def test_or_polynomial_has_exact_corner_coefficients(self):
+        polynomial = make_polynomial(
+            (Fraction(0), Fraction(1), Fraction(1), Fraction(-1)),
+            gamma_u=Fraction(1, 2),
+        )
+        lower, upper = box(
+            Fraction(1, 4),
+            Fraction(3, 4),
+            Fraction(1, 4),
+            Fraction(3, 4),
+        )
+
+        result = bernstein_box_bounds(polynomial, lower, upper)
+
+        self.assertEqual(
+            result.coefficients,
+            (
+                Fraction(7, 16),
+                Fraction(13, 16),
+                Fraction(13, 16),
+                Fraction(15, 16),
+            ),
+        )
+        self.assertEqual(result.lower_bound, Fraction(7, 16))
+        self.assertEqual(result.upper_bound, Fraction(15, 16))
+
+    def test_box_bound_contains_budget_feasible_region(self):
+        polynomial = make_polynomial(
+            (Fraction(0), Fraction(1), Fraction(1), Fraction(-1)),
+            gamma_u=Fraction(1, 2),
+        )
+        lower = {FIRST: Fraction(0), SECOND: Fraction(0)}
+        upper = {FIRST: Fraction(1), SECOND: Fraction(1)}
+
+        result = bernstein_box_bounds(polynomial, lower, upper)
+
+        self.assertEqual(
+            result.upper_bound,
+            Fraction(1),
+        )
+        self.assertEqual(
+            polynomial.evaluate_deviations(
+                {FIRST: Fraction(1, 2), SECOND: Fraction(0)}
+            ),
+            Fraction(1, 2),
+        )
+
+    def test_zero_width_coordinate_is_supported(self):
+        polynomial = make_polynomial(
+            (Fraction(0), Fraction(0), Fraction(0), Fraction(1))
+        )
+        lower = {FIRST: Fraction(1, 2), SECOND: Fraction(0)}
+        upper = {FIRST: Fraction(1, 2), SECOND: Fraction(1)}
+
+        result = bernstein_box_bounds(polynomial, lower, upper)
+
+        self.assertEqual(
+            result.coefficients,
+            (
+                Fraction(0),
+                Fraction(0),
+                Fraction(1, 2),
+                Fraction(1, 2),
+            ),
+        )
+
+    def test_zero_coordinate_constant_polynomial(self):
+        polynomial = make_polynomial(
+            (Fraction(3, 5),),
+            coordinates=(),
+            gamma_u=Fraction(0),
+        )
+
+        result = bernstein_box_bounds(polynomial, {}, {})
+
+        self.assertEqual(result.coordinates, ())
+        self.assertEqual(result.coefficients, (Fraction(3, 5),))
+        self.assertEqual(result.lower_bound, Fraction(3, 5))
+        self.assertEqual(result.upper_bound, Fraction(3, 5))
+
+    def test_box_validation_rejects_bad_domains_and_endpoints(self):
+        polynomial = make_polynomial(
+            (Fraction(0), Fraction(0), Fraction(0), Fraction(1))
+        )
+        valid_lower = {FIRST: Fraction(0), SECOND: Fraction(0)}
+        valid_upper = {FIRST: Fraction(1), SECOND: Fraction(1)}
+
+        with self.assertRaisesRegex(ValueError, "exactly match"):
+            bernstein_box_bounds(polynomial, {FIRST: Fraction(0)}, valid_upper)
+
+        with self.assertRaisesRegex(ValueError, "exactly match"):
+            bernstein_box_bounds(
+                polynomial,
+                valid_lower,
+                {
+                    FIRST: Fraction(1),
+                    SECOND: Fraction(1),
+                    EdgeTimeCoordinate("extra", 0): Fraction(1),
+                },
+            )
+
+        with self.assertRaisesRegex(ValueError, "exceeds upper"):
+            bernstein_box_bounds(
+                polynomial,
+                {FIRST: Fraction(1), SECOND: Fraction(0)},
+                {FIRST: Fraction(0), SECOND: Fraction(1)},
+            )
+
+        with self.assertRaises(ValueError):
+            bernstein_box_bounds(
+                polynomial,
+                {FIRST: Fraction(0), SECOND: Fraction(0)},
+                {FIRST: Fraction(2), SECOND: Fraction(1)},
+            )
+
+        with self.assertRaises(TypeError):
+            bernstein_box_bounds(
+                polynomial,
+                {FIRST: True, SECOND: Fraction(0)},
+                valid_upper,
+            )
+
+    def test_nonfinite_endpoint_and_coordinate_limit_are_rejected(self):
+        polynomial = make_polynomial(
+            (Fraction(0), Fraction(0), Fraction(0), Fraction(1))
+        )
+        lower = {FIRST: Fraction(0), SECOND: Fraction(0)}
+        upper = {FIRST: Fraction(1), SECOND: Fraction(1)}
+
+        with self.assertRaises(ValueError):
+            bernstein_box_bounds(
+                polynomial,
+                lower,
+                {FIRST: float("inf"), SECOND: Fraction(1)},
+            )
+
+        with self.assertRaisesRegex(ValueError, "support at most"):
+            bernstein_box_bounds(
+                polynomial,
+                lower,
+                upper,
+                max_coordinates=1,
+            )
+
+    def test_input_mappings_are_not_mutated(self):
+        polynomial = make_polynomial(
+            (Fraction(0), Fraction(0), Fraction(0), Fraction(1))
+        )
+        lower = {FIRST: Fraction(1, 4), SECOND: Fraction(1, 4)}
+        upper = {FIRST: Fraction(3, 4), SECOND: Fraction(3, 4)}
+        original_lower = dict(lower)
+        original_upper = dict(upper)
+
+        bernstein_box_bounds(polynomial, lower, upper)
+
+        self.assertEqual(lower, original_lower)
+        self.assertEqual(upper, original_upper)
+
+
+if __name__ == "__main__":
+    unittest.main()
