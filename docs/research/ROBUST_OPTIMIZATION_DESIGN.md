@@ -118,6 +118,55 @@ both limits are configurable. If the node limit prevents the gap target
 from being met, the result remains a valid lower/upper bound but is not
 epsilon-optimal. Both modules retain exponential worst-case complexity.
 
+## Small synthetic benchmark
+
+Run the deterministic graph-level benchmark from the repository root with:
+
+```powershell
+$env:PYTHONPATH = 'src'; python scripts\benchmark_robust_optimizer.py
+```
+
+The script builds a chain with one edge in each transition and a parallel-edge
+graph with all edges in one transition, constructs each exact polynomial, and
+times only the optimizer. Both families use nominal probabilities zero,
+upper probabilities one, and \(\Gamma_U=1\). There is no random sampling or
+dataset access. The analytical optima are \(1/N^N\) for the chain, by
+AM-GM, and \(1\) for the parallel-edge family. The harness asserts that every
+reported certificate interval contains that independently known optimum and
+verifies each certificate.
+
+One uninstrumented run on CPython 3.12.10 / Windows 11 produced:
+
+| Family | Coordinates / transitions | Status | Explored boxes | Certified gap | Optimizer seconds |
+|---|---:|---|---:|---:|---:|
+| Chain | 2 / 2 | epsilon_optimal | 765 | 129/131072 | 0.049184 |
+| Parallel | 2 / 1 | exact_optimum | 1 | 0 | 0.000118 |
+| Chain | 3 / 3 | resource_limit | 4095 | 15779/16384 | 0.336247 |
+| Parallel | 3 / 1 | exact_optimum | 1 | 0 | 0.000177 |
+| Chain | 4 / 4 | resource_limit | 4095 | 255/256 | 0.543005 |
+| Parallel | 4 / 1 | exact_optimum | 1 | 0 | 0.000248 |
+| Chain | 5 / 5 | resource_limit | 4095 | 262063/262144 | 0.857475 |
+| Parallel | 5 / 1 | exact_optimum | 1 | 0 | 0.000388 |
+| Chain | 6 / 6 | epsilon_optimal | 2085 | 1/1024 | 1.473605 |
+| Parallel | 6 / 1 | exact_optimum | 1 | 0 | 0.004145 |
+
+With the same node limit and absolute tolerance \(1/1000\), the chain cases at
+3--5 coordinates did not meet the requested gap. The six-coordinate case
+met the absolute tolerance despite a zero lower bound; its result should not
+be read as a useful relative-accuracy guarantee. Parallel-edge cases attain
+their known optimum at a feasible corner and close at the root.
+
+Optional Python-allocation measurements are available with
+`python scripts\benchmark_robust_optimizer.py --measure-memory`. This mode
+uses `tracemalloc`, which materially changes run time, and is restricted to
+two and three coordinates. In the corresponding run, peak traced allocations
+for the chain/parallel cases were 289312/3517 bytes at two coordinates and
+1062225/4218 bytes at three coordinates. These are Python-traced allocation
+peaks, not process RSS, and no memory estimate is reported for larger cases.
+Timings are single-run observations on one machine, not performance
+guarantees. The experiments demonstrate that problem structure can dominate
+search effort; they do not establish scalability.
+
 ## Alternative global methods
 
 | Method | Guarantee and rational data | Scaling and certificate |

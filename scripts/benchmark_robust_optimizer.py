@@ -1,0 +1,231 @@
+"""Run deterministic small-instance benchmarks for robust-risk search.
+
+Run from the repository root with ``PYTHONPATH=src``. The benchmark builds
+small graph sequences and exact robust-risk polynomials, then times the
+optimizer separately. It does not run simulations or access datasets.
+"""
+
+from __future__ import annotations
+
+import argparse
+from fractions import Fraction
+import platform
+import sys
+from time import perf_counter
+import tracemalloc
+
+from rbco.allocations.types import (
+    CapabilityAllocation,
+    CapabilityAllocationSchedule,
+)
+from rbco.graphs.types import (
+    GraphSequence,
+    GraphSnapshot,
+    NetworkNode,
+    NodeType,
+    PropagationEdge,
+)
+from rbco.risk.robust_certificate import verify_robust_risk_certificate
+from rbco.risk.robust_objective import (
+    RobustRiskPolynomial,
+    build_robust_risk_polynomial,
+)
+from rbco.risk.robust_optimizer import maximize_robust_risk
+from rbco.uncertainty.types import (
+    BudgetedProbabilityUncertaintySet,
+    EdgeTimeCoordinate,
+)
+
+
+COORDINATE_COUNTS = (2, 3, 4, 5, 6)
+MEMORY_COORDINATE_COUNTS = (2, 3)
+MAX_NODES = 4096
+TOLERANCE = Fraction(1, 1000)
+
+
+def _build_instance(
+    family: str,
+    coordinate_count: int,
+) -> tuple[RobustRiskPolynomial, Fraction, int]:
+    owner = NetworkNode(
+        "owner",
+        NodeType.AGENT,
+        True,
+        frozenset({"invoke"}),
+    )
+    source = NetworkNode("source", NodeType.AGENT, True)
+    vault = NetworkNode("vault", NodeType.PROTECTED_RESOURCE, True)
+    if family == "chain":
+        intermediate_nodes = tuple(
+            NetworkNode(f"chain-{index}", NodeType.TOOL, True)
+            for index in range(1, coordinate_count)
+        )
+        path_nodes = (source,) + intermediate_nodes + (vault,)
+        edges_by_transition = tuple(
+            (
+                PropagationEdge(
+                    f"edge-{index}",
+                    path_nodes[index].node_id,
+                    path_nodes[index + 1].node_id,
+                    "invoke",
+                    "owner",
+                ),
+            )
+            for index in range(coordinate_count)
+        )
+        optimum = Fraction(1, coordinate_count**coordinate_count)
+    elif family == "parallel":
+        intermediate_nodes = ()
+        edges_by_transition = (
+            tuple(
+                PropagationEdge(
+                    f"edge-{index}",
+                    "source",
+                    "vault",
+                    "invoke",
+                    "owner",
+                )
+                for index in range(coordinate_count)
+            ),
+        )
+        optimum = Fraction(1)
+    else:
+        raise ValueError(f"Unknown benchmark family: {family}")
+
+    nodes = (owner, source) + intermediate_nodes + (vault,)
+    snapshots = tuple(
+        GraphSnapshot(
+            time_index,
+            nodes,
+            edges,
+            {
+                edge.edge_id: 0.0
+                for edge in edges
+            },
+        )
+        for time_index, edges in enumerate(edges_by_transition)
+    ) + (
+        GraphSnapshot(
+            len(edges_by_transition),
+            nodes,
+            (),
+            None,
+        ),
+    )
+    graph_sequence = GraphSequence(snapshots)
+    allocation = CapabilityAllocation({("owner", "invoke")})
+    schedule = CapabilityAllocationSchedule(
+        tuple(allocation for _ in edges_by_transition)
+    )
+    nominal_probabilities = {}
+    upper_probabilities = {}
+    for snapshot in graph_sequence.transition_snapshots:
+        for edge in snapshot.propagation_edges:
+            coordinate = EdgeTimeCoordinate(edge.edge_id, snapshot.time_index)
+            nominal_probabilities[coordinate] = 0.0
+            upper_probabilities[coordinate] = 1.0
+    uncertainty_set = BudgetedProbabilityUncertaintySet(
+        nominal_probabilities,
+        upper_probabilities,
+        1.0,
+    )
+    polynomial = build_robust_risk_polynomial(
+        graph_sequence,
+        schedule,
+        {"vault"},
+        uncertainty_set,
+        {"source"},
+    )
+    return polynomial, optimum, graph_sequence.horizon
+
+
+def _run_case(
+    family: str,
+    coordinate_count: int,
+    *,
+    measure_memory: bool,
+) -> None:
+    setup_start = perf_counter()
+    polynomial, known_optimum, transition_count = _build_instance(
+        family,
+        coordinate_count,
+    )
+    setup_seconds = perf_counter() - setup_start
+
+    if measure_memory:
+        tracemalloc.start()
+    start = perf_counter()
+    certificate = maximize_robust_risk(
+        polynomial,
+        TOLERANCE,
+        max_nodes=MAX_NODES,
+        max_coordinates=max(COORDINATE_COUNTS),
+    )
+    elapsed_seconds = perf_counter() - start
+    if measure_memory:
+        _, peak_bytes = tracemalloc.get_traced_memory()
+        tracemalloc.stop()
+        peak_memory = str(peak_bytes)
+    else:
+        peak_memory = "not_measured"
+
+    if not certificate.lower_bound <= known_optimum <= certificate.upper_bound:
+        raise AssertionError(
+            f"{family} with {coordinate_count} coordinates did not "
+            "enclose its analytical optimum."
+        )
+
+    verify_robust_risk_certificate(polynomial, certificate)
+    print(
+        f"{family},{coordinate_count},{known_optimum},"
+        f"{certificate.lower_bound},{certificate.upper_bound},"
+        f"{certificate.upper_bound - known_optimum},"
+        f"{certificate.optimality_gap},{certificate.status},"
+        f"{transition_count},{certificate.explored_boxes},"
+        f"{certificate.subdivisions},{setup_seconds:.6f},"
+        f"{elapsed_seconds:.6f},{peak_memory}"
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--measure-memory",
+        action="store_true",
+        help=(
+            "use tracemalloc to measure peak Python allocations; "
+            "this slows the optimizer and changes the timings"
+        ),
+    )
+    arguments = parser.parse_args()
+
+    print(f"# Python {sys.version.split()[0]}")
+    print(f"# Platform {platform.platform()}")
+    print(f"# tolerance={TOLERANCE}; max_nodes={MAX_NODES}; budget=1")
+    print(f"# tracemalloc={arguments.measure_memory}")
+    coordinate_counts = (
+        MEMORY_COORDINATE_COUNTS
+        if arguments.measure_memory
+        else COORDINATE_COUNTS
+    )
+    if arguments.measure_memory:
+        print(
+            "# memory tracing is limited to coordinate counts "
+            f"{MEMORY_COORDINATE_COUNTS}"
+        )
+    print(
+        "family,coordinates,analytical_optimum,lower_bound,upper_bound,"
+        "upper_excess,gap,status,transitions,explored_boxes,subdivisions,"
+        "setup_seconds,optimizer_seconds,peak_traced_bytes"
+    )
+    for coordinate_count in coordinate_counts:
+        for family in ("chain", "parallel"):
+            _run_case(
+                family,
+                coordinate_count,
+                measure_memory=arguments.measure_memory,
+            )
+
+
+if __name__ == "__main__":
+    main()
