@@ -1,4 +1,5 @@
 from fractions import Fraction
+from random import Random
 import unittest
 
 from rbco.risk.bernstein import bernstein_box_bounds
@@ -83,6 +84,65 @@ class TestBernsteinBoxBounds(unittest.TestCase):
             self.assertEqual(result.coefficients, tuple(corner_values))
             self.assertEqual(result.lower_bound, min(corner_values))
             self.assertEqual(result.upper_bound, max(corner_values))
+
+    def test_seeded_rational_polynomials_match_all_box_corners(self):
+        rng = Random(20261203)
+
+        for case_index in range(20):
+            coordinate_count = case_index % 5
+            coordinates = [
+                EdgeTimeCoordinate(f"edge-{index}", index)
+                for index in range(coordinate_count)
+            ]
+            rng.shuffle(coordinates)
+            ordered_coordinates = tuple(coordinates)
+            coefficients = tuple(
+                Fraction(rng.randint(-9, 9), rng.randint(1, 17))
+                for _ in range(1 << coordinate_count)
+            )
+            polynomial = RobustRiskPolynomial(
+                ordered_coordinates,
+                coefficients,
+                coefficients,
+                Fraction(coordinate_count),
+            )
+            lower_values = []
+            upper_values = []
+
+            for index in range(coordinate_count):
+                lower_value = Fraction(rng.randint(0, 10), 10)
+                width_fraction = (
+                    Fraction(0)
+                    if (case_index + index) % 4 == 0
+                    else Fraction(rng.randint(1, 10), 10)
+                )
+                lower_values.append(lower_value)
+                upper_values.append(
+                    lower_value + (1 - lower_value) * width_fraction
+                )
+
+            lower = dict(zip(ordered_coordinates, lower_values))
+            upper = dict(zip(ordered_coordinates, upper_values))
+            result = bernstein_box_bounds(polynomial, lower, upper)
+            corner_values = []
+
+            for mask in range(1 << coordinate_count):
+                point = {
+                    coordinate: (
+                        upper[coordinate]
+                        if mask & (1 << index)
+                        else lower[coordinate]
+                    )
+                    for index, coordinate in enumerate(ordered_coordinates)
+                }
+                corner_values.append(
+                    polynomial.evaluate_deviations(point)
+                )
+
+            with self.subTest(case_index=case_index):
+                self.assertEqual(result.coefficients, tuple(corner_values))
+                self.assertEqual(result.lower_bound, min(corner_values))
+                self.assertEqual(result.upper_bound, max(corner_values))
 
     def test_chain_bound_on_half_box_is_exact(self):
         polynomial = make_polynomial(
@@ -222,6 +282,13 @@ class TestBernsteinBoxBounds(unittest.TestCase):
                 polynomial,
                 {FIRST: Fraction(0), SECOND: Fraction(0)},
                 {FIRST: Fraction(2), SECOND: Fraction(1)},
+            )
+
+        with self.assertRaisesRegex(ValueError, "must lie"):
+            bernstein_box_bounds(
+                polynomial,
+                {FIRST: Fraction(-1, 10), SECOND: Fraction(0)},
+                valid_upper,
             )
 
         with self.assertRaises(TypeError):

@@ -7,7 +7,6 @@ from fractions import Fraction
 import hashlib
 import json
 
-from rbco.risk.bernstein import bernstein_box_bounds
 from rbco.risk.robust_objective import RobustRiskPolynomial
 from rbco.uncertainty.types import EdgeTimeCoordinate
 
@@ -225,6 +224,32 @@ def robust_polynomial_sha256(
     return hashlib.sha256(encoded).hexdigest()
 
 
+def _multilinear_corner_values(
+    polynomial: RobustRiskPolynomial,
+    lower: tuple[Fraction, ...],
+    upper: tuple[Fraction, ...],
+) -> tuple[Fraction, ...]:
+    """Evaluate the deviation polynomial at every box corner directly."""
+
+    values = list(polynomial.deviation_coefficients)
+
+    for coordinate_index, (lower_value, upper_value) in enumerate(
+        zip(lower, upper)
+    ):
+        bit = 1 << coordinate_index
+
+        for mask in range(len(values)):
+            if mask & bit:
+                continue
+
+            constant = values[mask]
+            coefficient = values[mask | bit]
+            values[mask] = constant + lower_value * coefficient
+            values[mask | bit] = constant + upper_value * coefficient
+
+    return tuple(values)
+
+
 def verify_robust_risk_certificate(
     polynomial: RobustRiskPolynomial,
     certificate: RobustRiskOptimizationCertificate,
@@ -340,17 +365,17 @@ def verify_robust_risk_certificate(
                 "Certificate retains an infeasible box as a bounded leaf."
             )
 
-        bound = bernstein_box_bounds(
+        corner_values = _multilinear_corner_values(
             polynomial,
-            dict(zip(coordinates, lower)),
-            dict(zip(coordinates, upper)),
-            max_coordinates=certificate.max_coordinates,
+            lower,
+            upper,
         )
-        if node.upper_bound != bound.upper_bound:
-            raise ValueError("A Bernstein leaf upper bound is incorrect.")
+        local_upper_bound = max(corner_values)
+        if node.upper_bound != local_upper_bound:
+            raise ValueError("A leaf corner upper bound is incorrect.")
         if node.leaf_kind == "gap_pruned":
             if (
-                bound.upper_bound
+                local_upper_bound
                 > certificate.lower_bound + certificate.absolute_tolerance
             ):
                 raise ValueError(
@@ -359,7 +384,7 @@ def verify_robust_risk_certificate(
             pruned_by_bound_count += 1
         else:
             resource_limited_count += 1
-        feasible_leaf_upper_bounds.append(bound.upper_bound)
+        feasible_leaf_upper_bounds.append(local_upper_bound)
 
     if node_count != certificate.explored_boxes:
         raise ValueError("Certificate explored-box count is inconsistent.")
@@ -393,9 +418,11 @@ def verify_robust_risk_certificate(
     if witness_risk != certificate.lower_bound:
         raise ValueError("Certificate witness does not match its lower bound.")
 
-    global_upper_bound = max(
-        [certificate.lower_bound] + feasible_leaf_upper_bounds
-    )
+    global_upper_bound = max(feasible_leaf_upper_bounds)
+    if global_upper_bound < certificate.lower_bound:
+        raise ValueError(
+            "Certificate feasible leaf upper bounds do not enclose lower bound."
+        )
     if global_upper_bound != certificate.upper_bound:
         raise ValueError("Certificate global upper bound is inconsistent.")
 
@@ -405,11 +432,19 @@ def verify_robust_risk_certificate(
     if certificate.status == "exact_optimum":
         if certificate.termination_reason != "bounds_equal":
             raise ValueError("Exact status needs equal-bound termination.")
+        if certificate.resource_limited_boxes != 0:
+            raise ValueError(
+                "Exact status cannot contain resource-limited leaves."
+            )
         if certificate.optimality_gap != 0:
             raise ValueError("Exact status requires equal global bounds.")
     elif certificate.status == "epsilon_optimal":
         if certificate.termination_reason != "gap_tolerance":
             raise ValueError("Epsilon-optimal status needs gap termination.")
+        if certificate.resource_limited_boxes != 0:
+            raise ValueError(
+                "Epsilon-optimal status cannot contain resource-limited leaves."
+            )
         if not 0 < certificate.optimality_gap <= certificate.absolute_tolerance:
             raise ValueError("Certificate does not meet its requested gap.")
     elif certificate.termination_reason != "max_nodes":
