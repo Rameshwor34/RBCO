@@ -441,6 +441,22 @@ class TestBudgetedProbabilityUncertaintySet(unittest.TestCase):
         with self.assertRaises(ValueError):
             uncertainty.materialize_probabilities(deviations)
 
+    def test_materialization_rejects_exact_binary_budget_excess(self):
+        first = EdgeTimeCoordinate("first", 0)
+        second = EdgeTimeCoordinate("second", 0)
+        uncertainty = BudgetedProbabilityUncertaintySet(
+            {first: 0.0, second: 0.0},
+            {first: 1.0, second: 1.0},
+            0.5,
+        )
+        deviations = {
+            first: 0.5,
+            second: 2.0**-55,
+        }
+
+        with self.assertRaisesRegex(ValueError, "exceeds gamma_u"):
+            uncertainty.materialize_probabilities(deviations)
+
     def test_materialization_does_not_mutate_uncertainty_set(self):
         uncertainty = make_valid_uncertainty_set()
         original_nominal = dict(uncertainty.nominal_probabilities)

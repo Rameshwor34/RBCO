@@ -2,7 +2,8 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from math import fsum, isfinite
+from fractions import Fraction
+from math import isfinite
 from numbers import Real
 from types import MappingProxyType
 from typing import Any
@@ -209,6 +210,8 @@ class BudgetedProbabilityUncertaintySet:
 
         The returned mapping is immutable. No graph state is mutated,
         and this method performs neither simulation nor optimization.
+        The budget comparison uses the exact binary-rational values of the
+        normalized Python floats.
         """
 
         if not isinstance(deviations, Mapping):
@@ -266,12 +269,19 @@ class BudgetedProbabilityUncertaintySet:
 
             normalized_deviations[coordinate] = numeric_value
 
-        deviation_budget = fsum(normalized_deviations.values())
+        deviation_budget = sum(
+            (
+                Fraction.from_float(value)
+                for value in normalized_deviations.values()
+            ),
+            Fraction(0),
+        )
+        budget = Fraction.from_float(self.gamma_u)
 
-        if deviation_budget > self.gamma_u:
+        if deviation_budget > budget:
             raise ValueError(
                 "The sum of deviations exceeds gamma_u: "
-                f"{deviation_budget!r} > {self.gamma_u!r}."
+                f"{deviation_budget!r} > {budget!r}."
             )
 
         probabilities = {}
