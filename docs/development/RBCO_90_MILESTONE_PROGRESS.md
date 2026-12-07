@@ -44,6 +44,10 @@ programme covered RBCO-001 through RBCO-060. Cumulative target: 150.
 | 2 | 1 | Structured model-domain validator | 1d4dafc | feat: add structured model-domain validation layer | src/rbco/model_validation.py | validation probe (passed); full suite 619 OK | committed, published (origin/main includes afe384e) |
 | 3 | 1 | Independent small-instance model consistency fixtures | 7e3a973 | test: add independent RBCO model consistency fixtures | tests/test_risk/test_model_consistency.py | 26 new fixtures (passed); full suite 619 OK | committed, published (origin/main tip b744950) |
 | 4 | 2 | Strengthen probability-domain validation at materialization boundary | 722e781 | fix: strengthen propagation probability domain validation | src/rbco/uncertainty/types.py | materialization probe (passed); full suite 619 OK | committed |
+| 5 | 2 | Strengthen probability-domain validation and exact normalization boundaries | (pending) | fix: strengthen propagation probability domain validation | src/rbco/uncertainty/types.py | materialization output validator (passed); full suite 619 OK | implemented |
+| 6 | 2 | Exact tests for probability endpoint and degenerate cases | a9a8de0 | test: cover exact probability boundary conditions | tests/test_risk/test_probability_boundaries.py | 17 new fixtures (passed); full suite 636 OK | committed |
+| 6 | 2 | Exact tests for probability endpoint and degenerate cases | (pending) | test: cover exact probability boundary conditions | tests/test_risk/test_probability_boundaries.py | (pending) | planned |
+| 7 | 2 | Document binary-float interpretation and exact rational guarantees | (pending) | docs: specify probability representation and exactness guarantees | docs/research/probability_representation.md | (pending) | planned |
 
 ## 5. Phase completion log
 
