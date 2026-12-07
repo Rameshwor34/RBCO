@@ -47,6 +47,9 @@ programme covered RBCO-001 through RBCO-060. Cumulative target: 150.
 | 4 | 2 | Strengthen probability-domain validation at materialization boundary | 722e781 | fix: strengthen propagation probability domain validation | src/rbco/uncertainty/types.py | materialization probe (passed); full suite 636 OK | committed, published (origin/main includes a5179e8) |
 | 5 | 2 | Strengthen probability-domain validation and exact normalization boundaries | a9a8de0 | test: cover exact probability boundary conditions | tests/test_risk/test_probability_boundaries.py | 17 new fixtures (passed); full suite 636 OK | committed, published (origin/main includes 8a96c52) |
 | 6 | 2 | Document binary-float interpretation and exact rational guarantees | e793ff4 | docs: specify probability representation and exactness guarantees | docs/research/probability_representation.md | 1 doc (passed); full suite 636 OK | committed, published (origin/main includes e2777b1) |
+| 7 | 3 | Propagation channel identity validation (replacement) | 54c175d | fix: validate propagation channel identity when requested | src/rbco/graphs/types.py, tests/test_propagation/test_channel_identity.py | 15 new fixtures (passed); full suite 651 OK | committed |
+| 8 | 3 | Independent temporal graph construction fixtures | 41e28bd | test: add independent temporal graph reference fixtures | tests/test_propagation/test_temporal_graph_reference.py | 10 new fixtures (passed); full suite 661 OK | committed |
+| 9 | 3 | Temporal graph diagnostics | ad7b191 | feat: add temporal propagation model diagnostics | src/rbco/graphs/diagnostics.py, tests/test_propagation/test_temporal_diagnostics.py | 14 new fixtures (passed); full suite 675 OK | committed |
 
 ## 5. Phase completion log
 
@@ -64,12 +67,35 @@ Phase 02 (RBCO-064 through RBCO-066): completed and published.
 - Full suite: 636 tests, OK. Repository checks: 7 passed, 0 failed.
 - Remote: origin/main = e2777b1.
 
+Phase 03 (RBCO-067 through RBCO-069): completed.
+- RBCO-067: opt-in propagation channel identity validation (src/rbco/graphs/types.py); replacement, see 5b.
+- RBCO-068: independent temporal graph construction fixtures (tests/test_propagation/test_temporal_graph_reference.py).
+- RBCO-069: temporal propagation model diagnostics (src/rbco/graphs/diagnostics.py).
+- Full suite: 675 tests, OK. Repository checks: 7 passed, 0 failed.
+
 ## 6. Cumulative counts
 
 
 - First programme completed: 60 commits.
-- This programme: 6 of 90 committed (6 milestones + 4 phase-recording commits).
-- Cumulative: 66 of 150 committed.
+- This programme: 9 of 90 committed (9 milestones + 5 phase-recording commits).
+- Cumulative: 69 of 150 committed.
+
+## 5b. Replacement record
+
+RBCO-067 originally proposed improving temporal graph schema and horizon
+consistency validation. The audit found that validation already present in
+``GraphSequence.__post_init__`` and ``GraphSnapshot.__post_init__``:
+consecutive time indices from zero, the terminal-snapshot probability rule,
+complete probability coverage, duplicate node/edge identifiers, endpoint
+eligibility, capability ownership, self-loop permission, duplicate-channel
+strictness, and node identity metadata stability. Re-implementing them
+would have duplicated published behaviour, so the milestone was replaced
+by a genuinely missing horizon-consistency boundary: opt-in propagation
+channel identity, which the audit probe showed was accepted before the
+change (``edge_id`` ``e1`` denoting ``src->a`` at t=0 and ``src->b`` at
+t=1). The default stays lenient because an existing analytical regression
+fixture deliberately encodes a shared identifier across a multi-hop path
+(``test_repeated_edge_id_at_different_times_is_distinct_coordinates``).
 
 ## 7. Remote publication log
 
