@@ -11,6 +11,10 @@ from rbco.risk.robust_objective import RobustRiskPolynomial
 from rbco.uncertainty.types import EdgeTimeCoordinate
 
 
+class CertificateVerificationLimitError(RuntimeError):
+    """Verification stopped at a configured resource limit."""
+
+
 @dataclass(frozen=True, slots=True)
 class BernsteinPartitionNode:
     """One exact bisection-tree node or one certified leaf."""
@@ -258,9 +262,12 @@ def verify_robust_risk_certificate(
 ) -> None:
     """Verify a robust-risk certificate without rerunning its search.
 
-    Raises ``TypeError`` for invalid argument types and ``ValueError`` if
-    any polynomial identity, witness, partition, local bound, counter, or
-    reported gap is inconsistent.
+    Raises ``TypeError`` or ``ValueError`` for malformed inputs or invalid
+    certificates. ``CertificateVerificationLimitError`` means a configured
+    resource limit stopped verification; it does not imply invalidity.
+
+    Traversal is iterative and tracks visited node objects, so a cyclic or
+    shared-node partition is rejected instead of looping forever.
     """
 
     if not isinstance(polynomial, RobustRiskPolynomial):
@@ -290,7 +297,9 @@ def verify_robust_risk_certificate(
         raise ValueError("Certificate polynomial identity does not match.")
 
     if certificate.explored_boxes > max_certificate_nodes:
-        raise ValueError("Certificate exceeds the verifier node limit.")
+        raise CertificateVerificationLimitError(
+            "Certificate exceeds the verifier node limit."
+        )
 
     if certificate.explored_boxes > certificate.max_nodes:
         raise ValueError("Certificate exceeds its declared node limit.")
@@ -309,18 +318,38 @@ def verify_robust_risk_certificate(
     resource_limited_count = 0
     subdivision_count = 0
     feasible_leaf_upper_bounds = []
+    seen_node_ids = set()
 
     while stack:
         node, lower, upper = stack.pop()
         node_count += 1
 
         if node_count > max_certificate_nodes:
-            raise ValueError("Certificate tree exceeds the verifier node limit.")
+            raise CertificateVerificationLimitError(
+                "Certificate tree exceeds the verifier node limit."
+            )
+
+        if not isinstance(node, BernsteinPartitionNode):
+            raise TypeError(
+                "Certificate partition contains an invalid node object."
+            )
+
+        node_id = id(node)
+        if node_id in seen_node_ids:
+            raise ValueError(
+                "Certificate partition must be a tree without shared nodes "
+                "or cycles."
+            )
+        seen_node_ids.add(node_id)
 
         split_index = node.split_coordinate_index
 
         if split_index is not None:
-            if split_index >= coordinate_count:
+            if (
+                isinstance(split_index, bool)
+                or not isinstance(split_index, int)
+                or not 0 <= split_index < coordinate_count
+            ):
                 raise ValueError("Certificate split index is out of range.")
 
             split_value = node.split_value

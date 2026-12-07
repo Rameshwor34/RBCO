@@ -15,6 +15,7 @@ from rbco.risk.bernstein import (
 )
 from rbco.risk.robust_certificate import (
     BernsteinPartitionNode,
+    CertificateVerificationLimitError,
     RobustRiskOptimizationCertificate,
     robust_polynomial_sha256,
     verify_robust_risk_certificate,
@@ -40,6 +41,7 @@ __all__ = [
     "RobustRiskPolynomial",
     "build_robust_risk_polynomial",
     "BernsteinPartitionNode",
+    "CertificateVerificationLimitError",
     "RobustRiskOptimizationCertificate",
     "robust_polynomial_sha256",
     "verify_robust_risk_certificate",

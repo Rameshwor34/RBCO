@@ -8,6 +8,7 @@ import unittest
 
 from rbco.risk.robust_certificate import (
     BernsteinPartitionNode,
+    CertificateVerificationLimitError,
     RobustRiskOptimizationCertificate,
     verify_robust_risk_certificate,
 )
@@ -262,7 +263,7 @@ class TestCertificateAdversarialAudit(unittest.TestCase):
                 replace(cert, termination_reason="bounds_equal"),
             )
         # Exceeds verifier node limit
-        with self.assertRaises(ValueError):
+        with self.assertRaises(CertificateVerificationLimitError):
             verify_robust_risk_certificate(
                 poly, cert, max_certificate_nodes=1
             )
