@@ -1,7 +1,7 @@
 """Immutable edge-time probability uncertainty domain types."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fractions import Fraction
 from math import isfinite
 from numbers import Real
@@ -9,6 +9,10 @@ from types import MappingProxyType
 from typing import Any
 
 from rbco.graphs.types import GraphSequence
+from rbco.uncertainty.budget import (
+    exact_fraction,
+    require_deviation_budget,
+)
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -74,6 +78,15 @@ class BudgetedProbabilityUncertaintySet:
     nominal_probabilities: Mapping[EdgeTimeCoordinate, float]
     upper_probabilities: Mapping[EdgeTimeCoordinate, float]
     gamma_u: float
+    # The exact rational budget is retained separately. ``gamma_u`` keeps
+    # its historical float type for API compatibility, but every budget
+    # comparison uses the value supplied by the caller, so a rational
+    # budget of 1/3 is not silently weakened to the nearest binary float.
+    _exact_gamma_u: Fraction | None = field(
+        default=None,
+        repr=False,
+        compare=False,
+    )
 
     def __post_init__(self) -> None:
         if not isinstance(self.nominal_probabilities, Mapping):
@@ -154,18 +167,22 @@ class BudgetedProbabilityUncertaintySet:
         if isinstance(budget, bool) or not isinstance(budget, Real):
             raise TypeError("gamma_u must be a real numeric value.")
 
-        numeric_budget = float(budget)
-
-        if not isfinite(numeric_budget):
-            raise ValueError("gamma_u must be finite.")
+        exact_budget = exact_fraction(budget, "gamma_u")
 
         coordinate_count = len(nominal_coordinates)
 
-        if not 0.0 <= numeric_budget <= coordinate_count:
+        if not 0 <= exact_budget <= coordinate_count:
             raise ValueError(
                 "gamma_u must satisfy 0 <= gamma_u <= N, "
                 f"where N={coordinate_count}."
             )
+
+        numeric_budget = float(exact_budget)
+
+        if not isfinite(numeric_budget):  # pragma: no cover - defensive
+            raise ValueError("gamma_u must be finite.")
+
+        object.__setattr__(self, "_exact_gamma_u", exact_budget)
 
         object.__setattr__(
             self,
@@ -178,6 +195,20 @@ class BudgetedProbabilityUncertaintySet:
             MappingProxyType(normalized_upper),
         )
         object.__setattr__(self, "gamma_u", numeric_budget)
+
+    @property
+    def exact_gamma_u(self) -> Fraction:
+        """Return the exact global budget supplied to the constructor.
+
+        Rational budgets are preserved exactly. Float budgets are
+        interpreted as their exact binary value, which is the same value
+        ``gamma_u`` holds.
+        """
+
+        if self._exact_gamma_u is not None:
+            return self._exact_gamma_u
+
+        return exact_fraction(self.gamma_u, "gamma_u")
 
     @property
     def coordinates(self) -> tuple[EdgeTimeCoordinate, ...]:
@@ -210,8 +241,10 @@ class BudgetedProbabilityUncertaintySet:
 
         The returned mapping is immutable. No graph state is mutated,
         and this method performs neither simulation nor optimization.
-        The budget comparison uses the exact binary-rational values of the
-        normalized Python floats.
+        Deviations are compared against the global budget as exact
+        rationals: rational inputs are preserved exactly, and other real
+        inputs are interpreted as their exact Python-float binary value.
+        The returned probabilities themselves remain Python floats.
         """
 
         if not isinstance(deviations, Mapping):
@@ -244,7 +277,7 @@ class BudgetedProbabilityUncertaintySet:
                 f"unexpected coordinates: {unexpected!r}."
             )
 
-        normalized_deviations = {}
+        exact_deviations = {}
 
         for coordinate in self.coordinates:
             value = supplied[coordinate]
@@ -255,41 +288,29 @@ class BudgetedProbabilityUncertaintySet:
                     "and cannot be Boolean."
                 )
 
-            numeric_value = float(value)
+            exact_value = exact_fraction(
+                value,
+                f"Deviation for {coordinate!r}",
+            )
 
-            if not isfinite(numeric_value):
-                raise ValueError(
-                    f"Deviation for {coordinate!r} must be finite."
-                )
-
-            if not 0.0 <= numeric_value <= 1.0:
+            if not 0 <= exact_value <= 1:
                 raise ValueError(
                     f"Deviation for {coordinate!r} must lie in [0, 1]."
                 )
 
-            normalized_deviations[coordinate] = numeric_value
+            exact_deviations[coordinate] = exact_value
 
-        deviation_budget = sum(
-            (
-                Fraction.from_float(value)
-                for value in normalized_deviations.values()
-            ),
-            Fraction(0),
+        require_deviation_budget(
+            exact_deviations.values(),
+            self.exact_gamma_u,
         )
-        budget = Fraction.from_float(self.gamma_u)
-
-        if deviation_budget > budget:
-            raise ValueError(
-                "The sum of deviations exceeds gamma_u: "
-                f"{deviation_budget!r} > {budget!r}."
-            )
 
         probabilities = {}
 
         for coordinate in self.coordinates:
             nominal = self.nominal_probabilities[coordinate]
             upper = self.upper_probabilities[coordinate]
-            deviation = normalized_deviations[coordinate]
+            deviation = float(exact_deviations[coordinate])
 
             probabilities[coordinate] = (
                 nominal + (upper - nominal) * deviation

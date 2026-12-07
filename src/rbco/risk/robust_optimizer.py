@@ -15,6 +15,7 @@ from rbco.risk.robust_certificate import (
     robust_polynomial_sha256,
 )
 from rbco.risk.robust_objective import RobustRiskPolynomial
+from rbco.uncertainty.budget import box_budget_infeasible
 
 
 DEFAULT_MAX_BNB_COORDINATES = 8
@@ -178,7 +179,7 @@ def maximize_robust_risk(
         node, lower, upper, reserved_nodes = stack.pop()
         explored_boxes += 1
 
-        if sum(lower, Fraction(0)) > polynomial.gamma_u:
+        if box_budget_infeasible(lower, polynomial.gamma_u):
             node.leaf_kind = "infeasible"
             pruned_infeasible_boxes += 1
             continue

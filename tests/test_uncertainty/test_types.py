@@ -1,6 +1,7 @@
 import math
 import unittest
 from dataclasses import FrozenInstanceError
+from fractions import Fraction
 
 from rbco.graphs.types import (
     GraphSequence,
@@ -456,6 +457,43 @@ class TestBudgetedProbabilityUncertaintySet(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "exceeds gamma_u"):
             uncertainty.materialize_probabilities(deviations)
+
+    def test_materialization_preserves_rational_deviations_exactly(self):
+        coordinate = EdgeTimeCoordinate("only", 0)
+        uncertainty = BudgetedProbabilityUncertaintySet(
+            {coordinate: 0.0},
+            {coordinate: 1.0},
+            Fraction(1, 3),
+        )
+
+        probabilities = uncertainty.materialize_probabilities(
+            {coordinate: Fraction(1, 3)}
+        )
+        self.assertAlmostEqual(probabilities[coordinate], 1 / 3)
+
+        with self.assertRaisesRegex(ValueError, "exceeds gamma_u"):
+            uncertainty.materialize_probabilities(
+                {coordinate: Fraction(1, 3) + Fraction(1, 2**55)}
+            )
+
+    def test_materialization_rejects_huge_rationals_with_value_error(self):
+        coordinate = EdgeTimeCoordinate("only", 0)
+        uncertainty = BudgetedProbabilityUncertaintySet(
+            {coordinate: 0.0},
+            {coordinate: 1.0},
+            1.0,
+        )
+
+        with self.assertRaisesRegex(ValueError, "lie in \\[0, 1\\]"):
+            uncertainty.materialize_probabilities(
+                {coordinate: Fraction(10**400)}
+            )
+
+        tiny = Fraction(1, 10**400)
+        probabilities = uncertainty.materialize_probabilities(
+            {coordinate: tiny}
+        )
+        self.assertGreaterEqual(probabilities[coordinate], 0.0)
 
     def test_materialization_does_not_mutate_uncertainty_set(self):
         uncertainty = make_valid_uncertainty_set()

@@ -17,6 +17,7 @@ from rbco.risk._validation import (
     validate_protected_resources,
 )
 from rbco.risk.exact import DEFAULT_MAX_EXACT_COORDINATES
+from rbco.uncertainty.budget import require_deviation_budget
 from rbco.uncertainty.types import (
     BudgetedProbabilityUncertaintySet,
     EdgeTimeCoordinate,
@@ -212,12 +213,7 @@ class RobustRiskPolynomial:
         """Evaluate R(hat_p + delta_p*d) exactly for a feasible d."""
 
         values = self._values(deviations, "deviations")
-
-        if sum(values, Fraction(0)) > self.gamma_u:
-            raise ValueError(
-                "The sum of deviations exceeds gamma_u: "
-                f"{sum(values, Fraction(0))!r} > {self.gamma_u!r}."
-            )
+        require_deviation_budget(values, self.gamma_u)
 
         return _evaluate_multilinear(
             self.deviation_coefficients,
@@ -282,11 +278,11 @@ def build_robust_risk_polynomial(
     this truth table to the multilinear coefficients in p; an exact
     affine substitution then produces the deviation coefficients.
 
-    The uncertainty-set type normalizes its parameters to Python floats.
-    The builder interprets those stored values as their exact binary
-    rationals, matching ``evaluate_fixed_tensor_risk_exact``; a rational
-    value converted to float by the uncertainty-set constructor is
-    therefore exact only after that normalization. This function only
+    The uncertainty-set type normalizes probabilities to Python floats and
+    the builder interprets those stored values as their exact binary
+    rationals, matching ``evaluate_fixed_tensor_risk_exact``. The global
+    budget is taken from ``uncertainty_set.exact_gamma_u``, so a rational
+    budget is preserved without a float round trip. This function only
     constructs and evaluates the objective representation; it does not
     maximize over the global budgeted uncertainty set.
 
@@ -366,7 +362,7 @@ def build_robust_risk_polynomial(
             "graph sequence."
         )
 
-    gamma_u = _as_fraction(uncertainty_set.gamma_u, "gamma_u")
+    gamma_u = uncertainty_set.exact_gamma_u
 
     if not 0 <= gamma_u <= coordinate_count:
         raise ValueError("gamma_u must satisfy 0 <= gamma_u <= N.")
