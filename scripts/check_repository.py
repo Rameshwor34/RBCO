@@ -162,6 +162,50 @@ def check_no_credentials(files: list[str]) -> bool:
     )
 
 
+MARKDOWN_LINK = re.compile(r"\]\(([^)\s]+)\)")
+BACKTICKED_PATH = re.compile(r"`([A-Za-z0-9_./-]+\.[a-z]{2,4})`")
+PATH_PREFIXES = (
+    "docs/",
+    "src/",
+    "tests/",
+    "scripts/",
+)
+
+
+def check_documentation_paths(files: list[str]) -> bool:
+    """Every repository path named in a tracked Markdown file must exist."""
+
+    missing = []
+    for name in files:
+        if not name.endswith(".md"):
+            continue
+
+        path = REPOSITORY / name
+        if not path.is_file():
+            continue
+
+        text = path.read_text(encoding="utf-8", errors="replace")
+        candidates = {match for match in MARKDOWN_LINK.findall(text)}
+        candidates |= {match for match in BACKTICKED_PATH.findall(text)}
+
+        for candidate in sorted(candidates):
+            if candidate.startswith(("http://", "https://", "#", "mailto:")):
+                continue
+            if any(token in candidate for token in ("<", ">", "*", "...")):
+                continue
+            if not candidate.startswith(PATH_PREFIXES):
+                continue
+
+            if not (REPOSITORY / candidate).exists():
+                missing.append(f"{name} -> {candidate}")
+
+    return _report(
+        not missing,
+        "every repository path named in tracked Markdown exists"
+        + (f"; missing: {missing[:5]}" if missing else ""),
+    )
+
+
 def check_gitignore_covers_local_state() -> bool:
     path = REPOSITORY / ".gitignore"
     if not path.is_file():
@@ -192,6 +236,7 @@ def main() -> int:
         check_file_sizes(files),
         check_python_sources_compile(files),
         check_no_credentials(files),
+        check_documentation_paths(files),
         check_gitignore_covers_local_state(),
     ]
 
