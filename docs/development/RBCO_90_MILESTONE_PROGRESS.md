@@ -41,6 +41,7 @@ programme covered RBCO-001 through RBCO-060. Cumulative target: 150.
 | # | Phase | Milestone | Commit | Subject | Files | Tests | Status |
 |---:|---|---|---|---|---|---|---|
 | 1 | 1 | Model invariants contract and domain assertion | 0aa9fa0 | docs: add RBCO model invariants contract module | src/rbco/model.py, docs/development/RBCO_90_MILESTONE_PROGRESS.md | import + contract assertion probe (passed); full suite 593 OK | committed |
+| 2 | 1 | Structured model-domain validator | 1d4dafc | feat: add structured model-domain validation layer | src/rbco/model_validation.py | validation probe (passed); full suite 593 OK | implemented |
 
 ## 5. Phase completion log
 
