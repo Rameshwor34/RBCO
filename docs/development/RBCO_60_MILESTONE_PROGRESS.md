@@ -57,8 +57,14 @@ Preserved and never staged: the `.bak` regression fixture under
 | 26 | 5 | Strict deserialization | `dc5ebeb` | `fix: validate canonical uncertainty deserialization` | `tests.test_uncertainty.test_deserialization` |
 | 27 | 5 | Stable coordinate identity | `2187ec8` | `fix: enforce stable edge-time uncertainty identity` | `tests.test_uncertainty.test_coordinate_identity` |
 | 28 | 5 | Degenerate uncertainty cases | `b60a13f` | `test: expand degenerate uncertainty-set coverage` | `tests.test_uncertainty.test_degenerate_sets` |
-| 29 | 5 | Validation diagnostics | `—` | `refactor: clarify uncertainty validation diagnostics` | `tests.test_uncertainty.test_diagnostics` |
-| 30 | 5 | Uncertainty semantics documentation | `—` | `docs: document exact uncertainty-set semantics` | documentation |
+| 29 | 5 | Validation diagnostics | `b7b7ed4` | `refactor: clarify uncertainty validation diagnostics` | `tests.test_uncertainty.test_diagnostics` |
+| 30 | 5 | Uncertainty semantics documentation | `caf93f3` | `docs: document exact uncertainty-set semantics` | documentation |
+| 31 | 6 | Allocation schema audit | `17cedd9` | `fix: strengthen capability allocation schema validation` | `tests.test_allocations.test_schema_audit` |
+| 32 | 6 | Allocation feasibility reference | `9634387` | `test: add independent allocation feasibility fixtures` | `tests.test_allocations.test_feasibility_reference` |
+| 33 | 6 | Propagation-allocation integration | `cc9b86e` | `test: strengthen allocation propagation integration coverage` | `tests.test_allocations.test_allocation_propagation` |
+| 34 | 6 | Allocation boundary conditions | `56c2237` | `fix: harden capability allocation boundary validation` | `tests.test_allocations.test_boundary_conditions` |
+| 35 | 6 | Risk and allocation interface | `—` | `fix: validate allocation and risk model compatibility` | `tests.test_risk.test_model_compatibility` |
+| 36 | 6 | Allocation model documentation | `—` | `docs: specify capability allocation model invariants` | documentation |
 
 ## 4. Part 1 summary
 
@@ -245,7 +251,18 @@ aware diagnostics; and a semantics document. Round trips preserve
 coordinates, binary-float probabilities, the exact budget, and a stable
 digest.
 
+## Part 6 summary
+
+Allocation schema, boundary behaviour, independent feasibility, and
+propagation integration are covered by four new suites. The exact
+probability evaluator and the polynomial builder now share
+`validate_operational_inputs`, so graph/allocation agreement, protected
+resource checks, canonical coordinate order, and coordinate limits are
+enforced identically at both entry points. The allocation model document
+states explicitly that the outer risk-bounded reallocation optimization is
+not implemented: only the inner evaluation exists.
+
 ## 5. Remaining work
 
-Parts 6–10 are not started. The next milestone is P6-01: a capability
-allocation schema audit.
+Parts 7–10 are not started. The next milestone is P7-01: a reproducible
+benchmark suite audit.
