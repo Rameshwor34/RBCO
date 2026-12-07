@@ -164,6 +164,13 @@ class GraphSnapshot:
     edges: tuple[RelationshipEdge | PropagationEdge, ...]
     propagation_probabilities: Mapping[str, float] | None = None
     allow_propagation_self_loops: bool = False
+    # Two propagation edges with the same source, target, capability, and
+    # owner are two independent Bernoulli attempts on one causal channel.
+    # That is a legitimate model (parallel redundancy), so it stays enabled
+    # by default. Set this to False to reject such duplicates when a model
+    # intends one attempt per channel and an accidental duplicate would be
+    # silently double-counted in the risk polynomial.
+    allow_parallel_propagation_edges: bool = True
 
     def __post_init__(self) -> None:
 
@@ -175,6 +182,11 @@ class GraphSnapshot:
         if not isinstance(self.allow_propagation_self_loops, bool):
             raise TypeError(
                 "allow_propagation_self_loops must be a bool."
+            )
+
+        if not isinstance(self.allow_parallel_propagation_edges, bool):
+            raise TypeError(
+                "allow_parallel_propagation_edges must be a bool."
             )
 
         try:
@@ -223,6 +235,7 @@ class GraphSnapshot:
         # Validate edge identity and references.
 
         edge_ids: set[str] = set()
+        propagation_channels: dict[tuple[str, str, str, str], str] = {}
 
         for edge in edges:
 
@@ -294,6 +307,33 @@ class GraphSnapshot:
                         f"declared in agent '{owner.node_id}' "
                         "capability domain."
                     )
+
+                # Two edges with the same source, target, and capability
+                # pair are two independent Bernoulli attempts on one
+                # causal channel. The probability model assigns one
+                # coordinate per edge, so a duplicated channel would be
+                # double-counted in the risk polynomial. Reject it instead
+                # of silently modelling two attempts.
+                channel = (
+                    edge.source_id,
+                    edge.target_id,
+                    edge.capability_id,
+                    edge.capability_owner_id,
+                )
+                previous_edge_id = propagation_channels.get(channel)
+
+                if (
+                    previous_edge_id is not None
+                    and not self.allow_parallel_propagation_edges
+                ):
+                    raise ValueError(
+                        "Duplicate propagation channel: edges "
+                        f"{previous_edge_id!r} and {edge.edge_id!r} share "
+                        "source, target, capability, and owner. Use one "
+                        "edge or model a distinct capability."
+                    )
+
+                propagation_channels[channel] = edge.edge_id
 
         if self.propagation_probabilities is None:
             object.__setattr__(
