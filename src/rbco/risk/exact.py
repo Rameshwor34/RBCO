@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from fractions import Fraction
-from math import isfinite
-from numbers import Rational, Real
+from numbers import Real
 from typing import Iterable
 
 from rbco.allocations.types import CapabilityAllocationSchedule
+from rbco.exact import exact_probability
 from rbco.graphs.types import GraphSequence
 from rbco.propagation.types import CompromiseState
 from rbco.risk._validation import (
@@ -25,30 +25,10 @@ def _probability_as_fraction(
     value: Real,
     coordinate: EdgeTimeCoordinate,
 ) -> Fraction:
-    if isinstance(value, bool) or not isinstance(value, Real):
-        raise TypeError(
-            f"Probability for {coordinate!r} must be a real numeric value "
-            "and cannot be Boolean."
-        )
-
-    if isinstance(value, Rational):
-        probability = Fraction(value)
-    else:
-        numeric_value = float(value)
-
-        if not isfinite(numeric_value):
-            raise ValueError(
-                f"Probability for {coordinate!r} must be finite."
-            )
-
-        probability = Fraction.from_float(numeric_value)
-
-    if not 0 <= probability <= 1:
-        raise ValueError(
-            f"Probability for {coordinate!r} must lie in [0, 1]."
-        )
-
-    return probability
+    return exact_probability(
+        value,
+        f"Probability for {coordinate!r}",
+    )
 
 
 def _event_for_assignment(

@@ -14,43 +14,27 @@ produce.
 Representation contract
 -----------------------
 
-``rational`` inputs (including ``Fraction``) are preserved exactly. Other
-real inputs are converted to Python ``float`` first and then interpreted as
-that exact binary value with ``Fraction.from_float``. The exactness claim
-is therefore relative to the stored binary float, not to a discarded
-decimal literal or to a rational that was normalized to float by an
-earlier layer. Boolean values are rejected: ``True`` is not a deviation.
+The conversion rule is defined once in :mod:`rbco.exact`; this module
+re-exports it. Rational inputs are preserved exactly, other real inputs
+are interpreted as their exact binary value, non-finite values are
+rejected, and booleans are rejected because ``True`` is not a deviation.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable
 from fractions import Fraction
-from math import isfinite
-from numbers import Rational, Real
 from typing import Any
 
+from rbco.exact import exact_fraction
 
-def exact_fraction(value: Any, name: str = "value") -> Fraction:
-    """Return the exact rational of one real value.
-
-    Rational values are returned without a float round trip, so arbitrarily
-    large numerators and denominators are preserved. Finite non-rational
-    reals are interpreted as their exact Python-float binary value.
-    """
-
-    if isinstance(value, bool) or not isinstance(value, Real):
-        raise TypeError(f"{name} must be a real numeric value.")
-
-    if isinstance(value, Rational):
-        return Fraction(value)
-
-    numeric_value = float(value)
-
-    if not isfinite(numeric_value):
-        raise ValueError(f"{name} must be finite.")
-
-    return Fraction.from_float(numeric_value)
+__all__ = [
+    "box_budget_infeasible",
+    "budget_exceeded",
+    "deviation_budget_sum",
+    "exact_fraction",
+    "require_deviation_budget",
+]
 
 
 def deviation_budget_sum(

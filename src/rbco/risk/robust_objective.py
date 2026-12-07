@@ -5,11 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from fractions import Fraction
-from math import isfinite
-from numbers import Rational, Real
+from numbers import Real
 from typing import Iterable
 
 from rbco.allocations.types import CapabilityAllocationSchedule
+from rbco.exact import exact_fraction as _as_fraction
 from rbco.graphs.types import GraphSequence
 from rbco.propagation.types import CompromiseState
 from rbco.risk._validation import (
@@ -22,21 +22,6 @@ from rbco.uncertainty.types import (
     BudgetedProbabilityUncertaintySet,
     EdgeTimeCoordinate,
 )
-
-
-def _as_fraction(value: Real, name: str) -> Fraction:
-    if isinstance(value, bool) or not isinstance(value, Real):
-        raise TypeError(f"{name} must be real and cannot be Boolean.")
-
-    if isinstance(value, Rational):
-        return Fraction(value)
-
-    numeric_value = float(value)
-
-    if not isfinite(numeric_value):
-        raise ValueError(f"{name} must be finite.")
-
-    return Fraction.from_float(numeric_value)
 
 
 def _validated_probability(value: Real, name: str) -> Fraction:

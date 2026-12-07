@@ -5,27 +5,12 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from fractions import Fraction
-from math import isfinite
-from numbers import Rational, Real
+from numbers import Real
 
+from rbco.exact import exact_fraction as _as_fraction
 from rbco.risk.exact import DEFAULT_MAX_EXACT_COORDINATES
 from rbco.risk.robust_objective import RobustRiskPolynomial
 from rbco.uncertainty.types import EdgeTimeCoordinate
-
-
-def _as_fraction(value: Real, name: str) -> Fraction:
-    if isinstance(value, bool) or not isinstance(value, Real):
-        raise TypeError(f"{name} must be real and cannot be Boolean.")
-
-    if isinstance(value, Rational):
-        return Fraction(value)
-
-    numeric_value = float(value)
-
-    if not isfinite(numeric_value):
-        raise ValueError(f"{name} must be finite.")
-
-    return Fraction.from_float(numeric_value)
 
 
 def _box_values(
