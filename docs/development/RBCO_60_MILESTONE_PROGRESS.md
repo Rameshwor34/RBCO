@@ -52,7 +52,7 @@ Preserved and never staged: the `.bak` regression fixture under
 | 21 | 4 | Capability ownership semantics | `569b7ca` | `fix: enforce capability owner propagation semantics` | `tests.test_propagation.test_capability_ownership` |
 | 22 | 4 | Persistent compromise invariants | `de8e25f` | `test: enforce persistent compromise state invariants` | `tests.test_propagation.test_persistent_compromise` |
 | 23 | 4 | Terminal-horizon correctness | `db41a49` | `fix: enforce terminal horizon transition semantics` | `tests.test_propagation.test_terminal_horizon` |
-| 24 | 4 | Independent propagation reference | — | `test: add independent propagation state reference` | `tests.test_propagation.test_transition_reference` |
+| 24 | 4 | Independent propagation reference | `fcad673` | `test: add independent propagation state reference` | `tests.test_propagation.test_transition_reference` |
 | 25 | 5 | Canonical uncertainty serialization | `1ca241e` | `feat: add canonical exact uncertainty-set serialization` | `tests.test_uncertainty.test_serialization` |
 | 26 | 5 | Strict deserialization | `dc5ebeb` | `fix: validate canonical uncertainty deserialization` | `tests.test_uncertainty.test_deserialization` |
 | 27 | 5 | Stable coordinate identity | `2187ec8` | `fix: enforce stable edge-time uncertainty identity` | `tests.test_uncertainty.test_coordinate_identity` |
@@ -70,7 +70,13 @@ Preserved and never staged: the `.bak` regression fixture under
 | 39 | 7 | Search statistics instrumentation | `e9b6918` | `feat: instrument robust optimizer search statistics` | `tests.test_benchmarks.test_output_schema` |
 | 40 | 7 | Memory measurement transparency | `e342544` | `feat: add transparent optimizer memory instrumentation` | `tests.test_benchmarks.test_output_schema` |
 | 41 | 7 | Scalability analysis | `13f966f` | `docs: add reproducible optimizer scalability analysis` | `scripts/benchmark_robust_optimizer.py` run |
-| 42 | 7 | Benchmark output regression | `—` | `test: add robust benchmark output regression coverage` | `tests.test_benchmarks.test_output_schema` |
+| 42 | 7 | Benchmark output regression | `7d303c7` | `test: add robust benchmark output regression coverage` | `tests.test_benchmarks.test_output_schema` |
+| 43 | 8 | Src-layout packaging | `4534188` | `build: add reproducible src-layout package configuration` | `tests.test_packaging` |
+| 44 | 8 | Standard test discovery | `179cd66` | `fix: make standard unittest discovery importable` | `tests.test_packaging` |
+| 45 | 8 | Public API audit | `b7ae3a8` | `refactor: standardize public rbco package interfaces` | `tests.test_public_api` |
+| 46 | 8 | Input validation audit | `db70f95` | `test: audit and pin public model input validation` | `tests.test_public_validation` |
+| 47 | 8 | Development environment | `6b4d6e4` | `build: document reproducible development environment` | documentation |
+| 48 | 8 | Repository quality checks | `—` | `build: add focused repository quality checks` | `tests.test_repository_checks` |
 
 ## 4. Part 1 summary
 
@@ -280,7 +286,22 @@ whose claims are limited to what ten single runs can support. Output
 schema, identifier determinism, exact rational formatting, and selection
 errors are pinned by `tests/test_benchmarks/test_output_schema.py`.
 
+## Part 8 summary
+
+The repository now has package metadata for the existing src layout with no
+runtime dependencies. The editable install makes
+`python -m unittest discover -s tests` work without `PYTHONPATH`, and a
+packaging suite pins that workflow and imports every module by dotted name.
+The empty `rbco/api` directory became a curated facade over the pipeline.
+The public input-validation contract is consolidated in one suite; the
+audit found the existing rejections sound, so that milestone pins
+behaviour rather than changing it. The development environment, both test
+invocations, and the benchmark commands are documented, and
+`scripts/check_repository.py` fails on tracked caches, local dataset files,
+oversized tracked files, uncompilable sources, credential patterns, or an
+incomplete `.gitignore`.
+
 ## 5. Remaining work
 
-Parts 8–10 are not started. The next milestone is P8-01: a reproducible
-src-layout package configuration.
+Parts 9–10 are not started. The next milestone is P9-01: the project
+README.
