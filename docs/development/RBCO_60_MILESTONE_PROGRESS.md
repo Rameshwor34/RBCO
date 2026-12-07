@@ -83,6 +83,12 @@ Preserved and never staged: the `.bak` regression fixture under
 | 52 | 9 | Evidence classification | `b661584` | `docs: distinguish mathematical guarantees from empirical evidence` | documentation |
 | 53 | 9 | Architecture and API guide | `d1a7907` | `docs: add RBCO architecture and API guide` | documentation |
 | 54 | 9 | Limitations and reproducibility | `—` | `docs: publish RBCO limitations and reproducibility report` | documentation |
+| 55 | 10 | End-to-end integration suite | `0bacc64` | `test: add end-to-end RBCO integration regression suite` | `tests.test_integration_end_to_end` |
+| 56 | 10 | Clean installation validation | `57ae5fb` | `test: verify clean RBCO installation workflow` | `scripts/verify_install.py` |
+| 57 | 10 | Mathematical consistency audit | `aaf4989` | `docs: record full mathematical consistency audit` | documentation |
+| 58 | 10 | Final benchmark report | `9a46d4d` | `docs: publish final reproducible optimizer benchmark results` | documentation |
+| 59 | 10 | Repository quality audit | `4f70771` | `chore: complete RBCO repository quality audit` | `tests.test_repository_checks` |
+| 60 | 10 | Sixty-milestone checkpoint | `—` | `docs: record sixty-milestone RBCO engineering programme` | documentation |
 
 ## 4. Part 1 summary
 
@@ -324,7 +330,23 @@ The limitations report states the absent outer optimization, the float
 exactness boundary, the scale ceiling, the unverified assumptions, and the
 remaining path to a publication-grade artifact.
 
+## Part 10 summary
+
+An end-to-end suite carries one model from description to verified
+certificate and checks every hand-off against the previous stage. A
+clean-install script builds the package into a throwaway directory and
+proves it imports and evaluates from there. The mathematical consistency
+audit reconciles the specification's symbols with the code and lists every
+discrepancy the programme resolved. The benchmark report publishes the
+final measurements with their limits. The repository audit adds a Markdown
+path check, commits a test file that discovery had been importing while it
+was untracked, and records why the preserved backup stays untracked.
+
 ## 5. Remaining work
 
-Part 10 is not started. The next milestone is P10-01: a cross-module
-integration regression suite.
+The sixty milestones are complete. The remaining research work is external
+to this programme and is documented in
+`docs/research/RBCO_LIMITATIONS_AND_REPRODUCIBILITY.md` §2: the outer
+reallocation optimization, a second uncertainty family, recovery semantics,
+scalable bounding, repeated-trial timing with variance, and a written
+soundness proof.
