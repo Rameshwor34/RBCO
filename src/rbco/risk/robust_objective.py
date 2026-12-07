@@ -12,16 +12,12 @@ from rbco.allocations.types import CapabilityAllocationSchedule
 from rbco.exact import exact_fraction as _as_fraction
 from rbco.graphs.types import GraphSequence
 from rbco.propagation.types import CompromiseState
-from rbco.risk._validation import (
-    normalize_identifiers,
-    validate_protected_resources,
-)
+from rbco.risk._validation import validate_operational_inputs
 from rbco.risk.exact import DEFAULT_MAX_EXACT_COORDINATES
 from rbco.uncertainty.budget import require_deviation_budget
 from rbco.uncertainty.types import (
     BudgetedProbabilityUncertaintySet,
     EdgeTimeCoordinate,
-    sorted_coordinates,
 )
 
 
@@ -280,17 +276,6 @@ def build_robust_risk_polynomial(
     fixed-tensor exact evaluator.
     """
 
-    if not isinstance(graph_sequence, GraphSequence):
-        raise TypeError("graph_sequence must be a GraphSequence.")
-
-    if not isinstance(
-        allocation_schedule,
-        CapabilityAllocationSchedule,
-    ):
-        raise TypeError(
-            "allocation_schedule must be a CapabilityAllocationSchedule."
-        )
-
     if not isinstance(
         uncertainty_set,
         BudgetedProbabilityUncertaintySet,
@@ -299,42 +284,21 @@ def build_robust_risk_polynomial(
             "uncertainty_set must be a BudgetedProbabilityUncertaintySet."
         )
 
-    if (
-        isinstance(max_coordinates, bool)
-        or not isinstance(max_coordinates, int)
-        or max_coordinates < 0
-    ):
-        raise ValueError(
-            "max_coordinates must be a nonnegative integer "
-            "and cannot be Boolean."
-        )
+    coordinates, protected = validate_operational_inputs(
+        graph_sequence,
+        allocation_schedule,
+        protected_node_ids,
+        max_coordinates=max_coordinates,
+        limit_label="Exact robust-risk polynomial construction",
+    )
+    coordinate_count = len(coordinates)
 
-    allocation_schedule.validate_against(graph_sequence)
     uncertainty_set.validate_against(graph_sequence)
 
-    protected = normalize_identifiers(
-        protected_node_ids,
-        "protected_node_ids",
-    )
-    validate_protected_resources(graph_sequence, protected)
     initial_state = CompromiseState.initial(
         graph_sequence.initial_snapshot,
         initial_compromised_node_ids,
     )
-
-    coordinates = sorted_coordinates(
-        EdgeTimeCoordinate(edge.edge_id, snapshot.time_index)
-        for snapshot in graph_sequence.transition_snapshots
-        for edge in snapshot.propagation_edges
-    )
-    coordinate_count = len(coordinates)
-
-    if coordinate_count > max_coordinates:
-        raise ValueError(
-            "Exact robust-risk polynomial construction supports at most "
-            f"{max_coordinates} edge-time coordinates; "
-            f"graph sequence has {coordinate_count}."
-        )
 
     if uncertainty_set.size != coordinate_count:
         raise ValueError(

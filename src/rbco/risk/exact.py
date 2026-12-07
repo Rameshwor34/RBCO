@@ -11,11 +11,8 @@ from rbco.allocations.types import CapabilityAllocationSchedule
 from rbco.exact import exact_probability
 from rbco.graphs.types import GraphSequence
 from rbco.propagation.types import CompromiseState
-from rbco.risk._validation import (
-    normalize_identifiers,
-    validate_protected_resources,
-)
-from rbco.uncertainty.types import EdgeTimeCoordinate, sorted_coordinates
+from rbco.risk._validation import validate_operational_inputs
+from rbco.uncertainty.types import EdgeTimeCoordinate
 
 
 DEFAULT_MAX_EXACT_COORDINATES = 16
@@ -105,55 +102,21 @@ def evaluate_fixed_tensor_risk_exact(
     optimize over an uncertainty set or provide a robust-risk guarantee.
     """
 
-    if not isinstance(graph_sequence, GraphSequence):
-        raise TypeError("graph_sequence must be a GraphSequence.")
-
-    if not isinstance(
-        allocation_schedule,
-        CapabilityAllocationSchedule,
-    ):
-        raise TypeError(
-            "allocation_schedule must be a CapabilityAllocationSchedule."
-        )
-
     if not isinstance(probability_tensor, Mapping):
         raise TypeError("probability_tensor must be a mapping.")
 
-    if (
-        isinstance(max_coordinates, bool)
-        or not isinstance(max_coordinates, int)
-        or max_coordinates < 0
-    ):
-        raise ValueError(
-            "max_coordinates must be a nonnegative integer "
-            "and cannot be Boolean."
-        )
-
-    allocation_schedule.validate_against(graph_sequence)
-
-    protected = normalize_identifiers(
+    coordinates, protected = validate_operational_inputs(
+        graph_sequence,
+        allocation_schedule,
         protected_node_ids,
-        "protected_node_ids",
+        max_coordinates=max_coordinates,
+        limit_label="Exact fixed-tensor evaluation",
     )
-    validate_protected_resources(graph_sequence, protected)
 
     initial_state = CompromiseState.initial(
         graph_sequence.initial_snapshot,
         initial_compromised_node_ids,
     )
-
-    coordinates = sorted_coordinates(
-        EdgeTimeCoordinate(edge.edge_id, snapshot.time_index)
-        for snapshot in graph_sequence.transition_snapshots
-        for edge in snapshot.propagation_edges
-    )
-
-    if len(coordinates) > max_coordinates:
-        raise ValueError(
-            "Exact fixed-tensor evaluation supports at most "
-            f"{max_coordinates} edge-time coordinates; "
-            f"graph sequence has {len(coordinates)}."
-        )
 
     supplied = dict(probability_tensor)
 
