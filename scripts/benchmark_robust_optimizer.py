@@ -8,6 +8,7 @@ optimizer separately. It does not run simulations or access datasets.
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 from fractions import Fraction
 import platform
 import sys
@@ -42,6 +43,75 @@ COORDINATE_COUNTS = (2, 3, 4, 5, 6)
 MEMORY_COORDINATE_COUNTS = (2, 3)
 MAX_NODES = 4096
 TOLERANCE = Fraction(1, 1000)
+
+
+@dataclass(frozen=True)
+class BenchmarkCase:
+    """One fully specified, deterministic benchmark invocation."""
+
+    family: str
+    coordinates: int
+    nominal_probability: Fraction
+    upper_probability: Fraction
+    gamma_u: Fraction
+    tolerance: Fraction
+    max_nodes: int
+
+    @property
+    def case_id(self) -> str:
+        """Stable identifier derived only from the case parameters."""
+
+        gamma = str(self.gamma_u).replace("/", "_")
+        tolerance = str(self.tolerance).replace("/", "_")
+        return (
+            f"{self.family}-n{self.coordinates}-gamma{gamma}"
+            f"-tol{tolerance}-nodes{self.max_nodes}"
+        )
+
+
+def default_cases(*, measure_memory: bool = False) -> tuple[BenchmarkCase, ...]:
+    counts = MEMORY_COORDINATE_COUNTS if measure_memory else COORDINATE_COUNTS
+    return tuple(
+        BenchmarkCase(
+            family,
+            count,
+            Fraction(0),
+            Fraction(1),
+            Fraction(1),
+            TOLERANCE,
+            MAX_NODES,
+        )
+        for count in counts
+        for family in ("chain", "parallel")
+    )
+
+
+AUDIT_SWEEP_CASES = (
+    BenchmarkCase(
+        "chain", 2, Fraction(1, 4), Fraction(3, 4), Fraction(1), Fraction(1, 1000), 4096
+    ),
+    BenchmarkCase(
+        "parallel", 2, Fraction(1, 8), Fraction(5, 8), Fraction(1, 2), Fraction(1, 1000), 4096
+    ),
+    BenchmarkCase(
+        "mixed", 3, Fraction(0), Fraction(1), Fraction(1, 2), Fraction(1, 1000), 4096
+    ),
+    BenchmarkCase(
+        "chain", 3, Fraction(0), Fraction(1), Fraction(1), Fraction(1, 1000), 64
+    ),
+    BenchmarkCase(
+        "parallel", 4, Fraction(0), Fraction(1), Fraction(1), Fraction(1, 100), 1
+    ),
+)
+
+QUICK_CASES = (
+    BenchmarkCase(
+        "parallel", 2, Fraction(1, 8), Fraction(5, 8), Fraction(1, 2), Fraction(1, 1000), 4096
+    ),
+    BenchmarkCase(
+        "mixed", 3, Fraction(0), Fraction(1), Fraction(1, 2), Fraction(1, 1000), 4096
+    ),
+)
 
 
 def _build_instance(
@@ -340,41 +410,41 @@ def main() -> None:
             "and node limits"
         ),
     )
+    parser.add_argument(
+        "--quick",
+        action="store_true",
+        help="run the two smallest deterministic cases",
+    )
+    parser.add_argument(
+        "--list-cases",
+        action="store_true",
+        help="print the selected case identifiers and exit",
+    )
     arguments = parser.parse_args()
+
+    if arguments.quick and arguments.audit_sweep:
+        parser.error("--quick and --audit-sweep are mutually exclusive.")
+
+    if arguments.quick:
+        cases = QUICK_CASES
+    elif arguments.audit_sweep:
+        cases = AUDIT_SWEEP_CASES
+    else:
+        cases = default_cases(measure_memory=arguments.measure_memory)
+
+    if arguments.list_cases:
+        for case in cases:
+            print(case.case_id)
+        return
 
     print(f"# Python {sys.version.split()[0]}")
     print(f"# Platform {platform.platform()}")
-    print("# algorithm=bernstein-bnb-v1; timing_runs=1; random_seed=not_applicable")
+    print(
+        "# algorithm=bernstein-bnb-v1; timing_runs=1; "
+        "random_seed=not_applicable"
+    )
     print(f"# tracemalloc={arguments.measure_memory}")
-
-    cases = []
-    if arguments.audit_sweep:
-        cases = [
-            ("chain", 2, Fraction(1, 4), Fraction(3, 4), Fraction(1), Fraction(1, 1000), 4096),
-            ("parallel", 2, Fraction(1, 8), Fraction(5, 8), Fraction(1, 2), Fraction(1, 1000), 4096),
-            ("mixed", 3, Fraction(0), Fraction(1), Fraction(1, 2), Fraction(1, 1000), 4096),
-            ("chain", 3, Fraction(0), Fraction(1), Fraction(1), Fraction(1, 1000), 64),
-            ("parallel", 4, Fraction(0), Fraction(1), Fraction(1), Fraction(1, 100), 1),
-        ]
-    else:
-        coordinate_counts = (
-            MEMORY_COORDINATE_COUNTS
-            if arguments.measure_memory
-            else COORDINATE_COUNTS
-        )
-        cases = [
-            (
-                family,
-                coordinate_count,
-                Fraction(0),
-                Fraction(1),
-                Fraction(1),
-                TOLERANCE,
-                MAX_NODES,
-            )
-            for coordinate_count in coordinate_counts
-            for family in ("chain", "parallel")
-        ]
+    print(f"# case_count={len(cases)}")
 
     if arguments.measure_memory and arguments.audit_sweep:
         print("# memory tracing covers the five deterministic audit-sweep cases")
@@ -395,28 +465,16 @@ def main() -> None:
         "optimizer_seconds,verification_seconds,total_seconds,"
         "peak_traced_bytes"
     )
-    for (
-        family,
-        coordinate_count,
-        nominal,
-        upper,
-        gamma,
-        tolerance,
-        nodes,
-    ) in cases:
-        case_id = (
-            f"{family}-n{coordinate_count}-gamma{str(gamma).replace('/', '_')}"
-            f"-tol{str(tolerance).replace('/', '_')}-nodes{nodes}"
-        )
+    for case in cases:
         _run_case(
-            case_id,
-            family,
-            coordinate_count,
-            nominal_probability=nominal,
-            upper_probability=upper,
-            gamma_u=gamma,
-            tolerance=tolerance,
-            max_nodes=nodes,
+            case.case_id,
+            case.family,
+            case.coordinates,
+            nominal_probability=case.nominal_probability,
+            upper_probability=case.upper_probability,
+            gamma_u=case.gamma_u,
+            tolerance=case.tolerance,
+            max_nodes=case.max_nodes,
             measure_memory=arguments.measure_memory,
         )
 
