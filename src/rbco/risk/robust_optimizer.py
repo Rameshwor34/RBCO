@@ -88,6 +88,46 @@ def _freeze_partition(
     return frozen_nodes[id(node)]
 
 
+def resolve_termination_status(
+    lower_bound: Fraction,
+    upper_bound: Fraction,
+    absolute_tolerance: Fraction,
+) -> tuple[str, str]:
+    """Return the status and termination reason the bounds imply.
+
+    This is the single definition of the optimizer's termination
+    semantics: equal bounds certify an exact optimum, a gap within the
+    requested tolerance certifies epsilon-optimality, and anything else is
+    a resource-limited result. A search that stops early therefore cannot
+    claim epsilon-optimality unless its certified gap actually satisfies
+    the tolerance.
+    """
+
+    for name, value in (
+        ("lower_bound", lower_bound),
+        ("upper_bound", upper_bound),
+        ("absolute_tolerance", absolute_tolerance),
+    ):
+        if not isinstance(value, Fraction):
+            raise TypeError(f"{name} must be a Fraction.")
+
+    if absolute_tolerance <= 0:
+        raise ValueError("absolute_tolerance must be positive.")
+
+    gap = upper_bound - lower_bound
+
+    if gap < 0:
+        raise ValueError("lower_bound must not exceed upper_bound.")
+
+    if gap == 0:
+        return "exact_optimum", "bounds_equal"
+
+    if gap <= absolute_tolerance:
+        return "epsilon_optimal", "gap_tolerance"
+
+    return "resource_limit", "max_nodes"
+
+
 def _feasible_corner_candidates(
     lower: tuple[Fraction, ...],
     upper: tuple[Fraction, ...],
@@ -302,16 +342,11 @@ def maximize_robust_risk(
 
     lower_bound = incumbent[0]
     upper_bound = max([lower_bound] + leaf_upper_bounds)
-    gap = upper_bound - lower_bound
-    if gap == 0:
-        status = "exact_optimum"
-        termination_reason = "bounds_equal"
-    elif gap <= tolerance:
-        status = "epsilon_optimal"
-        termination_reason = "gap_tolerance"
-    else:
-        status = "resource_limit"
-        termination_reason = "max_nodes"
+    status, termination_reason = resolve_termination_status(
+        lower_bound,
+        upper_bound,
+        tolerance,
+    )
 
     return RobustRiskOptimizationCertificate(
         algorithm_version="bernstein-bnb-v1",
