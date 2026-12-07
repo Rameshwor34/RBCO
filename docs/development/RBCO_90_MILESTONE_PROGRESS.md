@@ -50,6 +50,9 @@ programme covered RBCO-001 through RBCO-060. Cumulative target: 150.
 | 7 | 3 | Propagation channel identity validation (replacement) | 54c175d | fix: validate propagation channel identity when requested | src/rbco/graphs/types.py, tests/test_propagation/test_channel_identity.py | 15 new fixtures (passed); full suite 651 OK | committed, published (origin/main includes 54c175d) |
 | 8 | 3 | Independent temporal graph construction fixtures | 41e28bd | test: add independent temporal graph reference fixtures | tests/test_propagation/test_temporal_graph_reference.py | 10 new fixtures (passed); full suite 661 OK | committed, published (origin/main includes 41e28bd) |
 | 9 | 3 | Temporal graph diagnostics | b315fdb | feat: add temporal propagation model diagnostics | src/rbco/graphs/diagnostics.py, tests/test_propagation/test_temporal_diagnostics.py | 14 new fixtures (passed); full suite 675 OK | committed, published (origin/main includes b315fdb) |
+| 10 | 4 | Deterministic compromise-state identity | 34f261b | refactor: standardize compromise state representation | src/rbco/propagation/types.py, tests/test_propagation/test_state_identity.py | 17 new fixtures (passed); full suite 692 OK | committed, published (origin/main includes 34f261b) |
+| 11 | 4 | Exhaustive small-state transition equivalence | e35bfab | test: verify exhaustive small-state transition equivalence | tests/test_propagation/test_exhaustive_transition.py | 6 fixtures, 96+128+16+32 enumerated cases (passed); full suite 698 OK | committed, published (origin/main includes e35bfab) |
+| 12 | 4 | Explicit state-space resource accounting | 356406b | feat: add explicit state-space resource accounting | src/rbco/propagation/state_space.py, tests/test_propagation/test_state_space.py | 22 new fixtures (passed); full suite 720 OK | committed, published (origin/main includes 356406b) |
 
 ## 5. Phase completion log
 
@@ -74,12 +77,19 @@ Phase 03 (RBCO-067 through RBCO-069): completed and published.
 - Full suite: 675 tests, OK. Repository checks: 7 passed, 0 failed.
 - Remote: origin/main contains 54c175d, 41e28bd, b315fdb.
 
+Phase 04 (RBCO-070 through RBCO-072): completed and published.
+- RBCO-070: deterministic state identity and ordered projections (src/rbco/propagation/types.py).
+- RBCO-071: exhaustive small-state transition equivalence (tests/test_propagation/test_exhaustive_transition.py).
+- RBCO-072: state-space accounting and limits (src/rbco/propagation/state_space.py).
+- Full suite: 720 tests, OK. Repository checks: 7 passed, 0 failed.
+- Remote: origin/main contains 34f261b, e35bfab, 356406b.
+
 ## 6. Cumulative counts
 
 
 - First programme completed: 60 commits.
-- This programme: 9 of 90 committed (9 milestones + 5 phase-recording commits).
-- Cumulative: 69 of 150 committed.
+- This programme: 12 of 90 committed (12 milestones + 5 phase-recording commits).
+- Cumulative: 72 of 150 committed.
 
 ## 5b. Replacement record
 
@@ -116,6 +126,12 @@ Phase 03 (RBCO-067 through RBCO-069): pushed to origin/main.
   from any clone of the remote branch.
 - Verified after push: local == remote, and each hash is contained in
   origin/main.
+
+Phase 04 (RBCO-070 through RBCO-072): pushed to origin/main.
+- origin/main contains 34f261b, e35bfab, and 356406b.
+- Row hashes are the published commits themselves, so they are verifiable
+  from any clone of the remote branch.
+- Verified after push: each hash is contained in origin/main.
 
 ## 8. Remaining uncommitted changes
 
