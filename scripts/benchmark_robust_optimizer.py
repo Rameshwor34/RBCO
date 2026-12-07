@@ -47,6 +47,9 @@ TOLERANCE = Fraction(1, 1000)
 def _build_instance(
     family: str,
     coordinate_count: int,
+    nominal_probability: Fraction,
+    upper_probability: Fraction,
+    gamma_u: Fraction,
 ) -> tuple[RobustRiskPolynomial, Fraction, int]:
     owner = NetworkNode(
         "owner",
@@ -74,7 +77,6 @@ def _build_instance(
             )
             for index in range(coordinate_count)
         )
-        optimum = Fraction(1, coordinate_count**coordinate_count)
     elif family == "parallel":
         intermediate_nodes = ()
         edges_by_transition = (
@@ -89,7 +91,37 @@ def _build_instance(
                 for index in range(coordinate_count)
             ),
         )
-        optimum = Fraction(1)
+    elif family == "mixed":
+        if coordinate_count != 3:
+            raise ValueError("The mixed family requires three coordinates.")
+        intermediate_nodes = (NetworkNode("mixed-tool", NodeType.TOOL, True),)
+        edges_by_transition = (
+            (
+                PropagationEdge(
+                    "direct",
+                    "source",
+                    "vault",
+                    "invoke",
+                    "owner",
+                ),
+                PropagationEdge(
+                    "first",
+                    "source",
+                    "mixed-tool",
+                    "invoke",
+                    "owner",
+                ),
+            ),
+            (
+                PropagationEdge(
+                    "last",
+                    "mixed-tool",
+                    "vault",
+                    "invoke",
+                    "owner",
+                ),
+            ),
+        )
     else:
         raise ValueError(f"Unknown benchmark family: {family}")
 
@@ -100,7 +132,7 @@ def _build_instance(
             nodes,
             edges,
             {
-                edge.edge_id: 0.0
+                edge.edge_id: float(nominal_probability)
                 for edge in edges
             },
         )
@@ -123,12 +155,12 @@ def _build_instance(
     for snapshot in graph_sequence.transition_snapshots:
         for edge in snapshot.propagation_edges:
             coordinate = EdgeTimeCoordinate(edge.edge_id, snapshot.time_index)
-            nominal_probabilities[coordinate] = 0.0
-            upper_probabilities[coordinate] = 1.0
+            nominal_probabilities[coordinate] = float(nominal_probability)
+            upper_probabilities[coordinate] = float(upper_probability)
     uncertainty_set = BudgetedProbabilityUncertaintySet(
         nominal_probabilities,
         upper_probabilities,
-        1.0,
+        float(gamma_u),
     )
     polynomial = build_robust_risk_polynomial(
         graph_sequence,
@@ -137,13 +169,47 @@ def _build_instance(
         uncertainty_set,
         {"source"},
     )
+    nominal = Fraction.from_float(float(nominal_probability))
+    upper = Fraction.from_float(float(upper_probability))
+    budget = Fraction.from_float(float(gamma_u))
+    if family == "chain":
+        average_probability = (
+            nominal + (upper - nominal) * budget / coordinate_count
+        )
+        optimum = average_probability**coordinate_count
+    elif family == "parallel":
+        if budget > 1:
+            raise ValueError(
+                "The analytical parallel-family formula requires gamma_u <= 1."
+            )
+        first_probability = nominal + (upper - nominal) * budget
+        optimum = 1 - (1 - first_probability) * (1 - nominal) ** (
+            coordinate_count - 1
+        )
+    else:
+        if (
+            nominal != 0
+            or upper != 1
+            or budget != Fraction(1, 2)
+        ):
+            raise ValueError(
+                "The mixed-family analytical case requires "
+                "nominal=0, upper=1, and gamma_u=1/2."
+            )
+        optimum = Fraction(1, 2)
     return polynomial, optimum, graph_sequence.horizon
 
 
 def _run_case(
+    case_id: str,
     family: str,
     coordinate_count: int,
     *,
+    nominal_probability: Fraction,
+    upper_probability: Fraction,
+    gamma_u: Fraction,
+    tolerance: Fraction,
+    max_nodes: int,
     measure_memory: bool,
 ) -> None:
     total_start = perf_counter()
@@ -151,6 +217,9 @@ def _run_case(
     polynomial, known_optimum, transition_count = _build_instance(
         family,
         coordinate_count,
+        nominal_probability,
+        upper_probability,
+        gamma_u,
     )
     setup_seconds = perf_counter() - setup_start
     coordinate_count = len(polynomial.coordinates)
@@ -199,8 +268,8 @@ def _run_case(
     start = perf_counter()
     certificate = maximize_robust_risk(
         polynomial,
-        TOLERANCE,
-        max_nodes=MAX_NODES,
+        tolerance,
+        max_nodes=max_nodes,
         max_coordinates=max(COORDINATE_COUNTS),
     )
     elapsed_seconds = perf_counter() - start
@@ -232,16 +301,20 @@ def _run_case(
             )
     total_seconds = perf_counter() - total_start
     print(
-        f"{family},{coordinate_count},{transition_count},"
+        f"{case_id},{family},{coordinate_count},{transition_count},"
         f"{nonzero_coefficients},{maximum_degree},{known_optimum},"
         f"{root_upper_bound},{initial_lower_bound},"
         f"{certificate.lower_bound},{certificate.upper_bound},"
-        f"{certificate.optimality_gap},{TOLERANCE},"
+        f"{certificate.optimality_gap},{tolerance},"
+        f"{polynomial.gamma_u},{nominal_probability},{upper_probability},"
+        f"{max_nodes},"
         f"{certificate.explored_boxes},"
         f"{certificate.pruned_infeasible_boxes},"
         f"{certificate.pruned_by_bound_boxes},"
         f"{certificate.resource_limited_boxes},"
         f"{certificate.subdivisions},{maximum_depth},"
+        f"{certificate.pruned_infeasible_boxes + certificate.pruned_by_bound_boxes + certificate.resource_limited_boxes},"
+        "True,"
         f"{certificate.status},{setup_seconds:.6f},"
         f"{root_bound_seconds:.6f},{elapsed_seconds:.6f},"
         f"{verification_seconds:.6f},{total_seconds:.6f},"
@@ -259,38 +332,93 @@ def main() -> None:
             "this slows the optimizer and changes the timings"
         ),
     )
+    parser.add_argument(
+        "--audit-sweep",
+        action="store_true",
+        help=(
+            "run a deterministic mix of budgets, baselines, tolerances, "
+            "and node limits"
+        ),
+    )
     arguments = parser.parse_args()
 
     print(f"# Python {sys.version.split()[0]}")
     print(f"# Platform {platform.platform()}")
-    print(f"# tolerance={TOLERANCE}; max_nodes={MAX_NODES}; budget=1")
     print("# algorithm=bernstein-bnb-v1; timing_runs=1; random_seed=not_applicable")
     print(f"# tracemalloc={arguments.measure_memory}")
-    coordinate_counts = (
-        MEMORY_COORDINATE_COUNTS
-        if arguments.measure_memory
-        else COORDINATE_COUNTS
-    )
-    if arguments.measure_memory:
+
+    cases = []
+    if arguments.audit_sweep:
+        cases = [
+            ("chain", 2, Fraction(1, 4), Fraction(3, 4), Fraction(1), Fraction(1, 1000), 4096),
+            ("parallel", 2, Fraction(1, 8), Fraction(5, 8), Fraction(1, 2), Fraction(1, 1000), 4096),
+            ("mixed", 3, Fraction(0), Fraction(1), Fraction(1, 2), Fraction(1, 1000), 4096),
+            ("chain", 3, Fraction(0), Fraction(1), Fraction(1), Fraction(1, 1000), 64),
+            ("parallel", 4, Fraction(0), Fraction(1), Fraction(1), Fraction(1, 100), 1),
+        ]
+    else:
+        coordinate_counts = (
+            MEMORY_COORDINATE_COUNTS
+            if arguments.measure_memory
+            else COORDINATE_COUNTS
+        )
+        cases = [
+            (
+                family,
+                coordinate_count,
+                Fraction(0),
+                Fraction(1),
+                Fraction(1),
+                TOLERANCE,
+                MAX_NODES,
+            )
+            for coordinate_count in coordinate_counts
+            for family in ("chain", "parallel")
+        ]
+
+    if arguments.measure_memory and arguments.audit_sweep:
+        print("# memory tracing covers the five deterministic audit-sweep cases")
+    elif arguments.measure_memory:
         print(
             "# memory tracing is limited to coordinate counts "
             f"{MEMORY_COORDINATE_COUNTS}"
         )
+    if arguments.audit_sweep:
+        print("# audit_sweep=True; process_rss=not_measured")
     print(
-        "family,coordinates,transitions,nonzero_coefficients,max_degree,"
+        "case_id,family,coordinates,transitions,nonzero_coefficients,max_degree,"
         "analytical_optimum,root_upper,initial_lower,lower_bound,upper_bound,"
-        "gap,epsilon,explored_nodes,pruned_infeasible,pruned_by_bound,"
-        "resource_limited_nodes,subdivisions,max_depth,status,setup_seconds,"
-        "root_bound_seconds,optimizer_seconds,verification_seconds,"
-        "total_seconds,peak_traced_bytes"
+        "gap,epsilon,gamma_u,nominal_probability,upper_probability,"
+        "node_limit,explored_nodes,pruned_infeasible,pruned_by_bound,"
+        "resource_limited_nodes,subdivisions,max_depth,terminal_leaves,"
+        "certificate_verified,status,setup_seconds,root_bound_seconds,"
+        "optimizer_seconds,verification_seconds,total_seconds,"
+        "peak_traced_bytes"
     )
-    for coordinate_count in coordinate_counts:
-        for family in ("chain", "parallel"):
-            _run_case(
-                family,
-                coordinate_count,
-                measure_memory=arguments.measure_memory,
-            )
+    for (
+        family,
+        coordinate_count,
+        nominal,
+        upper,
+        gamma,
+        tolerance,
+        nodes,
+    ) in cases:
+        case_id = (
+            f"{family}-n{coordinate_count}-gamma{str(gamma).replace('/', '_')}"
+            f"-tol{str(tolerance).replace('/', '_')}-nodes{nodes}"
+        )
+        _run_case(
+            case_id,
+            family,
+            coordinate_count,
+            nominal_probability=nominal,
+            upper_probability=upper,
+            gamma_u=gamma,
+            tolerance=tolerance,
+            max_nodes=nodes,
+            measure_memory=arguments.measure_memory,
+        )
 
 
 if __name__ == "__main__":
