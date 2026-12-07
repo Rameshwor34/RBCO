@@ -77,6 +77,12 @@ Preserved and never staged: the `.bak` regression fixture under
 | 46 | 8 | Input validation audit | `db70f95` | `test: audit and pin public model input validation` | `tests.test_public_validation` |
 | 47 | 8 | Development environment | `6b4d6e4` | `build: document reproducible development environment` | documentation |
 | 48 | 8 | Repository quality checks | `—` | `build: add focused repository quality checks` | `tests.test_repository_checks` |
+| 49 | 9 | Project README | `31b1eac` | `docs: add comprehensive RBCO research README` | documentation |
+| 50 | 9 | Propagation specification reconciled | `049d8be` | `docs: reconcile propagation specification with implementation` | documentation |
+| 51 | 9 | Robust optimization design reconciled | `c161b8e` | `docs: reconcile robust optimization design and implementation` | documentation |
+| 52 | 9 | Evidence classification | `b661584` | `docs: distinguish mathematical guarantees from empirical evidence` | documentation |
+| 53 | 9 | Architecture and API guide | `d1a7907` | `docs: add RBCO architecture and API guide` | documentation |
+| 54 | 9 | Limitations and reproducibility | `—` | `docs: publish RBCO limitations and reproducibility report` | documentation |
 
 ## 4. Part 1 summary
 
@@ -301,7 +307,24 @@ invocations, and the benchmark commands are documented, and
 oversized tracked files, uncompilable sources, credential patterns, or an
 incomplete `.gitignore`.
 
+## Part 9 summary
+
+The README states the question the code answers and the one it does not.
+The propagation specification and the robust-optimization design record now
+agree with the implementation: implemented scope, unverified assumptions,
+and audit limits are separated, the design record carries the Phase 4
+red-team audit with its actual bounds and gaps, and its historical
+`PYTHONPATH` commands are labelled as historical. The evidence document
+classifies every substantive claim as written argument, exact finite
+computation, independent reference agreement, adversarial test, seeded
+randomised test, or single-run observation, and lists what is not claimed.
+The architecture guide records dependency direction, module contracts,
+invariants, and extension points, and corrects the README's structure list.
+The limitations report states the absent outer optimization, the float
+exactness boundary, the scale ceiling, the unverified assumptions, and the
+remaining path to a publication-grade artifact.
+
 ## 5. Remaining work
 
-Parts 9–10 are not started. The next milestone is P9-01: the project
-README.
+Part 10 is not started. The next milestone is P10-01: a cross-module
+integration regression suite.
