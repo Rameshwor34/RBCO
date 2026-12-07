@@ -29,7 +29,9 @@ def _validated_probability(value: Real, name: str) -> Fraction:
     probability = _as_fraction(value, name)
 
     if not 0 <= probability <= 1:
-        raise ValueError(f"{name} must lie in [0, 1].")
+        raise ValueError(
+            f"{name} must lie in [0, 1]: got {probability!r}."
+        )
 
     return probability
 

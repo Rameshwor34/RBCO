@@ -199,9 +199,9 @@ class BudgetedProbabilityUncertaintySet:
 
             if upper_value < nominal_value:
                 raise ValueError(
-                    f"Upper probability for {coordinate!r} "
-                    "must be greater than or equal to its nominal "
-                    "probability."
+                    f"Upper probability for {coordinate!r} must be "
+                    "greater than or equal to its nominal probability: "
+                    f"upper={upper_value!r}, nominal={nominal_value!r}."
                 )
 
             normalized_nominal[coordinate] = nominal_value
@@ -218,8 +218,9 @@ class BudgetedProbabilityUncertaintySet:
 
         if not 0 <= exact_budget <= coordinate_count:
             raise ValueError(
-                "gamma_u must satisfy 0 <= gamma_u <= N, "
-                f"where N={coordinate_count}."
+                "gamma_u must satisfy 0 <= gamma_u <= N: "
+                f"gamma_u={exact_budget!r}, N={coordinate_count} "
+                "(the number of edge-time coordinates)."
             )
 
         numeric_budget = float(exact_budget)
@@ -335,7 +336,8 @@ class BudgetedProbabilityUncertaintySet:
 
             if not 0 <= exact_value <= 1:
                 raise ValueError(
-                    f"Deviation for {coordinate!r} must lie in [0, 1]."
+                    f"Deviation for {coordinate!r} must lie in [0, 1]: "
+                    f"got {exact_value!r}."
                 )
 
             exact_deviations[coordinate] = exact_value
