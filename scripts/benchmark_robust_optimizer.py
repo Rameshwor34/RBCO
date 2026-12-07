@@ -15,6 +15,7 @@ import sys
 from time import perf_counter
 import tracemalloc
 
+from rbco.benchmarks import process_rss_bytes
 from rbco.allocations.types import (
     CapabilityAllocation,
     CapabilityAllocationSchedule,
@@ -350,6 +351,9 @@ def _run_case(
     else:
         peak_memory = "not_measured"
 
+    rss_bytes = process_rss_bytes()
+    rss_field = "unavailable" if rss_bytes is None else str(rss_bytes)
+
     if not certificate.lower_bound <= known_optimum <= certificate.upper_bound:
         raise AssertionError(
             f"{family} with {coordinate_count} coordinates did not "
@@ -393,7 +397,7 @@ def _run_case(
         f"{certificate.status},{setup_seconds:.6f},"
         f"{root_bound_seconds:.6f},{elapsed_seconds:.6f},"
         f"{verification_seconds:.6f},{total_seconds:.6f},"
-        f"{peak_memory}"
+        f"{peak_memory},{rss_field}"
     )
     return {
         "case_id": case_id,
@@ -461,6 +465,10 @@ def main() -> None:
         "random_seed=not_applicable"
     )
     print(f"# tracemalloc={arguments.measure_memory}")
+    print(
+        "# memory_scope=tracemalloc_peak is Python allocations only; "
+        "process_rss_bytes is whole-process resident memory"
+    )
     print(f"# case_count={len(cases)}")
 
     if arguments.measure_memory and arguments.audit_sweep:
@@ -471,7 +479,7 @@ def main() -> None:
             f"{MEMORY_COORDINATE_COUNTS}"
         )
     if arguments.audit_sweep:
-        print("# audit_sweep=True; process_rss=not_measured")
+        print("# audit_sweep=True")
     print(
         "case_id,family,coordinates,transitions,nonzero_coefficients,max_degree,"
         "analytical_optimum,root_upper,initial_lower,lower_bound,upper_bound,"
@@ -480,7 +488,7 @@ def main() -> None:
         "resource_limited_nodes,subdivisions,max_depth,terminal_leaves,"
         "certificate_verified,status,setup_seconds,root_bound_seconds,"
         "optimizer_seconds,verification_seconds,total_seconds,"
-        "peak_traced_bytes"
+        "peak_traced_bytes,process_rss_bytes"
     )
     rows = [
         _run_case(
