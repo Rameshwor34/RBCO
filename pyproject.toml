@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rbco"
+version = "0.1.0"
+description = "Risk-bounded capability reallocation for stateful LLM-agent networks under uncertain compromise propagation"
+requires-python = ">=3.11"
+authors = [
+    { name = "Rameshwor Poudel", email = "p.rameshworpoudel20342074@gmail.com" },
+]
+keywords = ["robust-optimization", "risk-bounded", "propagation", "research"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Operating System :: OS Independent",
+]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/Rameshwor34/RBCO"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["rbco*"]
