@@ -21,6 +21,7 @@ from rbco.uncertainty.budget import require_deviation_budget
 from rbco.uncertainty.types import (
     BudgetedProbabilityUncertaintySet,
     EdgeTimeCoordinate,
+    sorted_coordinates,
 )
 
 
@@ -319,18 +320,10 @@ def build_robust_risk_polynomial(
         initial_compromised_node_ids,
     )
 
-    coordinates = tuple(
-        sorted(
-            (
-                EdgeTimeCoordinate(edge.edge_id, snapshot.time_index)
-                for snapshot in graph_sequence.transition_snapshots
-                for edge in snapshot.propagation_edges
-            ),
-            key=lambda coordinate: (
-                coordinate.time_index,
-                coordinate.edge_id,
-            ),
-        )
+    coordinates = sorted_coordinates(
+        EdgeTimeCoordinate(edge.edge_id, snapshot.time_index)
+        for snapshot in graph_sequence.transition_snapshots
+        for edge in snapshot.propagation_edges
     )
     coordinate_count = len(coordinates)
 

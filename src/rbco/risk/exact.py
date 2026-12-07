@@ -15,7 +15,7 @@ from rbco.risk._validation import (
     normalize_identifiers,
     validate_protected_resources,
 )
-from rbco.uncertainty.types import EdgeTimeCoordinate
+from rbco.uncertainty.types import EdgeTimeCoordinate, sorted_coordinates
 
 
 DEFAULT_MAX_EXACT_COORDINATES = 16
@@ -142,18 +142,10 @@ def evaluate_fixed_tensor_risk_exact(
         initial_compromised_node_ids,
     )
 
-    coordinates = tuple(
-        sorted(
-            (
-                EdgeTimeCoordinate(edge.edge_id, snapshot.time_index)
-                for snapshot in graph_sequence.transition_snapshots
-                for edge in snapshot.propagation_edges
-            ),
-            key=lambda coordinate: (
-                coordinate.time_index,
-                coordinate.edge_id,
-            ),
-        )
+    coordinates = sorted_coordinates(
+        EdgeTimeCoordinate(edge.edge_id, snapshot.time_index)
+        for snapshot in graph_sequence.transition_snapshots
+        for edge in snapshot.propagation_edges
     )
 
     if len(coordinates) > max_coordinates:

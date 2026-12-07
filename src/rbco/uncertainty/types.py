@@ -6,7 +6,7 @@ from fractions import Fraction
 from math import isfinite
 from numbers import Real
 from types import MappingProxyType
-from typing import Any
+from typing import Any, Iterable
 
 from rbco.graphs.types import GraphSequence
 from rbco.uncertainty.budget import (
@@ -35,6 +35,51 @@ class EdgeTimeCoordinate:
             raise ValueError(
                 "time_index must be a nonnegative integer."
             )
+
+
+def coordinate_sort_key(
+    coordinate: EdgeTimeCoordinate,
+) -> tuple[int, str]:
+    """Return the canonical ordering key for one coordinate.
+
+    Ordering is transition-first: every coordinate from G_0 precedes every
+    coordinate from G_1, and coordinates within one transition are ordered
+    by edge identifier. This is the order used by serialization, the risk
+    polynomial, and the exact evaluator.
+    """
+
+    if not isinstance(coordinate, EdgeTimeCoordinate):
+        raise TypeError(
+            "coordinate must be an EdgeTimeCoordinate."
+        )
+
+    return (coordinate.time_index, coordinate.edge_id)
+
+
+def sorted_coordinates(
+    coordinates: Iterable[EdgeTimeCoordinate],
+) -> tuple[EdgeTimeCoordinate, ...]:
+    """Return coordinates in canonical order, rejecting duplicates.
+
+    A duplicate edge-time pair cannot be represented distinctly, so it is
+    an error rather than a silently collapsed key.
+    """
+
+    if isinstance(coordinates, (str, bytes)):
+        raise TypeError("coordinates must be an iterable of coordinates.")
+
+    items = tuple(coordinates)
+
+    for item in items:
+        if not isinstance(item, EdgeTimeCoordinate):
+            raise TypeError(
+                "Every coordinate must be an EdgeTimeCoordinate."
+            )
+
+    if len(set(items)) != len(items):
+        raise ValueError("Coordinates must be unique.")
+
+    return tuple(sorted(items, key=coordinate_sort_key))
 
 
 def _validated_probability(value: Any, name: str) -> float:
@@ -141,7 +186,7 @@ class BudgetedProbabilityUncertaintySet:
 
         for coordinate in sorted(
             nominal_coordinates,
-            key=lambda item: (item.time_index, item.edge_id),
+            key=coordinate_sort_key,
         ):
             nominal_value = _validated_probability(
                 nominal[coordinate],
@@ -214,12 +259,7 @@ class BudgetedProbabilityUncertaintySet:
     def coordinates(self) -> tuple[EdgeTimeCoordinate, ...]:
         """Return coordinates in deterministic transition-first order."""
 
-        return tuple(
-            sorted(
-                self.nominal_probabilities,
-                key=lambda item: (item.time_index, item.edge_id),
-            )
-        )
+        return sorted_coordinates(self.nominal_probabilities)
 
     @property
     def size(self) -> int:
