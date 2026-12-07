@@ -191,6 +191,14 @@ boxes, both pruning counts, resource-limited leaves, subdivisions, the
 requested tolerance, coordinate order, arithmetic model, and polynomial
 SHA-256 identity.
 
+Verification is also bounded by `max_certificate_nodes` (default 100,000)
+and `max_corner_operations` (default 10,000,000). A conservative precheck
+uses the declared box count and \(N2^N\) work per box; actual bounded-leaf
+corner work is checked as well. If a configured limit is exceeded,
+`CertificateVerificationLimitError` is raised. This means verification was
+not completed, not that the certificate is invalid. The verifier accepts a
+strict partition tree only: cycles and shared node objects are rejected.
+
 `bernstein_box_bounds` is also available as a standalone primitive. The
 optimizer defaults to at most eight coordinates and 4096 partition nodes;
 both limits are configurable. If the node limit prevents the gap target
@@ -360,3 +368,125 @@ nor is the entire RBCO codebase formally verified.
      certificate path.
   3. Exploiting polynomial sparsity or graph-structural decomposition for
      larger $N$.
+
+## Independent Red-Team Audit (Phase 4)
+
+### Scope and trust boundaries
+
+This audit stress-tested the exact budget check, optimizer-generated
+certificates, and the independent verifier. It did not process datasets,
+validate probability calibration, or formally verify Python or the
+`Fraction` implementation. The verifier certifies bounds for the
+`RobustRiskPolynomial` and budget supplied to it; its polynomial hash binds
+that exact representation, but does not prove that the polynomial was built
+from a particular graph, allocation, or calibration procedure.
+
+### Reproduced global-budget rounding defect
+
+`materialize_probabilities` previously compared the deviation sum with
+`math.fsum`. For the normalized binary floats \(d_1=0.5\),
+\(d_2=2^{-55}\), and \(\Gamma_U=0.5\), `math.fsum` rounds the sum to `0.5`.
+The exact binary-rational sum is \(1/2+1/2^{55}\), so this accepted a vector
+outside the global budget. Materialization now compares
+`sum(Fraction.from_float(d_i))` against
+`Fraction.from_float(gamma_u)` after the uncertainty-set type's existing
+normalization to Python floats. It rejects the reproduced excess and does
+not change the probability-tensor API or fixed-probability simulation
+semantics. The exactness claim is relative to those normalized binary-float
+values; it does not recover an input decimal or rational value discarded by
+float normalization.
+
+### Verifier mutation and analytical checks
+
+The verifier now repeats exact-type and structural checks for both
+polynomial payloads and certificate data at its trust boundary rather than
+relying solely on frozen-dataclass construction. Adversarial tests mutate
+proof-critical node fields with
+`object.__setattr__`, and test malformed split indices, non-rational split
+points, incomplete or malformed children, incorrect leaf bounds, false
+infeasibility claims, cycles, and shared child-node references. The verifier
+rejects these cases. A depth-over-1,000 valid certificate is verified
+iteratively; after mutating a deep bounded leaf, the verifier rejects it
+without recursive traversal. Runtime verification limits have a distinct
+`CertificateVerificationLimitError` so callers can distinguish an
+incomplete check from a negative certificate result.
+
+Independent analytical tests cover 36 two-coordinate bilinear problems:
+their exact maxima are found by separately enumerating polygon vertices and
+stationary points on polygon edges or in the interior. Four one-coordinate
+endpoint cases are also checked. Deterministic three-coordinate monotone
+Boolean event polynomials are tested across node limits and tolerances;
+these use a separately computed Möbius transform and every returned
+certificate is passed to the verifier. A separate deterministic fuzz probe
+checked 5,760 optimizer/certificate combinations in dimensions two and
+three, and all optimizer-produced certificates verified. These checks are
+finite tests, not proofs for arbitrary inputs.
+
+### Expanded deterministic benchmark sweep
+
+The `--audit-sweep` mode adds chain, parallel, mixed-topology, node-limited,
+and root-closed cases. The following uninstrumented run used exact rational
+inputs; every reported certificate verified:
+
+| Case | Topology / budget | Explored / depth / leaves | Certified interval and gap | Result |
+|---|---|---:|---|---|
+| Chain, \(N=2\) | \(\hat p=1/4,\bar p=3/4,\Gamma_U=1\) | 731 / 18 / 366 | \(L=1/4,\ U=32897/131072,\ U-L=129/131072\) | epsilon-optimal |
+| Parallel, \(N=2\) | \(\hat p=1/8,\bar p=5/8,\Gamma_U=1/2\) | 447 / 20 / 224 | \(L=29/64,\ U=476163/1048576,\ U-L=1027/1048576\) | epsilon-optimal |
+| Mixed, \(N=3\) | \(\hat p=0,\bar p=1,\Gamma_U=1/2\) | 115 / 28 / 58 | Known optimum \(1/2\); \(U=134480383/268435456\), gap \(262655/268435456\) | epsilon-optimal |
+| Chain, \(N=3\) | \(\hat p=0,\bar p=1,\Gamma_U=1\), node limit 64 | 63 / 21 / 32 | \(L=9/256,\ U=1,\ U-L=247/256\) | resource limit |
+| Parallel, \(N=4\) | \(\hat p=0,\bar p=1,\Gamma_U=1\), node limit 1 | 1 / 0 / 1 | \(L=U=1\) | exact optimum |
+
+With memory tracing enabled, peak Python-traced allocations for these cases
+were 272,249; 102,633; 43,521; 31,657; and 5,498 bytes, respectively.
+`tracemalloc` materially changes execution time and these measurements are
+not process RSS. The cases show topology-specific behavior: the small
+parallel case closes at the root, while the chain can consume its node
+budget with a wide certified gap. They do not establish scalable exact
+optimization.
+
+Reproduce the expanded sweep from the repository root with:
+
+```powershell
+$env:PYTHONPATH = 'src'; python scripts\benchmark_robust_optimizer.py --audit-sweep
+$env:PYTHONPATH = 'src'; python scripts\benchmark_robust_optimizer.py --audit-sweep --measure-memory
+```
+
+### Audit conclusions and remaining limits
+
+- The global uncertainty budget is enforced against the exact normalized
+  binary-float values; nominal and upper probabilities still pass through
+  the existing uncertainty-set validation.
+- Branch-and-bound remains exact in its rational box bounds, but its
+  epsilon-optimality guarantee is only as useful as the reported gap.
+- The verifier cross-checks the supplied polynomial and its partition; it
+  does not establish polynomial provenance or calibration validity.
+- The search and verification work remain exponential in coordinate count.
+  Exact arithmetic avoids rounding error but not combinatorial or large
+  integer costs.
+- Monte Carlo sampling error, calibration uncertainty, robust-search gap,
+  and arithmetic approximation are distinct. The optimizer does not use
+  Monte Carlo.
+
+### Phase 4 validation record
+
+The audit changes passed the focused certificate, optimizer, independent
+reference, and uncertainty tests:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest tests.test_risk.test_robust_optimizer tests.test_risk.test_robust_certificate tests.test_risk.test_certificate_audit tests.test_uncertainty.test_types
+```
+
+The full suite also passed:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests
+```
+
+Result at the time of the audit: 300 tests passed with `PYTHONPATH=src`,
+before the package configuration existed. The ledger in
+`docs/development/RBCO_60_MILESTONE_PROGRESS.md` records the current count
+under the packaging workflow, which no longer requires `PYTHONPATH`. The standard benchmark, `--audit-sweep`, and
+`--audit-sweep --measure-memory` modes all completed; all generated
+certificates verified and the benchmark assertions enclosed their
+independently known optima. These are finite validation results, not a
+scalability guarantee.
