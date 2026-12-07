@@ -63,8 +63,14 @@ Preserved and never staged: the `.bak` regression fixture under
 | 32 | 6 | Allocation feasibility reference | `9634387` | `test: add independent allocation feasibility fixtures` | `tests.test_allocations.test_feasibility_reference` |
 | 33 | 6 | Propagation-allocation integration | `cc9b86e` | `test: strengthen allocation propagation integration coverage` | `tests.test_allocations.test_allocation_propagation` |
 | 34 | 6 | Allocation boundary conditions | `56c2237` | `fix: harden capability allocation boundary validation` | `tests.test_allocations.test_boundary_conditions` |
-| 35 | 6 | Risk and allocation interface | `—` | `fix: validate allocation and risk model compatibility` | `tests.test_risk.test_model_compatibility` |
-| 36 | 6 | Allocation model documentation | `—` | `docs: specify capability allocation model invariants` | documentation |
+| 35 | 6 | Risk and allocation interface | `d61dc12` | `fix: validate allocation and risk model compatibility` | `tests.test_risk.test_model_compatibility` |
+| 36 | 6 | Allocation model documentation | `e0ef198` | `docs: specify capability allocation model invariants` | documentation |
+| 37 | 7 | Benchmark family expansion | `20895f2` | `feat: expand reproducible robust optimizer benchmarks` | `tests.test_benchmarks.test_output_schema` |
+| 38 | 7 | Deterministic benchmark configuration | `0fe1d32` | `feat: add deterministic benchmark configuration` | `tests.test_benchmarks.test_output_schema` |
+| 39 | 7 | Search statistics instrumentation | `e9b6918` | `feat: instrument robust optimizer search statistics` | `tests.test_benchmarks.test_output_schema` |
+| 40 | 7 | Memory measurement transparency | `e342544` | `feat: add transparent optimizer memory instrumentation` | `tests.test_benchmarks.test_output_schema` |
+| 41 | 7 | Scalability analysis | `13f966f` | `docs: add reproducible optimizer scalability analysis` | `scripts/benchmark_robust_optimizer.py` run |
+| 42 | 7 | Benchmark output regression | `—` | `test: add robust benchmark output regression coverage` | `tests.test_benchmarks.test_output_schema` |
 
 ## 4. Part 1 summary
 
@@ -262,7 +268,19 @@ enforced identically at both entry points. The allocation model document
 states explicitly that the outer risk-bounded reallocation optimization is
 not implemented: only the inner evaluation exists.
 
+## Part 7 summary
+
+The benchmark script now has three analytical families with closed-form
+optima that every run checks against its certificate, a declarative case
+table with identifiers derived from the parameters, `--list-cases` and
+`--quick` selection, per-row search statistics, a machine-readable
+summary block, a platform-portable resident-set measurement reported
+separately from `tracemalloc` peaks, and a published scalability analysis
+whose claims are limited to what ten single runs can support. Output
+schema, identifier determinism, exact rational formatting, and selection
+errors are pinned by `tests/test_benchmarks/test_output_schema.py`.
+
 ## 5. Remaining work
 
-Parts 7–10 are not started. The next milestone is P7-01: a reproducible
-benchmark suite audit.
+Parts 8–10 are not started. The next milestone is P8-01: a reproducible
+src-layout package configuration.
