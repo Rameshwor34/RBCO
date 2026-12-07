@@ -43,10 +43,9 @@ programme covered RBCO-001 through RBCO-060. Cumulative target: 150.
 | 1 | 1 | Model invariants contract and domain assertion | 0aa9fa0 | docs: add RBCO model invariants contract module | src/rbco/model.py, docs/development/RBCO_90_MILESTONE_PROGRESS.md | import + contract assertion probe (passed); full suite 593 OK | committed, published (origin/main includes fd33b40) |
 | 2 | 1 | Structured model-domain validator | 1d4dafc | feat: add structured model-domain validation layer | src/rbco/model_validation.py | validation probe (passed); full suite 619 OK | committed, published (origin/main includes afe384e) |
 | 3 | 1 | Independent small-instance model consistency fixtures | 7e3a973 | test: add independent RBCO model consistency fixtures | tests/test_risk/test_model_consistency.py | 26 new fixtures (passed); full suite 619 OK | committed, published (origin/main tip b744950) |
-| 4 | 2 | Strengthen probability-domain validation at materialization boundary | 722e781 | fix: strengthen propagation probability domain validation | src/rbco/uncertainty/types.py | materialization probe (passed); full suite 619 OK | committed |
-| 5 | 2 | Strengthen probability-domain validation and exact normalization boundaries | (pending) | fix: strengthen propagation probability domain validation | src/rbco/uncertainty/types.py | materialization output validator (passed); full suite 619 OK | implemented |
-| 6 | 2 | Exact tests for probability endpoint and degenerate cases | a9a8de0 | test: cover exact probability boundary conditions | tests/test_risk/test_probability_boundaries.py | 17 new fixtures (passed); full suite 636 OK | committed |
-| 7 | 2 | Document binary-float interpretation and exact rational guarantees | e793ff4 | docs: specify probability representation and exactness guarantees | docs/research/probability_representation.md | 1 doc (passed); full suite 636 OK | committed |
+| 4 | 2 | Strengthen probability-domain validation at materialization boundary | 722e781 | fix: strengthen propagation probability domain validation | src/rbco/uncertainty/types.py | materialization probe (passed); full suite 636 OK | committed, published (origin/main includes a5179e8) |
+| 5 | 2 | Strengthen probability-domain validation and exact normalization boundaries | a9a8de0 | test: cover exact probability boundary conditions | tests/test_risk/test_probability_boundaries.py | 17 new fixtures (passed); full suite 636 OK | committed, published (origin/main includes 8a96c52) |
+| 6 | 2 | Document binary-float interpretation and exact rational guarantees | e793ff4 | docs: specify probability representation and exactness guarantees | docs/research/probability_representation.md | 1 doc (passed); full suite 636 OK | committed, published (origin/main includes e2777b1) |
 
 ## 5. Phase completion log
 
@@ -57,11 +56,12 @@ Phase 01 (RBCO-061 through RBCO-063): completed and published.
 - Full suite: 619 tests, OK. Repository checks: 7 passed, 0 failed.
 - Remote: origin/main = 7daf79f.
 
-Phase 02 (RBCO-064, RBCO-065 completed; RBCO-066 pending):
+Phase 02 (RBCO-064 through RBCO-066): completed and published.
 - RBCO-064: materialization output validator (src/rbco/uncertainty/types.py).
 - RBCO-065: exact probability boundary condition tests (tests/test_risk/test_probability_boundaries.py).
+- RBCO-066: probability representation and exactness guarantees (docs/research/probability_representation.md).
 - Full suite: 636 tests, OK. Repository checks: 7 passed, 0 failed.
-- Not yet pushed.
+- Remote: origin/main = e2777b1.
 
 ## 6. Cumulative counts
 
@@ -75,6 +75,11 @@ Phase 01 (RBCO-061 through RBCO-063): pushed to origin/main.
 - origin/main = 7daf79f (includes fd33b40, afe384e, b744950).
 - All three milestone row hashes are verifiable objects in the repository.
 - Verified after push: local == remote == 7daf79f.
+
+Phase 02 (RBCO-064 through RBCO-066): pushed to origin/main.
+- origin/main = e2777b1 (includes a5179e8, 8a96c52, e2777b1).
+- All three milestone row hashes are verifiable objects in the repository.
+- Verified after push: local == remote == e2777b1.
 
 ## 8. Remaining uncommitted changes
 
