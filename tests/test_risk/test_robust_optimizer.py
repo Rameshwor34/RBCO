@@ -359,6 +359,24 @@ class TestRobustRiskOptimizer(unittest.TestCase):
         )
         verify_robust_risk_certificate(polynomial, certificate)
 
+        pending = [certificate.root]
+        while pending:
+            node = pending.pop()
+            if node.children is None and node.upper_bound is not None:
+                object.__setattr__(
+                    node,
+                    "upper_bound",
+                    node.upper_bound + 1,
+                )
+                break
+            if node.children is not None:
+                pending.extend(node.children)
+        else:
+            self.fail("Deep certificate did not contain a bounded leaf.")
+
+        with self.assertRaisesRegex(ValueError, "corner upper bound"):
+            verify_robust_risk_certificate(polynomial, certificate)
+
     def test_invalid_tolerance_and_limits_are_rejected(self):
         polynomial = make_polynomial(
             (Fraction(0), Fraction(0), Fraction(0), Fraction(1))

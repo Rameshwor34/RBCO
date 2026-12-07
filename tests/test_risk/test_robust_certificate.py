@@ -4,6 +4,7 @@ import unittest
 
 from rbco.risk.robust_certificate import (
     BernsteinPartitionNode,
+    CertificateVerificationLimitError,
     RobustRiskOptimizationCertificate,
     _multilinear_corner_values,
     verify_robust_risk_certificate,
@@ -173,6 +174,20 @@ class TestRobustRiskCertificateAdversarial(unittest.TestCase):
                 max_certificate_nodes=0,
             )
 
+        with self.assertRaises(CertificateVerificationLimitError):
+            verify_robust_risk_certificate(
+                self.polynomial,
+                self.certificate,
+                max_corner_operations=1,
+            )
+
+        with self.assertRaises(ValueError):
+            verify_robust_risk_certificate(
+                self.polynomial,
+                self.certificate,
+                max_corner_operations=0,
+            )
+
         with self.assertRaises(TypeError):
             replace(certificate, lower_bound=0.25)
 
@@ -226,6 +241,60 @@ class TestRobustRiskCertificateAdversarial(unittest.TestCase):
             self.polynomial,
             replace(certificate, root=forged_root),
         )
+
+    def test_verifier_rechecks_mutated_node_payloads(self):
+        certificate = maximize_robust_risk(
+            self.polynomial,
+            Fraction(1, 1000),
+        )
+        root = certificate.root
+        self.assertIsNotNone(root.children)
+
+        object.__setattr__(root, "split_coordinate_index", -1)
+        with self.assertRaisesRegex(ValueError, "split index"):
+            verify_robust_risk_certificate(
+                self.polynomial,
+                certificate,
+            )
+
+    def test_verifier_rechecks_mutated_polynomial_payloads(self):
+        polynomial = chain_polynomial()
+        certificate = maximize_robust_risk(
+            polynomial,
+            Fraction(1, 1000),
+        )
+        object.__setattr__(
+            polynomial,
+            "deviation_coefficients",
+            (0.0, 0.0, 0.0, 1.0),
+        )
+
+        with self.assertRaisesRegex(TypeError, "only Fractions"):
+            verify_robust_risk_certificate(polynomial, certificate)
+
+        certificate = maximize_robust_risk(
+            self.polynomial,
+            Fraction(1, 1000),
+        )
+        root = certificate.root
+        object.__setattr__(root, "split_value", 0.5)
+        with self.assertRaisesRegex(TypeError, "split value"):
+            verify_robust_risk_certificate(
+                self.polynomial,
+                certificate,
+            )
+
+        certificate = maximize_robust_risk(
+            self.polynomial,
+            Fraction(1, 1000),
+        )
+        root = certificate.root
+        object.__setattr__(root, "children", (object(), root.children[1]))
+        with self.assertRaisesRegex(ValueError, "split node is malformed"):
+            verify_robust_risk_certificate(
+                self.polynomial,
+                certificate,
+            )
 
     def test_invalid_rational_and_missing_metadata_are_rejected(self):
         with self.assertRaises(TypeError):

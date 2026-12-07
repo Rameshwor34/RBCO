@@ -201,6 +201,8 @@ def robust_polynomial_sha256(
     if not isinstance(polynomial, RobustRiskPolynomial):
         raise TypeError("polynomial must be a RobustRiskPolynomial.")
 
+    _validate_polynomial_payload(polynomial)
+
     def fraction_pair(value: Fraction) -> list[int]:
         return [value.numerator, value.denominator]
 
@@ -226,6 +228,47 @@ def robust_polynomial_sha256(
         sort_keys=True,
     ).encode("ascii")
     return hashlib.sha256(encoded).hexdigest()
+
+
+def _validate_polynomial_payload(
+    polynomial: RobustRiskPolynomial,
+) -> None:
+    coordinates = polynomial.coordinates
+    if not isinstance(coordinates, tuple):
+        raise TypeError("Polynomial coordinates must be a tuple.")
+
+    for coordinate in coordinates:
+        if not isinstance(coordinate, EdgeTimeCoordinate):
+            raise TypeError("Polynomial coordinates are invalid.")
+        if (
+            not isinstance(coordinate.edge_id, str)
+            or not coordinate.edge_id
+            or coordinate.edge_id.strip() != coordinate.edge_id
+            or type(coordinate.time_index) is not int
+            or coordinate.time_index < 0
+        ):
+            raise ValueError("Polynomial contains an invalid coordinate.")
+
+    if len(set(coordinates)) != len(coordinates):
+        raise ValueError("Polynomial coordinates must be unique.")
+
+    expected_count = 1 << len(coordinates)
+    for name in (
+        "probability_coefficients",
+        "deviation_coefficients",
+    ):
+        coefficients = getattr(polynomial, name)
+        if not isinstance(coefficients, tuple):
+            raise TypeError(f"{name} must be a tuple.")
+        if len(coefficients) != expected_count:
+            raise ValueError(f"{name} must contain exactly 2**N values.")
+        if any(not isinstance(value, Fraction) for value in coefficients):
+            raise TypeError(f"{name} must contain only Fractions.")
+
+    if not isinstance(polynomial.gamma_u, Fraction):
+        raise TypeError("Polynomial gamma_u must be a Fraction.")
+    if not 0 <= polynomial.gamma_u <= len(coordinates):
+        raise ValueError("Polynomial gamma_u is outside [0, N].")
 
 
 def _multilinear_corner_values(
@@ -259,19 +302,19 @@ def verify_robust_risk_certificate(
     certificate: RobustRiskOptimizationCertificate,
     *,
     max_certificate_nodes: int = 100_000,
+    max_corner_operations: int = 10_000_000,
 ) -> None:
     """Verify a robust-risk certificate without rerunning its search.
 
     Raises ``TypeError`` or ``ValueError`` for malformed inputs or invalid
     certificates. ``CertificateVerificationLimitError`` means a configured
     resource limit stopped verification; it does not imply invalidity.
-
-    Traversal is iterative and tracks visited node objects, so a cyclic or
-    shared-node partition is rejected instead of looping forever.
     """
 
     if not isinstance(polynomial, RobustRiskPolynomial):
         raise TypeError("polynomial must be a RobustRiskPolynomial.")
+
+    _validate_polynomial_payload(polynomial)
 
     if not isinstance(
         certificate,
@@ -280,6 +323,76 @@ def verify_robust_risk_certificate(
         raise TypeError(
             "certificate must be a RobustRiskOptimizationCertificate."
         )
+
+    if any(
+        not isinstance(value, Fraction)
+        for value in (
+            certificate.absolute_tolerance,
+            certificate.lower_bound,
+            certificate.upper_bound,
+        )
+    ):
+        raise TypeError("Certificate bounds and tolerance must be Fractions.")
+
+    if any(
+        isinstance(value, bool) or not isinstance(value, int)
+        for value in (
+            certificate.max_nodes,
+            certificate.max_coordinates,
+            certificate.explored_boxes,
+            certificate.pruned_infeasible_boxes,
+            certificate.pruned_by_bound_boxes,
+            certificate.resource_limited_boxes,
+            certificate.subdivisions,
+        )
+    ):
+        raise TypeError("Certificate limits and counters must be integers.")
+
+    if (
+        certificate.absolute_tolerance <= 0
+        or certificate.max_nodes < 1
+        or certificate.max_coordinates < len(polynomial.coordinates)
+        or certificate.explored_boxes < 1
+        or min(
+            certificate.pruned_infeasible_boxes,
+            certificate.pruned_by_bound_boxes,
+            certificate.resource_limited_boxes,
+            certificate.subdivisions,
+        )
+        < 0
+    ):
+        raise ValueError("Certificate limits or counters are invalid.")
+
+    if certificate.algorithm_version != "bernstein-bnb-v1":
+        raise ValueError("Unsupported certificate algorithm version.")
+
+    if certificate.arithmetic_model != "exact-fraction":
+        raise ValueError("Unsupported certificate arithmetic model.")
+
+    if (
+        not isinstance(certificate.witness_deviations, tuple)
+        or len(certificate.witness_deviations)
+        != len(polynomial.coordinates)
+        or any(
+            not isinstance(value, Fraction)
+            for value in certificate.witness_deviations
+        )
+    ):
+        raise TypeError("Certificate witness must be a tuple of Fractions.")
+
+    if certificate.status not in (
+        "exact_optimum",
+        "epsilon_optimal",
+        "resource_limit",
+    ):
+        raise ValueError("Certificate contains an invalid status.")
+
+    if certificate.termination_reason not in (
+        "bounds_equal",
+        "gap_tolerance",
+        "max_nodes",
+    ):
+        raise ValueError("Certificate contains an invalid termination reason.")
 
     if (
         isinstance(max_certificate_nodes, bool)
@@ -290,11 +403,14 @@ def verify_robust_risk_certificate(
             "max_certificate_nodes must be a positive integer."
         )
 
-    if certificate.coordinate_order != polynomial.coordinates:
-        raise ValueError("Certificate coordinate order does not match.")
-
-    if certificate.polynomial_sha256 != robust_polynomial_sha256(polynomial):
-        raise ValueError("Certificate polynomial identity does not match.")
+    if (
+        isinstance(max_corner_operations, bool)
+        or not isinstance(max_corner_operations, int)
+        or max_corner_operations < 1
+    ):
+        raise ValueError(
+            "max_corner_operations must be a positive integer."
+        )
 
     if certificate.explored_boxes > max_certificate_nodes:
         raise CertificateVerificationLimitError(
@@ -304,11 +420,24 @@ def verify_robust_risk_certificate(
     if certificate.explored_boxes > certificate.max_nodes:
         raise ValueError("Certificate exceeds its declared node limit.")
 
-    if certificate.max_coordinates < len(polynomial.coordinates):
-        raise ValueError("Certificate coordinate limit is too small.")
+    coordinate_count = len(polynomial.coordinates)
+    estimated_corner_operations = (
+        certificate.explored_boxes
+        * max(1, coordinate_count)
+        * (1 << coordinate_count)
+    )
+    if estimated_corner_operations > max_corner_operations:
+        raise CertificateVerificationLimitError(
+            "Certificate exceeds the verifier corner-operation limit."
+        )
+
+    if certificate.coordinate_order != polynomial.coordinates:
+        raise ValueError("Certificate coordinate order does not match.")
+
+    if certificate.polynomial_sha256 != robust_polynomial_sha256(polynomial):
+        raise ValueError("Certificate polynomial identity does not match.")
 
     coordinates = polynomial.coordinates
-    coordinate_count = len(coordinates)
     zero_box = tuple(Fraction(0) for _ in coordinates)
     unit_box = tuple(Fraction(1) for _ in coordinates)
     stack = [(certificate.root, zero_box, unit_box)]
@@ -319,6 +448,7 @@ def verify_robust_risk_certificate(
     subdivision_count = 0
     feasible_leaf_upper_bounds = []
     seen_node_ids = set()
+    corner_operations = 0
 
     while stack:
         node, lower, upper = stack.pop()
@@ -353,6 +483,21 @@ def verify_robust_risk_certificate(
                 raise ValueError("Certificate split index is out of range.")
 
             split_value = node.split_value
+            if not isinstance(split_value, Fraction):
+                raise TypeError("Certificate split value must be a Fraction.")
+
+            if (
+                not isinstance(node.children, tuple)
+                or len(node.children) != 2
+                or any(
+                    not isinstance(child, BernsteinPartitionNode)
+                    for child in node.children
+                )
+                or node.leaf_kind is not None
+                or node.upper_bound is not None
+            ):
+                raise ValueError("Certificate split node is malformed.")
+
             if not lower[split_index] < split_value < upper[split_index]:
                 raise ValueError("Certificate split is outside its box.")
 
@@ -378,7 +523,17 @@ def verify_robust_risk_certificate(
             subdivision_count += 1
             continue
 
+        if (
+            node.split_value is not None
+            or node.children is not None
+            or node.leaf_kind
+            not in ("infeasible", "gap_pruned", "resource_limit")
+        ):
+            raise ValueError("Certificate leaf node is malformed.")
+
         if node.leaf_kind == "infeasible":
+            if node.upper_bound is not None:
+                raise ValueError("Infeasible leaf cannot contain a bound.")
             if sum(lower, Fraction(0)) <= polynomial.gamma_u:
                 raise ValueError(
                     "Certificate marks a feasible box as infeasible."
@@ -386,12 +541,23 @@ def verify_robust_risk_certificate(
             infeasible_count += 1
             continue
 
+        if not isinstance(node.upper_bound, Fraction):
+            raise TypeError("Bounded certificate leaves require Fraction bounds.")
+
         if node.leaf_kind not in ("gap_pruned", "resource_limit"):
             raise ValueError("Certificate contains an invalid leaf kind.")
 
         if sum(lower, Fraction(0)) > polynomial.gamma_u:
             raise ValueError(
                 "Certificate retains an infeasible box as a bounded leaf."
+            )
+
+        corner_operations += max(1, coordinate_count) * (
+            1 << coordinate_count
+        )
+        if corner_operations > max_corner_operations:
+            raise CertificateVerificationLimitError(
+                "Certificate exceeds the verifier corner-operation limit."
             )
 
         corner_values = _multilinear_corner_values(
