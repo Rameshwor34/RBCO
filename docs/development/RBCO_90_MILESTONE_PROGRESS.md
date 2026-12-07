@@ -26,6 +26,7 @@ author-email rewrite.
 - HEAD before this programme: `38bb514` (end of the 60-commit programme).
 - `python -m unittest discover -s tests` full suite: **593 tests, OK**.
 - `scripts/check_repository.py`: **7 passed, 0 failed**.
+
 - First programme complete: 60 commits across 10 parts, all published to
   `origin/main`, all hashes recorded in
   `docs/development/RBCO_60_MILESTONE_FINAL_REPORT.md`.
@@ -65,8 +66,9 @@ Phase 02 (RBCO-064 through RBCO-066): completed and published.
 
 ## 6. Cumulative counts
 
+
 - First programme completed: 60 commits.
-- This programme: 6 of 90 committed (6 milestones + 2 phase-recording commits).
+- This programme: 6 of 90 committed (6 milestones + 3 phase-recording commits).
 - Cumulative: 66 of 150 committed.
 
 ## 7. Remote publication log
