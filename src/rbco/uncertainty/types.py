@@ -286,6 +286,8 @@ class BudgetedProbabilityUncertaintySet:
         rationals: rational inputs are preserved exactly, and other real
         inputs are interpreted as their exact Python-float binary value.
         The returned probabilities themselves remain Python floats.
+        The materialized probabilities are validated to lie in [0, 1]
+        after computation, as a defensive boundary check.
         """
 
         if not isinstance(deviations, Mapping):
@@ -358,6 +360,8 @@ class BudgetedProbabilityUncertaintySet:
                 nominal + (upper - nominal) * deviation
             )
 
+        _validate_materialized_probabilities(probabilities)
+
         return MappingProxyType(probabilities)
 
     def validate_against(self, graph_sequence: GraphSequence) -> None:
@@ -422,3 +426,41 @@ class BudgetedProbabilityUncertaintySet:
                     f"{self.nominal_probabilities[coordinate]!r}, "
                     f"graph sequence has {graph_probability!r}."
                 )
+
+
+def _validate_materialized_probabilities(
+    probabilities: Mapping[EdgeTimeCoordinate, float],
+) -> None:
+    """Validate that materialized probabilities lie in [0, 1].
+
+    This is a defensive boundary check on the materialization output.
+    The construction guarantees the result is in [0, 1] when the inputs
+    are valid, but the check makes the boundary explicit and catches any
+    float-rounding surprise.
+    """
+
+    for coordinate, probability in probabilities.items():
+        if isinstance(probability, bool) or not isinstance(
+            probability,
+            Real,
+        ):
+            raise TypeError(
+                f"Materialized probability for {coordinate!r} must be "
+                "a real numeric value."
+            )
+
+        numeric = float(probability)
+
+        if not isfinite(numeric):
+            raise ValueError(
+                f"Materialized probability for {coordinate!r} must be "
+                "finite."
+            )
+
+        if not 0.0 <= numeric <= 1.0:
+            raise ValueError(
+                f"Materialized probability for {coordinate!r} must lie "
+                f"in [0, 1]: got {numeric!r}."
+            )
+
+
