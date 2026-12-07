@@ -1,0 +1,209 @@
+# RBCO — Risk-Bounded Capability Reallocation for Stateful LLM-Agent Networks
+
+RBCO is a research codebase about a narrow, checkable question:
+
+> Given a fixed multi-step network of LLM agents, tools, memory stores, APIs
+> and databases, a per-transition capability schedule, and a *globally
+> budgeted* uncertainty set over the propagation probabilities, what is the
+> **worst-case** probability that a protected resource is compromised within
+> a finite horizon — and can that number be certified?
+
+Everything in the repository supports answering that question exactly and
+verifiably for small instances. The outer problem implied by the title — choosing the capability schedule that minimizes the worst case — is **not implemented**; see [Limitations](#11-limitations).
+
+---
+
+## 1. Motivation
+
+An agent network is a capability graph with state. Compromise is not a
+one-shot event: it persists, it spreads along authorized attempts, and it
+may reach a protected resource several transitions later. Two things are
+usually mishandled when such systems are reasoned about informally:
+
+1. **Time and authorization are conflated.** A node compromised at step *t*
+   can only attempt propagation at step *t+1*, and only if the schedule
+   authorizes that capability.
+2. **Probability uncertainty is treated as per-edge.** The interesting
+   adversarial model is *coupled*: an adversary spends one global budget
+   across all edge-time coordinates, so it can concentrate uncertainty on
+   whichever path matters most.
+
+RBCO makes both explicit and keeps every feasibility decision exact.
+
+## 2. Model summary
+
+- **Nodes:** `agent`, `tool`, `api`, `memory`, `database`,
+  `protected_resource`.
+- **Snapshot `G_t`:** nodes, propagation edges, relationship edges, and the
+  fixed propagation probabilities for that transition.
+- **Transition `G_t → G_(t+1)` is synchronous.** An attempt fires only if its
+  source is compromised at the *beginning* of the transition and the
+  capability owner is *granted* the capability at that transition. Newly
+  compromised nodes cannot propagate in the same transition. Compromise is
+  persistent. The terminal snapshot `G_H` adds no transition.
+- **Protected event:** "the protected resource is compromised at some time in
+  `0..H`", including the initial and terminal states.
+- **Uncertainty set:** for every edge-time coordinate
+  `i = (e, t)` with `e ∈ E_t^prop`,
+
+  ```
+  p̂_i = nominal,  p̄_i = upper,  p_i = p̂_i + (p̄_i − p̂_i)·d_i
+  0 ≤ d_i ≤ 1,   Σ_i d_i ≤ Γ_U,   0 ≤ Γ_U ≤ N
+  ```
+
+  One horizon-wide budget, not one per edge, per owner, or per time.
+
+- **Robust risk:** `max_{d ∈ 𝒰} R(d)`, where `R` is the compromise
+  probability of the protected event under the tensor `p(d)`. `R` is
+  multilinear in `p` and, after the affine substitution, multilinear in `d`;
+  coordinate-wise nondecreasing; continuous; **not** convex in general.
+  The optimum need not be a vertex — the permanent regression fixture is
+  `max_{d1+d2 ≤ 1} d1·d2 = 1/4` at `(1/2, 1/2)`, while every vertex gives 0.
+- **Exact arithmetic:** every feasibility question, box bound and gap
+  comparison uses `fractions.Fraction`. Probabilities are stored as Python
+  floats; exactness is relative to those stored binary values
+  (`Fraction.from_float`), which is stated wherever it matters.
+
+## 3. Pipeline
+
+```
+GraphSequence ─┐
+               ├─► (validate) ─► transition/compromise state ─► event truth table
+Allocation     │                                              │
+Schedule       │                                              ▼
+               │                                     Möbius → polynomial in d
+Uncertainty    │                                              │
+Set ───────────┘                                              ▼
+                                              Bernstein box bounds + branch & bound
+                                                              │
+                              ┌───────────────────────────────┴──────────────┐
+                              ▼                                              ▼
+                 certificate (rational bounds, partition)        visible witness d*
+                              │
+                              ▼
+   independent verification: certificate · partition coverage · leaf bounds ·
+                             reported result · polynomial identity digest
+```
+
+## 4. Repository structure
+
+```
+src/rbco/
+  exact.py            one numeric conversion rule (rational preserved,
+                      other reals exact as binary floats)
+  graphs/             node/edge/snapshot/sequence types and validation
+  allocations/        capability grants and per-transition schedules
+  propagation/        synchronous transition, persistent state, sampling
+  uncertainty/        budgeted set, exact budget arithmetic, canonical
+                      serialization, coordinate identity
+  risk/               exact fixed-tensor evaluation, polynomial construction,
+                      Bernstein bounds, branch and bound, certificate,
+                      result validation, partition audit, interval bounds
+  benchmarks/         process memory measurement
+  api/                curated public facade over the pipeline
+  agents/ data/ evaluation/ optimization/ simulation/
+                      supporting research scaffolding (not on the certified path)
+scripts/
+  benchmark_robust_optimizer.py   analytical families, audit sweep, summary
+  check_repository.py             structural repository checks
+tests/                unit, adversarial, and independent-reference suites
+docs/research/        model specification, robust-optimization design, and
+                      the uncertainty/allocation semantics documents
+docs/development/     milestone ledger, environment, scalability analysis
+```
+
+## 5. Installation
+
+Python 3.11+; no runtime dependencies.
+
+```bash
+python -m venv .venv
+.venv/Scripts/python -m pip install -e .        # Windows
+# .venv/bin/python -m pip install -e .          # POSIX
+```
+
+## 6. Tests
+
+```bash
+.venv/Scripts/python -m unittest discover -s tests
+```
+
+The suite covers unit behaviour, adversarial certificate mutations, and
+independent reference implementations that do not call the production
+function they check (exact vertex enumeration for multilinear box bounds,
+an exact bilinear optimizer, a separate propagation simulator, a separate
+Möbius transform, and a membership-test allocation feasibility model).
+Reference implementations establish agreement on those cases; they are not
+proofs for arbitrary inputs. See
+`docs/research/evidence_classification.md` for the evidence levels used
+throughout.
+
+## 7. Benchmarks
+
+```bash
+.venv/Scripts/python scripts/benchmark_robust_optimizer.py --quick
+.venv/Scripts/python scripts/benchmark_robust_optimizer.py                 # all cases
+.venv/Scripts/python scripts/benchmark_robust_optimizer.py --audit-sweep
+.venv/Scripts/python scripts/benchmark_robust_optimizer.py --measure-memory
+```
+
+Output is CSV with `#` provenance lines and a `# summary` block. Each case
+checks its certificate against a closed-form optimum before printing, so a
+broken bound cannot be reported as a measurement. Every number in
+`docs/development/optimizer_scalability_analysis.md` came from a stated
+command on a stated environment.
+
+## 8. Verification layers
+
+| Layer | Module | Question answered |
+|---|---|---|
+| Certificate | `risk/robust_certificate.py` | Are the partition, the bounds and the witness internally sound for *this* polynomial? |
+| Partition audit | `risk/partition_audit.py` | Do the children tile the parent box, and is the union complete? |
+| Leaf bounds | `risk/interval_bounds.py` | Is each leaf's claimed upper bound at least its true maximum? |
+| Result validation | `risk/result_validation.py` | Is the *reported* status supported by the reported gap? |
+
+These are deliberately independent: none of them is a wrapper around the
+optimizer's own conclusions.
+
+## 9. Error model
+
+- `TypeError` — wrong type (including `bool` where an `int` is required).
+- `ValueError` — right type, invalid value or infeasible model.
+- `CertificateVerificationLimitError` — the check did not finish. This is
+  **not** a verdict on the certificate.
+
+## 10. Reproduction
+
+Exact commands, environment, and test counts are recorded in
+`docs/development/RBCO_60_MILESTONE_PROGRESS.md` and
+`docs/development/environment.md`.
+
+## 11. Limitations
+
+- **No allocation optimization.** The schedule is an input. The risk-bounded
+  reallocation problem in the title is future work.
+- **Small instances only.** Branch and bound is exact but exponential in the
+  coordinate count; the default caps are 8 coordinates and 4096 nodes.
+- **Probabilities are stored as floats.** Exactness is relative to stored
+  binary values, never to a discarded decimal literal.
+- **No calibration claim.** `p̂`, `p̄` and `Γ_U` are modelling inputs; the
+  code does not estimate them from data, and the local dataset is not part
+  of any guarantee.
+- **No formal verification.** The argument is mathematical reasoning plus
+  exact computation on finite cases, not machine-checked proof.
+- **Single-machine timings.** Performance numbers are wall clock on one
+  desktop, one run per case, with no CPU isolation.
+
+## 12. Further documentation
+
+| Document | Content |
+|---|---|
+| `docs/research/propagation_model_specification.md` | Full model specification |
+| `docs/research/ROBUST_OPTIMIZATION_DESIGN.md` | Bound, search, certificate, and audit record |
+| `docs/research/uncertainty_set_semantics.md` | Exact uncertainty-set contract |
+| `docs/research/capability_allocation_model.md` | Allocation semantics and non-goals |
+| `docs/research/evidence_classification.md` | What is proved, computed, tested, observed, or assumed |
+| `docs/architecture/RBCO_ARCHITECTURE.md` | Module map and public interfaces |
+| `docs/research/RBCO_LIMITATIONS_AND_REPRODUCIBILITY.md` | Limitations and reproduction report |
+| `docs/development/environment.md` | Environment and commands |
+| `docs/development/optimizer_scalability_analysis.md` | Measured optimizer behaviour |
