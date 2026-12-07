@@ -281,7 +281,7 @@ def _run_case(
     tolerance: Fraction,
     max_nodes: int,
     measure_memory: bool,
-) -> None:
+) -> dict[str, str]:
     total_start = perf_counter()
     setup_start = perf_counter()
     polynomial, known_optimum, transition_count = _build_instance(
@@ -370,6 +370,11 @@ def _run_case(
                 for child in node.children
             )
     total_seconds = perf_counter() - total_start
+    terminal_leaves = (
+        certificate.pruned_infeasible_boxes
+        + certificate.pruned_by_bound_boxes
+        + certificate.resource_limited_boxes
+    )
     print(
         f"{case_id},{family},{coordinate_count},{transition_count},"
         f"{nonzero_coefficients},{maximum_degree},{known_optimum},"
@@ -383,13 +388,25 @@ def _run_case(
         f"{certificate.pruned_by_bound_boxes},"
         f"{certificate.resource_limited_boxes},"
         f"{certificate.subdivisions},{maximum_depth},"
-        f"{certificate.pruned_infeasible_boxes + certificate.pruned_by_bound_boxes + certificate.resource_limited_boxes},"
+        f"{terminal_leaves},"
         "True,"
         f"{certificate.status},{setup_seconds:.6f},"
         f"{root_bound_seconds:.6f},{elapsed_seconds:.6f},"
         f"{verification_seconds:.6f},{total_seconds:.6f},"
         f"{peak_memory}"
     )
+    return {
+        "case_id": case_id,
+        "family": family,
+        "coordinates": str(coordinate_count),
+        "status": certificate.status,
+        "explored_nodes": str(certificate.explored_boxes),
+        "subdivisions": str(certificate.subdivisions),
+        "max_depth": str(maximum_depth),
+        "terminal_leaves": str(terminal_leaves),
+        "gap": str(certificate.optimality_gap),
+        "optimizer_seconds": f"{elapsed_seconds:.6f}",
+    }
 
 
 def main() -> None:
@@ -465,7 +482,7 @@ def main() -> None:
         "optimizer_seconds,verification_seconds,total_seconds,"
         "peak_traced_bytes"
     )
-    for case in cases:
+    rows = [
         _run_case(
             case.case_id,
             case.family,
@@ -477,6 +494,40 @@ def main() -> None:
             max_nodes=case.max_nodes,
             measure_memory=arguments.measure_memory,
         )
+        for case in cases
+    ]
+    _print_summary(rows)
+
+
+def _print_summary(rows: list[dict[str, str]]) -> None:
+    """Print machine-readable aggregates over the rows just emitted."""
+
+    statuses: dict[str, int] = {}
+    for row in rows:
+        statuses[row["status"]] = statuses.get(row["status"], 0) + 1
+
+    explored = sum(int(row["explored_nodes"]) for row in rows)
+    subdivisions = sum(int(row["subdivisions"]) for row in rows)
+    leaves = sum(int(row["terminal_leaves"]) for row in rows)
+    deepest = max((int(row["max_depth"]) for row in rows), default=0)
+    slowest = max(
+        (float(row["optimizer_seconds"]) for row in rows),
+        default=0.0,
+    )
+
+    print("# summary")
+    print(f"# cases={len(rows)}")
+    print(
+        "# statuses="
+        + ",".join(
+            f"{status}:{count}" for status, count in sorted(statuses.items())
+        )
+    )
+    print(f"# explored_nodes_total={explored}")
+    print(f"# subdivisions_total={subdivisions}")
+    print(f"# terminal_leaves_total={leaves}")
+    print(f"# max_depth={deepest}")
+    print(f"# slowest_optimizer_seconds={slowest:.6f}")
 
 
 if __name__ == "__main__":
