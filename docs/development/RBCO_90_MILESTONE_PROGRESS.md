@@ -46,18 +46,25 @@ programme covered RBCO-001 through RBCO-060. Cumulative target: 150.
 
 ## 5. Phase completion log
 
-Not started.
+Phase 01 (RBCO-061 through RBCO-063): completed and published.
+- RBCO-061: model invariants contract module (src/rbco/model.py).
+- RBCO-062: structured model-domain validation layer (src/rbco/model_validation.py).
+- RBCO-063: independent small-instance model consistency fixtures (tests/test_risk/test_model_consistency.py).
+- Full suite: 619 tests, OK. Repository checks: 7 passed, 0 failed.
+- Remote: origin/main = 7daf79f.
 
 ## 6. Cumulative counts
 
 - First programme completed: 60 commits.
-- This programme: 0 of 90 committed.
-- Cumulative: 60 of 150 committed.
+- This programme: 4 of 90 committed (3 milestones + 1 phase-recording commit).
+- Cumulative: 64 of 150 committed.
 
 ## 7. Remote publication log
 
-Not started. Each phase will be pushed normally to `origin/main`,
-verified after each push, and recorded here.
+Phase 01 (RBCO-061 through RBCO-063): pushed to origin/main.
+- origin/main = 7daf79f (includes fd33b40, afe384e, b744950).
+- All three milestone row hashes are verifiable objects in the repository.
+- Verified after push: local == remote == 7daf79f.
 
 ## 8. Remaining uncommitted changes
 
