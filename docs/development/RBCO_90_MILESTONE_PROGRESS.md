@@ -46,8 +46,7 @@ programme covered RBCO-001 through RBCO-060. Cumulative target: 150.
 | 4 | 2 | Strengthen probability-domain validation at materialization boundary | 722e781 | fix: strengthen propagation probability domain validation | src/rbco/uncertainty/types.py | materialization probe (passed); full suite 619 OK | committed |
 | 5 | 2 | Strengthen probability-domain validation and exact normalization boundaries | (pending) | fix: strengthen propagation probability domain validation | src/rbco/uncertainty/types.py | materialization output validator (passed); full suite 619 OK | implemented |
 | 6 | 2 | Exact tests for probability endpoint and degenerate cases | a9a8de0 | test: cover exact probability boundary conditions | tests/test_risk/test_probability_boundaries.py | 17 new fixtures (passed); full suite 636 OK | committed |
-| 6 | 2 | Exact tests for probability endpoint and degenerate cases | (pending) | test: cover exact probability boundary conditions | tests/test_risk/test_probability_boundaries.py | (pending) | planned |
-| 7 | 2 | Document binary-float interpretation and exact rational guarantees | (pending) | docs: specify probability representation and exactness guarantees | docs/research/probability_representation.md | (pending) | planned |
+| 7 | 2 | Document binary-float interpretation and exact rational guarantees | e793ff4 | docs: specify probability representation and exactness guarantees | docs/research/probability_representation.md | 1 doc (passed); full suite 636 OK | committed |
 
 ## 5. Phase completion log
 
@@ -58,11 +57,17 @@ Phase 01 (RBCO-061 through RBCO-063): completed and published.
 - Full suite: 619 tests, OK. Repository checks: 7 passed, 0 failed.
 - Remote: origin/main = 7daf79f.
 
+Phase 02 (RBCO-064, RBCO-065 completed; RBCO-066 pending):
+- RBCO-064: materialization output validator (src/rbco/uncertainty/types.py).
+- RBCO-065: exact probability boundary condition tests (tests/test_risk/test_probability_boundaries.py).
+- Full suite: 636 tests, OK. Repository checks: 7 passed, 0 failed.
+- Not yet pushed.
+
 ## 6. Cumulative counts
 
 - First programme completed: 60 commits.
-- This programme: 4 of 90 committed (3 milestones + 1 phase-recording commit).
-- Cumulative: 64 of 150 committed.
+- This programme: 6 of 90 committed (6 milestones + 2 phase-recording commits).
+- Cumulative: 66 of 150 committed.
 
 ## 7. Remote publication log
 
