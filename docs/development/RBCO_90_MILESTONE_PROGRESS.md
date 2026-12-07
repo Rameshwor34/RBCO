@@ -135,8 +135,13 @@ Phase 04 (RBCO-070 through RBCO-072): pushed to origin/main.
 
 ## 8. Remaining uncommitted changes
 
-None at start. Any transient changes during a phase are recorded at the
-end of that phase.
+At the end of the Phase 04 session the working tree held only preserved
+untracked paths, deliberately never staged:
+
+- `tests/test_risk/test_robust_objective.py.step2.8.19-pre-zero-width-20261203-170257.bak`
+- `tmp/` (scratch probe scripts, including `tmp/probe_channel_identity.py`)
+
+`MachineLearningCVE/*.csv` remains local and gitignored.
 
 ## 9. How to resume
 
@@ -145,4 +150,55 @@ end of that phase.
 3. Run `.\.venv\Scripts\python.exe scripts/check_repository.py`.
 4. Note the last milestone marked `committed` and `published`.
 5. Begin the next incomplete milestone.
+
+## 10. Session handoff (2026-12-07 end of session)
+
+**State carried forward.** Last completed milestone: RBCO-072. Phases 01
+to 04 are complete and published. Milestones committed: 12 of 90.
+Cumulative across both programmes: 72 of 150. Full suite 720 tests, OK.
+Repository checks 7 passed, 0 failed.
+
+**Published heads at handoff.**
+
+| Item | Value |
+|---|---|
+| `origin/main` | `4e51dd1` |
+| Phase 04 milestones | `34f261b`, `e35bfab`, `356406b` |
+| Phase 03 milestones | `54c175d`, `41e28bd`, `b315fdb` |
+| Phase 02 milestones | `722e781`, `a9a8de0`, `e793ff4` (published as `a5179e8`, `8a96c52`, `e2777b1`) |
+| Phase 01 milestones | `0aa9fa0`, `1d4dafc`, `7e3a973` (published as `fd33b40`, `afe384e`, `b744950`) |
+| Programme start HEAD | `38bb514` |
+
+**Next action: Phase 05, RBCO-073 through RBCO-075 (protected-resource
+risk semantics).** Proposed subjects:
+
+- RBCO-073 `fix: clarify protected-resource event evaluation`
+- RBCO-074 `test: add independent protected-event reference tests`
+- RBCO-075 `docs: formalize protected-event horizon semantics`
+
+**Audit starting points for Phase 05** (not yet done; recorded so the next
+session does not re-derive them):
+
+- The protected-event definition lives in three places that must agree:
+  `_event_for_assignment` in `src/rbco/risk/exact.py`,
+  `_protected_event_for_assignment` in `src/rbco/risk/robust_objective.py`,
+  and the simulator's terminal-state convention in
+  `tests/test_propagation/test_terminal_horizon.py`.
+- Both evaluators return True as soon as the protected set intersects the
+  compromised set, including at t=0 before any transition. A protected node
+  already compromised initially therefore gives risk exactly 1; this is
+  tested in `tests/test_risk/test_analytical_regression.py`.
+- `validate_protected_resources` in `src/rbco/risk/_validation.py` and
+  `_assert_protected_event_coverage` in `src/rbco/model.py` overlap; check
+  whether one delegates to the other before adding a third.
+- If a milestone's proposed content already exists, replace it and record the
+  replacement in section 5b, as was done for RBCO-067.
+
+**Workflow that was in use, and should continue.** One milestone at a time:
+implement, run the focused tests plus the full suite, commit with a
+conventional subject, then amend or follow with the ledger row, push the
+phase's three milestone commits, verify each hash is contained in
+`origin/main`, and record publication. Run `check_repository.py` before every
+push. Never force-push, never rewrite published history, never stage the
+`.bak` fixture, `tmp/`, or any dataset.
 
