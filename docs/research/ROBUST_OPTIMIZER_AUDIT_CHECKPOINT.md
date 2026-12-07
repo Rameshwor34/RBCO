@@ -3,7 +3,7 @@
 Updated: 2026-12-03
 
 ## Baseline Verified
-- Repository: `C:\Users\LENOVO\Desktop\RBCO` (`main`, baseline `c0927dcc9d5f23d4f6271f2c183e12b6054e8f34`)
+- Repository: `C:\Users\LENOVO\Desktop\RBCO` (`main`, baseline `c9f298c1fcf9370631a4cb60b207ef5101c0b3db`)
 - Baseline tests: 263 passed (`python -m unittest discover -s tests`)
 - Benchmark reproduced (`python scripts/benchmark_robust_optimizer.py`): all 10 cases (`chain` and `parallel`, $N=2\dots 6$) matched analytical bounds and certificate verification.
 

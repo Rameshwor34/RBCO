@@ -80,8 +80,19 @@ pipeline suite.
 
 Sixty programme commits, each with an independent engineering purpose, plus
 the pre-existing history. Author identity and email are the configured
-`Rameshwor Poudel <p.rameshworpoudel20342074@gmail.com>`; no dates, authors,
-or messages were fabricated, and no history was rewritten or force-pushed.
+`Rameshwor Poudel <p.rameshwarpoudel20342074@gmail.com>`; no dates, authors,
+or messages were fabricated.
+
+On 2026-12-07 the author and committer email on all 72 commits was
+rewritten. The commits had been authored with a mistyped address
+(`p.rameshworpoudel20342074@gmail.com` instead of
+`p.rameshwarpoudel20342074@gmail.com`), which GitHub could not link to the
+account, so none of them counted in the contribution graph. Only the email
+fields changed: every tree, parent, message and author/committer date is
+identical before and after, and the final tree is still
+`2db9f2b6676d4d9881ffa4e836b3731dc5628fef`. The pre-rewrite history is kept
+at `refs/backup/pre-email-rewrite-20261207-222421`, and the ledger hashes
+below were refreshed in the documentation commit that follows.
 
 ## 3. Remaining known issues
 

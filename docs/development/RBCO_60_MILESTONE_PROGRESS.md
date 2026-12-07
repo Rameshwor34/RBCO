@@ -10,17 +10,19 @@ exists and whose verification passed are marked complete.
 | Repository | `C:\Users\LENOVO\Desktop\RBCO` |
 | Branch | `main` |
 | Remote | `origin` = `https://github.com/Rameshwor34/RBCO.git` |
-| Author | `Rameshwor Poudel <p.rameshworpoudel20342074@gmail.com>` |
+| Author | `Rameshwor Poudel <p.rameshwarpoudel20342074@gmail.com>` |
 | Python | `.\.venv\Scripts\python.exe` (CPython 3.12.10) |
 | Supported test invocation | `$env:PYTHONPATH = 'src'; .\.venv\Scripts\python.exe -m unittest discover -s tests` |
 
 Preserved and never staged: the `.bak` regression fixture under
 `tests/test_risk/`, the local `MachineLearningCVE` CSVs, and the two
-`refs/backup/pre-publication-*` references.
+`refs/backup/pre-publication-*` references. The author-email rewrite of
+2026-12-07 added `refs/backup/pre-email-rewrite-20261207-222421`, which
+keeps the pre-rewrite commits reachable.
 
 ## 2. Baseline measured at the start of this programme
 
-- HEAD at the audit: `f3418a3` (P1-01 already committed).
+- HEAD at the audit: `7f4a35f` (P1-01 already committed).
 - `PYTHONPATH=src` full suite: **301 tests, OK**.
 - Plain `unittest discover -s tests`: **266 tests, 1 error**
   (`ModuleNotFoundError: No module named 'rbco'`); no package metadata.
@@ -29,65 +31,65 @@ Preserved and never staged: the `.bak` regression fixture under
 
 | # | Part | Milestone | Commit | Subject | Tests |
 |---:|---|---|---|---|---|
-| 1 | 1 | Exact global uncertainty-budget materialization | `f3418a3` | `fix: compare uncertainty budgets with exact binary rationals` | `tests.test_uncertainty.test_types` |
-| 2 | 1 | Exact feasibility at every validation boundary | `9391a99` | `fix: enforce exact uncertainty feasibility across validation paths` | `tests.test_uncertainty.test_budget`, `test_types`, `test_robust_objective`, `test_robust_optimizer` (111 OK) |
-| 3 | 1 | Cycle-safe certificate traversal | `ecaa8f8` | `fix: reject cyclic robust certificate structures safely` | `tests.test_risk.test_certificate_traversal` (5 OK) |
-| 4 | 1 | Certificate structural validation | `01d2b5b` | `fix: strengthen robust certificate structural validation` | full suite 325 OK |
-| 5 | 1 | Independent multilinear box-bound oracle | `e3bfc9d` | `test: add independent exact multilinear box-bound oracle` | `tests.test_risk.test_multilinear_box_oracle` |
-| 6 | 1 | Exact bilinear optimization reference | `498120a` | `test: add exact bilinear robust optimization reference oracle` | `tests.test_risk.test_bilinear_reference` |
-| 7 | 2 | Independent optimizer result validation | `e9ac2a9` | `feat: add independent robust optimizer result validation` | `tests.test_risk.test_result_validation` |
-| 8 | 2 | Certificate coverage and partition audit | `028e129` | `fix: verify complete certificate partition coverage` | `tests.test_risk.test_partition_audit` |
-| 9 | 2 | Exact pruning verification | `2aa19f4` | `fix: verify exact uncertainty-region infeasibility pruning` | `tests.test_risk.test_pruning_verification` |
-| 10 | 2 | Independent upper-bound verification | `1895d43` | `test: independently verify robust certificate leaf bounds` | `tests.test_risk.test_interval_bounds` |
-| 11 | 2 | Termination-status consistency | `58a32a8` | `fix: enforce robust optimizer termination invariants` | `tests.test_risk.test_termination_invariants` |
-| 12 | 2 | Adversarial certificate corpus | `e31a2e4` | `test: add adversarial robust certificate regression corpus` | `tests.test_risk.test_certificate_corpus` |
-| 13 | 3 | Exact probability normalization audit | `004cebc` | `fix: harden exact probability normalization semantics` | `tests.test_exact_conversion` |
-| 14 | 3 | Independent fixed-tensor risk reference | `0958714` | `test: add independent temporal propagation reference fixtures` | `tests.test_risk.test_propagation_risk_reference` |
-| 15 | 3 | Möbius transform verification | `75e4fe5` | `test: verify exact risk polynomial Mobius transforms` | `tests.test_risk.test_mobius_transform` |
-| 16 | 3 | Polynomial evaluation invariants | `fe47d65` | `test: strengthen exact risk polynomial evaluation invariants` | `tests.test_risk.test_polynomial_evaluation` |
-| 17 | 3 | Monotonicity and continuity suite | `28b94b2` | `test: add robust risk monotonicity regression suite` | `tests.test_risk.test_risk_monotonicity` |
-| 18 | 3 | Analytical benchmark fixtures | `db0961b` | `test: add analytical robust risk benchmark fixtures` | `tests.test_risk.test_analytical_fixtures` |
-| 19 | 4 | Graph schema validation audit | `7b2b31a` | `fix: strengthen temporal propagation graph validation` | `tests.test_propagation.test_graph_schema_audit` |
-| 20 | 4 | Synchronous transition suite | `d016457` | `test: expand synchronous compromise transition coverage` | `tests.test_propagation.test_synchronous_semantics` |
-| 21 | 4 | Capability ownership semantics | `569b7ca` | `fix: enforce capability owner propagation semantics` | `tests.test_propagation.test_capability_ownership` |
-| 22 | 4 | Persistent compromise invariants | `de8e25f` | `test: enforce persistent compromise state invariants` | `tests.test_propagation.test_persistent_compromise` |
-| 23 | 4 | Terminal-horizon correctness | `db41a49` | `fix: enforce terminal horizon transition semantics` | `tests.test_propagation.test_terminal_horizon` |
-| 24 | 4 | Independent propagation reference | `fcad673` | `test: add independent propagation state reference` | `tests.test_propagation.test_transition_reference` |
-| 25 | 5 | Canonical uncertainty serialization | `1ca241e` | `feat: add canonical exact uncertainty-set serialization` | `tests.test_uncertainty.test_serialization` |
-| 26 | 5 | Strict deserialization | `dc5ebeb` | `fix: validate canonical uncertainty deserialization` | `tests.test_uncertainty.test_deserialization` |
-| 27 | 5 | Stable coordinate identity | `2187ec8` | `fix: enforce stable edge-time uncertainty identity` | `tests.test_uncertainty.test_coordinate_identity` |
-| 28 | 5 | Degenerate uncertainty cases | `b60a13f` | `test: expand degenerate uncertainty-set coverage` | `tests.test_uncertainty.test_degenerate_sets` |
-| 29 | 5 | Validation diagnostics | `b7b7ed4` | `refactor: clarify uncertainty validation diagnostics` | `tests.test_uncertainty.test_diagnostics` |
-| 30 | 5 | Uncertainty semantics documentation | `caf93f3` | `docs: document exact uncertainty-set semantics` | documentation |
-| 31 | 6 | Allocation schema audit | `17cedd9` | `fix: strengthen capability allocation schema validation` | `tests.test_allocations.test_schema_audit` |
-| 32 | 6 | Allocation feasibility reference | `9634387` | `test: add independent allocation feasibility fixtures` | `tests.test_allocations.test_feasibility_reference` |
-| 33 | 6 | Propagation-allocation integration | `cc9b86e` | `test: strengthen allocation propagation integration coverage` | `tests.test_allocations.test_allocation_propagation` |
-| 34 | 6 | Allocation boundary conditions | `56c2237` | `fix: harden capability allocation boundary validation` | `tests.test_allocations.test_boundary_conditions` |
-| 35 | 6 | Risk and allocation interface | `d61dc12` | `fix: validate allocation and risk model compatibility` | `tests.test_risk.test_model_compatibility` |
-| 36 | 6 | Allocation model documentation | `e0ef198` | `docs: specify capability allocation model invariants` | documentation |
-| 37 | 7 | Benchmark family expansion | `20895f2` | `feat: expand reproducible robust optimizer benchmarks` | `tests.test_benchmarks.test_output_schema` |
-| 38 | 7 | Deterministic benchmark configuration | `0fe1d32` | `feat: add deterministic benchmark configuration` | `tests.test_benchmarks.test_output_schema` |
-| 39 | 7 | Search statistics instrumentation | `e9b6918` | `feat: instrument robust optimizer search statistics` | `tests.test_benchmarks.test_output_schema` |
-| 40 | 7 | Memory measurement transparency | `e342544` | `feat: add transparent optimizer memory instrumentation` | `tests.test_benchmarks.test_output_schema` |
-| 41 | 7 | Scalability analysis | `13f966f` | `docs: add reproducible optimizer scalability analysis` | `scripts/benchmark_robust_optimizer.py` run |
-| 42 | 7 | Benchmark output regression | `7d303c7` | `test: add robust benchmark output regression coverage` | `tests.test_benchmarks.test_output_schema` |
-| 43 | 8 | Src-layout packaging | `4534188` | `build: add reproducible src-layout package configuration` | `tests.test_packaging` |
-| 44 | 8 | Standard test discovery | `179cd66` | `fix: make standard unittest discovery importable` | `tests.test_packaging` |
-| 45 | 8 | Public API audit | `b7ae3a8` | `refactor: standardize public rbco package interfaces` | `tests.test_public_api` |
-| 46 | 8 | Input validation audit | `db70f95` | `test: audit and pin public model input validation` | `tests.test_public_validation` |
-| 47 | 8 | Development environment | `6b4d6e4` | `build: document reproducible development environment` | documentation |
+| 1 | 1 | Exact global uncertainty-budget materialization | `7f4a35f` | `fix: compare uncertainty budgets with exact binary rationals` | `tests.test_uncertainty.test_types` |
+| 2 | 1 | Exact feasibility at every validation boundary | `c537d29` | `fix: enforce exact uncertainty feasibility across validation paths` | `tests.test_uncertainty.test_budget`, `test_types`, `test_robust_objective`, `test_robust_optimizer` (111 OK) |
+| 3 | 1 | Cycle-safe certificate traversal | `079563b` | `fix: reject cyclic robust certificate structures safely` | `tests.test_risk.test_certificate_traversal` (5 OK) |
+| 4 | 1 | Certificate structural validation | `6a1d9b4` | `fix: strengthen robust certificate structural validation` | full suite 325 OK |
+| 5 | 1 | Independent multilinear box-bound oracle | `0c7c3d2` | `test: add independent exact multilinear box-bound oracle` | `tests.test_risk.test_multilinear_box_oracle` |
+| 6 | 1 | Exact bilinear optimization reference | `a438505` | `test: add exact bilinear robust optimization reference oracle` | `tests.test_risk.test_bilinear_reference` |
+| 7 | 2 | Independent optimizer result validation | `9f7bbd4` | `feat: add independent robust optimizer result validation` | `tests.test_risk.test_result_validation` |
+| 8 | 2 | Certificate coverage and partition audit | `4c5f07b` | `fix: verify complete certificate partition coverage` | `tests.test_risk.test_partition_audit` |
+| 9 | 2 | Exact pruning verification | `91b0086` | `fix: verify exact uncertainty-region infeasibility pruning` | `tests.test_risk.test_pruning_verification` |
+| 10 | 2 | Independent upper-bound verification | `fc2a150` | `test: independently verify robust certificate leaf bounds` | `tests.test_risk.test_interval_bounds` |
+| 11 | 2 | Termination-status consistency | `5896c49` | `fix: enforce robust optimizer termination invariants` | `tests.test_risk.test_termination_invariants` |
+| 12 | 2 | Adversarial certificate corpus | `a45778c` | `test: add adversarial robust certificate regression corpus` | `tests.test_risk.test_certificate_corpus` |
+| 13 | 3 | Exact probability normalization audit | `f90f67b` | `fix: harden exact probability normalization semantics` | `tests.test_exact_conversion` |
+| 14 | 3 | Independent fixed-tensor risk reference | `e77db79` | `test: add independent temporal propagation reference fixtures` | `tests.test_risk.test_propagation_risk_reference` |
+| 15 | 3 | Möbius transform verification | `46ac0e7` | `test: verify exact risk polynomial Mobius transforms` | `tests.test_risk.test_mobius_transform` |
+| 16 | 3 | Polynomial evaluation invariants | `b9cdcab` | `test: strengthen exact risk polynomial evaluation invariants` | `tests.test_risk.test_polynomial_evaluation` |
+| 17 | 3 | Monotonicity and continuity suite | `1c824f1` | `test: add robust risk monotonicity regression suite` | `tests.test_risk.test_risk_monotonicity` |
+| 18 | 3 | Analytical benchmark fixtures | `b0cb6d6` | `test: add analytical robust risk benchmark fixtures` | `tests.test_risk.test_analytical_fixtures` |
+| 19 | 4 | Graph schema validation audit | `413e5ad` | `fix: strengthen temporal propagation graph validation` | `tests.test_propagation.test_graph_schema_audit` |
+| 20 | 4 | Synchronous transition suite | `f76cf57` | `test: expand synchronous compromise transition coverage` | `tests.test_propagation.test_synchronous_semantics` |
+| 21 | 4 | Capability ownership semantics | `5d78633` | `fix: enforce capability owner propagation semantics` | `tests.test_propagation.test_capability_ownership` |
+| 22 | 4 | Persistent compromise invariants | `fc40c61` | `test: enforce persistent compromise state invariants` | `tests.test_propagation.test_persistent_compromise` |
+| 23 | 4 | Terminal-horizon correctness | `3d890c0` | `fix: enforce terminal horizon transition semantics` | `tests.test_propagation.test_terminal_horizon` |
+| 24 | 4 | Independent propagation reference | `09e77aa` | `test: add independent propagation state reference` | `tests.test_propagation.test_transition_reference` |
+| 25 | 5 | Canonical uncertainty serialization | `5f121dc` | `feat: add canonical exact uncertainty-set serialization` | `tests.test_uncertainty.test_serialization` |
+| 26 | 5 | Strict deserialization | `24f3647` | `fix: validate canonical uncertainty deserialization` | `tests.test_uncertainty.test_deserialization` |
+| 27 | 5 | Stable coordinate identity | `4760733` | `fix: enforce stable edge-time uncertainty identity` | `tests.test_uncertainty.test_coordinate_identity` |
+| 28 | 5 | Degenerate uncertainty cases | `88b0627` | `test: expand degenerate uncertainty-set coverage` | `tests.test_uncertainty.test_degenerate_sets` |
+| 29 | 5 | Validation diagnostics | `0e92986` | `refactor: clarify uncertainty validation diagnostics` | `tests.test_uncertainty.test_diagnostics` |
+| 30 | 5 | Uncertainty semantics documentation | `06e9081` | `docs: document exact uncertainty-set semantics` | documentation |
+| 31 | 6 | Allocation schema audit | `4c26cff` | `fix: strengthen capability allocation schema validation` | `tests.test_allocations.test_schema_audit` |
+| 32 | 6 | Allocation feasibility reference | `b4a0193` | `test: add independent allocation feasibility fixtures` | `tests.test_allocations.test_feasibility_reference` |
+| 33 | 6 | Propagation-allocation integration | `7aa740f` | `test: strengthen allocation propagation integration coverage` | `tests.test_allocations.test_allocation_propagation` |
+| 34 | 6 | Allocation boundary conditions | `b10f573` | `fix: harden capability allocation boundary validation` | `tests.test_allocations.test_boundary_conditions` |
+| 35 | 6 | Risk and allocation interface | `6dabe9b` | `fix: validate allocation and risk model compatibility` | `tests.test_risk.test_model_compatibility` |
+| 36 | 6 | Allocation model documentation | `3a35a03` | `docs: specify capability allocation model invariants` | documentation |
+| 37 | 7 | Benchmark family expansion | `547681b` | `feat: expand reproducible robust optimizer benchmarks` | `tests.test_benchmarks.test_output_schema` |
+| 38 | 7 | Deterministic benchmark configuration | `9354829` | `feat: add deterministic benchmark configuration` | `tests.test_benchmarks.test_output_schema` |
+| 39 | 7 | Search statistics instrumentation | `969471d` | `feat: instrument robust optimizer search statistics` | `tests.test_benchmarks.test_output_schema` |
+| 40 | 7 | Memory measurement transparency | `ca2edd5` | `feat: add transparent optimizer memory instrumentation` | `tests.test_benchmarks.test_output_schema` |
+| 41 | 7 | Scalability analysis | `fb56ace` | `docs: add reproducible optimizer scalability analysis` | `scripts/benchmark_robust_optimizer.py` run |
+| 42 | 7 | Benchmark output regression | `7aa11f7` | `test: add robust benchmark output regression coverage` | `tests.test_benchmarks.test_output_schema` |
+| 43 | 8 | Src-layout packaging | `5c40497` | `build: add reproducible src-layout package configuration` | `tests.test_packaging` |
+| 44 | 8 | Standard test discovery | `f7b690b` | `fix: make standard unittest discovery importable` | `tests.test_packaging` |
+| 45 | 8 | Public API audit | `63f25e5` | `refactor: standardize public rbco package interfaces` | `tests.test_public_api` |
+| 46 | 8 | Input validation audit | `04bcf0d` | `test: audit and pin public model input validation` | `tests.test_public_validation` |
+| 47 | 8 | Development environment | `f53a9c5` | `build: document reproducible development environment` | documentation |
 | 48 | 8 | Repository quality checks | `—` | `build: add focused repository quality checks` | `tests.test_repository_checks` |
-| 49 | 9 | Project README | `31b1eac` | `docs: add comprehensive RBCO research README` | documentation |
-| 50 | 9 | Propagation specification reconciled | `049d8be` | `docs: reconcile propagation specification with implementation` | documentation |
-| 51 | 9 | Robust optimization design reconciled | `c161b8e` | `docs: reconcile robust optimization design and implementation` | documentation |
-| 52 | 9 | Evidence classification | `b661584` | `docs: distinguish mathematical guarantees from empirical evidence` | documentation |
-| 53 | 9 | Architecture and API guide | `d1a7907` | `docs: add RBCO architecture and API guide` | documentation |
+| 49 | 9 | Project README | `42f95af` | `docs: add comprehensive RBCO research README` | documentation |
+| 50 | 9 | Propagation specification reconciled | `931f63a` | `docs: reconcile propagation specification with implementation` | documentation |
+| 51 | 9 | Robust optimization design reconciled | `e21f9bf` | `docs: reconcile robust optimization design and implementation` | documentation |
+| 52 | 9 | Evidence classification | `637aeb8` | `docs: distinguish mathematical guarantees from empirical evidence` | documentation |
+| 53 | 9 | Architecture and API guide | `b75e292` | `docs: add RBCO architecture and API guide` | documentation |
 | 54 | 9 | Limitations and reproducibility | `—` | `docs: publish RBCO limitations and reproducibility report` | documentation |
-| 55 | 10 | End-to-end integration suite | `0bacc64` | `test: add end-to-end RBCO integration regression suite` | `tests.test_integration_end_to_end` |
-| 56 | 10 | Clean installation validation | `57ae5fb` | `test: verify clean RBCO installation workflow` | `scripts/verify_install.py` |
-| 57 | 10 | Mathematical consistency audit | `aaf4989` | `docs: record full mathematical consistency audit` | documentation |
-| 58 | 10 | Final benchmark report | `9a46d4d` | `docs: publish final reproducible optimizer benchmark results` | documentation |
-| 59 | 10 | Repository quality audit | `4f70771` | `chore: complete RBCO repository quality audit` | `tests.test_repository_checks` |
+| 55 | 10 | End-to-end integration suite | `5c5ee01` | `test: add end-to-end RBCO integration regression suite` | `tests.test_integration_end_to_end` |
+| 56 | 10 | Clean installation validation | `2fdebb8` | `test: verify clean RBCO installation workflow` | `scripts/verify_install.py` |
+| 57 | 10 | Mathematical consistency audit | `8aa6084` | `docs: record full mathematical consistency audit` | documentation |
+| 58 | 10 | Final benchmark report | `b1b154a` | `docs: publish final reproducible optimizer benchmark results` | documentation |
+| 59 | 10 | Repository quality audit | `430b819` | `chore: complete RBCO repository quality audit` | `tests.test_repository_checks` |
 | 60 | 10 | Sixty-milestone checkpoint | `—` | `docs: record sixty-milestone RBCO engineering programme` | documentation |
 
 ## 4. Part 1 summary
