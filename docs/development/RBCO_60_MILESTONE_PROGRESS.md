@@ -33,8 +33,14 @@ Preserved and never staged: the `.bak` regression fixture under
 | 2 | 1 | Exact feasibility at every validation boundary | `9391a99` | `fix: enforce exact uncertainty feasibility across validation paths` | `tests.test_uncertainty.test_budget`, `test_types`, `test_robust_objective`, `test_robust_optimizer` (111 OK) |
 | 3 | 1 | Cycle-safe certificate traversal | `ecaa8f8` | `fix: reject cyclic robust certificate structures safely` | `tests.test_risk.test_certificate_traversal` (5 OK) |
 | 4 | 1 | Certificate structural validation | `01d2b5b` | `fix: strengthen robust certificate structural validation` | full suite 325 OK |
-| 5 | 1 | Independent multilinear box-bound oracle | — | `test: add independent exact multilinear box-bound oracle` | `tests.test_risk.test_multilinear_box_oracle` |
-| 6 | 1 | Exact bilinear optimization reference | — | `test: add exact bilinear robust optimization reference oracle` | `tests.test_risk.test_bilinear_reference` |
+| 5 | 1 | Independent multilinear box-bound oracle | `e3bfc9d` | `test: add independent exact multilinear box-bound oracle` | `tests.test_risk.test_multilinear_box_oracle` |
+| 6 | 1 | Exact bilinear optimization reference | `498120a` | `test: add exact bilinear robust optimization reference oracle` | `tests.test_risk.test_bilinear_reference` |
+| 7 | 2 | Independent optimizer result validation | `e9ac2a9` | `feat: add independent robust optimizer result validation` | `tests.test_risk.test_result_validation` |
+| 8 | 2 | Certificate coverage and partition audit | `028e129` | `fix: verify complete certificate partition coverage` | `tests.test_risk.test_partition_audit` |
+| 9 | 2 | Exact pruning verification | `2aa19f4` | `fix: verify exact uncertainty-region infeasibility pruning` | `tests.test_risk.test_pruning_verification` |
+| 10 | 2 | Independent upper-bound verification | `1895d43` | `test: independently verify robust certificate leaf bounds` | `tests.test_risk.test_interval_bounds` |
+| 11 | 2 | Termination-status consistency | `58a32a8` | `fix: enforce robust optimizer termination invariants` | `tests.test_risk.test_termination_invariants` |
+| 12 | 2 | Adversarial certificate corpus | — | `test: add adversarial robust certificate regression corpus` | `tests.test_risk.test_certificate_corpus` |
 
 ## 4. Part 1 summary
 
@@ -99,8 +105,60 @@ point. It reproduces the permanent counterexample
 `max_{x+y<=1} xy = 1/4` at `(1/2, 1/2)` where every vertex gives zero, and
 it bounds production certificates without calling the search.
 
+### P2-01 — independent optimizer result validation
+
+`rbco.risk.result_validation.validate_optimizer_result` returns a
+structured report rather than raising: it rebinds the polynomial digest
+and coordinate order, rechecks witness box and budget feasibility,
+recomputes the witness risk with a separate multilinear evaluator,
+re-derives the gap from the reported bounds, and requires the claimed
+status and termination reason to follow from that gap. It also rejects an
+upper bound below any feasible sample and an upper bound above the
+trivial coefficient bound. These are necessary conditions; global
+soundness still rests on the partition.
+
+### P2-02 — partition coverage audit
+
+`rbco.risk.partition_audit.audit_partition_coverage` rebuilds every leaf
+box, requires splits to be strictly interior, rejects cycles and shared
+subtrees, and accumulates exact rational leaf volumes that must sum to
+exactly one. It re-derives node, subdivision, infeasible-leaf and
+bounded-leaf counts from the tree and compares them with the certificate.
+
+### P2-03 — exact pruning verification
+
+The verifier now routes infeasibility decisions through the shared exact
+budget helper. Hand-built certificates pin the boundary: a box whose
+lower bounds sum exactly to `gamma_u` is feasible, while a box exceeding
+the budget by `2**-55` is genuinely infeasible. An infeasible leaf
+carrying a bound is rejected.
+
+### P2-04 — independent leaf-bound verification
+
+`rbco.risk.interval_bounds` computes a sound enclosure by per-monomial
+interval arithmetic, a different algorithm from the verifier's corner
+sweep. Every bounded leaf must lie below that ceiling. The check is
+one-sided: interval arithmetic dilates on negative cross terms, so it can
+never certify a tight optimum on its own.
+
+### P2-05 — termination invariants
+
+`resolve_termination_status` is now the single definition of the
+optimizer's termination semantics, and tests sweep coordinate counts,
+budgets, node limits and tolerances to confirm that the optimizer, the
+verifier, and the independent result validator agree. A search that stops
+at its node budget cannot claim epsilon-optimality unless its certified
+gap meets the tolerance.
+
+### P2-06 — adversarial certificate corpus
+
+`tests/test_risk/test_certificate_corpus.py` is a table of single-field
+corruptions of a valid certificate and of the polynomial it binds, each
+with the expected exception type and message. Deep clones keep each case
+independent. The corpus also checks that verification limits raise
+`CertificateVerificationLimitError` rather than an invalidity error.
+
 ## 5. Remaining work
 
-Parts 2–10 are not started. The next milestone is P2-01: an independent
-validator for optimizer results that does not trust the optimizer's own
-result object.
+Parts 3–10 are not started. The next milestone is P3-01: an audit of
+exact probability normalization semantics.

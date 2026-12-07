@@ -352,9 +352,13 @@ def verify_robust_risk_certificate(
     ):
         raise TypeError("Certificate limits and counters must be integers.")
 
+    if certificate.absolute_tolerance <= 0:
+        raise ValueError(
+            "Certificate absolute tolerance must be positive."
+        )
+
     if (
-        certificate.absolute_tolerance <= 0
-        or certificate.max_nodes < 1
+        certificate.max_nodes < 1
         or certificate.max_coordinates < len(polynomial.coordinates)
         or certificate.explored_boxes < 1
         or min(
