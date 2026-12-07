@@ -2,9 +2,11 @@
 
 **Project:** Risk-Bounded Capability Reallocation for Stateful LLM-Agent Networks under Uncertain Compromise Propagation
 
-**Document status:** Initial formal specification — version 1.0  
-**Implementation status:** Not yet implemented  
-**Validation status:** Foundational mathematical tests passed; production implementation not yet validated
+**Document status:** Formal specification — version 1.0
+
+**Implementation status:** Fixed-tensor risk evaluation, exact polynomial construction, and small-instance certified robust-risk search are implemented; robust allocation optimization is not.
+
+**Validation status:** Every claim in the implemented sections is exercised by the repository test suite, which runs with `python -m unittest discover -s tests` from an editable install. The milestone ledger records the test count at each stage; see the robust-optimization design record for the audit's specific commands and limits.
 
 ---
 
@@ -23,7 +25,7 @@ The model is intended to support:
 - Risk-aware capability allocation.
 - Independent analytical and simulation-based validation.
 
-This document specifies model semantics. It does not claim that the model has been implemented, that its assumptions describe every real-world agent system, or that any robust risk guarantee has already been established.
+This document specifies model semantics and summarizes current implementation boundaries. It does not claim that its assumptions describe every real-world agent system or that probability calibration is valid. The robust-risk search only supports the exact polynomial it is given and makes an optimality claim only when its verified rational bounds justify that claim.
 
 ## 2. Version-one modelling assumptions
 
@@ -970,7 +972,7 @@ This convention fixes the graph-time indexing used by the mathematical risk eval
 
 ## 21. Global edge-time budgeted uncertainty set
 
-This section selects a version-one uncertainty-set family for the robust finite-horizon risk model. It specifies a mathematical uncertainty set only. It does not assert that the corresponding robust-risk maximization or allocation optimization has been implemented.
+This section selects a version-one uncertainty-set family for the robust finite-horizon risk model. It specifies the mathematical uncertainty set; the repository also contains a small-instance certified robust-risk maximizer. That implementation does not solve the outer capability-allocation optimization.
 
 ### 21.1 Edge-time uncertainty coordinates
 
@@ -1147,7 +1149,7 @@ The fixed-probability Hoeffding interval described in the implementation applies
 
 It does not quantify uncertainty in the propagation probabilities, certify the supremum over \(\mathcal P_U\), or provide a robust-risk confidence bound.
 
-A future robust-risk implementation must distinguish:
+A robust-risk evaluation and every associated report must distinguish:
 
 1. uncertainty-set construction and calibration error;
 2. worst-case probability-tensor search error;
