@@ -40,7 +40,13 @@ Preserved and never staged: the `.bak` regression fixture under
 | 9 | 2 | Exact pruning verification | `2aa19f4` | `fix: verify exact uncertainty-region infeasibility pruning` | `tests.test_risk.test_pruning_verification` |
 | 10 | 2 | Independent upper-bound verification | `1895d43` | `test: independently verify robust certificate leaf bounds` | `tests.test_risk.test_interval_bounds` |
 | 11 | 2 | Termination-status consistency | `58a32a8` | `fix: enforce robust optimizer termination invariants` | `tests.test_risk.test_termination_invariants` |
-| 12 | 2 | Adversarial certificate corpus | — | `test: add adversarial robust certificate regression corpus` | `tests.test_risk.test_certificate_corpus` |
+| 12 | 2 | Adversarial certificate corpus | `e31a2e4` | `test: add adversarial robust certificate regression corpus` | `tests.test_risk.test_certificate_corpus` |
+| 13 | 3 | Exact probability normalization audit | `004cebc` | `fix: harden exact probability normalization semantics` | `tests.test_exact_conversion` |
+| 14 | 3 | Independent fixed-tensor risk reference | `0958714` | `test: add independent temporal propagation reference fixtures` | `tests.test_risk.test_propagation_risk_reference` |
+| 15 | 3 | Möbius transform verification | `75e4fe5` | `test: verify exact risk polynomial Mobius transforms` | `tests.test_risk.test_mobius_transform` |
+| 16 | 3 | Polynomial evaluation invariants | `fe47d65` | `test: strengthen exact risk polynomial evaluation invariants` | `tests.test_risk.test_polynomial_evaluation` |
+| 17 | 3 | Monotonicity and continuity suite | `28b94b2` | `test: add robust risk monotonicity regression suite` | `tests.test_risk.test_risk_monotonicity` |
+| 18 | 3 | Analytical benchmark fixtures | — | `test: add analytical robust risk benchmark fixtures` | `tests.test_risk.test_analytical_fixtures` |
 
 ## 4. Part 1 summary
 
@@ -158,7 +164,56 @@ with the expected exception type and message. Deep clones keep each case
 independent. The corpus also checks that verification limits raise
 `CertificateVerificationLimitError` rather than an invalidity error.
 
+## Part 3 summary
+
+### P3-01 — one exact conversion rule
+
+Four modules carried near-identical private float-to-rational
+converters. `rbco.exact` now defines the rule once: rational input is
+preserved exactly, other finite reals are interpreted as their exact
+binary value, non-finite values raise `ValueError`, and booleans are not
+numbers. Tests assert that every module shares the same function object
+and pin the boundary: uncertainty-set probabilities are stored as binary
+floats while `exact_gamma_u` keeps the caller's rational budget.
+
+### P3-02 — independent propagation risk reference
+
+`tests/test_risk/test_propagation_risk_reference.py` pushes a
+probability distribution over compromised node sets through the horizon,
+enumerating only one transition's edge outcomes at a time. It shares no
+code with the production evaluator, which enumerates whole-horizon
+assignments. Hand-computable fixtures pin synchronous chaining, persistent
+compromise, blocked capabilities, and certain initial compromise; 24
+deterministic random instances agree exactly.
+
+### P3-03 — Möbius transform
+
+The truth table is recomputed from graph semantics, the Möbius transform
+must reproduce the polynomial coefficients, and the zeta transform must
+reconstruct the truth table. Vertex evaluation in both the probability and
+deviation coordinates must reproduce the truth table. A regression records
+that Möbius is the inverse of zeta, not of itself.
+
+### P3-04 — evaluation invariants
+
+Mask/coordinate convention, exact independent evaluation, permutation
+invariance, the affine deviation substitution, the exact budget boundary,
+and domain validation are pinned.
+
+### P3-05 — monotonicity and continuity
+
+Finite deterministic regression tests for coordinate-wise monotonicity,
+the exact marginal effect, and the sup-norm Lipschitz bound. The module
+states explicitly that these are not proofs and say nothing about the
+robust maximum beyond the certificate.
+
+### P3-06 — analytical fixtures
+
+AM-GM product optima `(gamma/n)**n`, linear-sum optima `min(n, gamma)`, the
+interior `1/4` for `d1*d2`, a union event, a constant, and a linear
+single-coordinate case, each checked against the certificate's bounds.
+
 ## 5. Remaining work
 
-Parts 3–10 are not started. The next milestone is P3-01: an audit of
-exact probability normalization semantics.
+Parts 4–10 are not started. The next milestone is P4-01: a temporal
+propagation graph validation audit.
