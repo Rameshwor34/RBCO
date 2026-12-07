@@ -68,7 +68,7 @@ Phase 02 (RBCO-064 through RBCO-066): completed and published.
 
 
 - First programme completed: 60 commits.
-- This programme: 6 of 90 committed (6 milestones + 3 phase-recording commits).
+- This programme: 6 of 90 committed (6 milestones + 4 phase-recording commits).
 - Cumulative: 66 of 150 committed.
 
 ## 7. Remote publication log
@@ -79,9 +79,9 @@ Phase 01 (RBCO-061 through RBCO-063): pushed to origin/main.
 - Verified after push: local == remote == 7daf79f.
 
 Phase 02 (RBCO-064 through RBCO-066): pushed to origin/main.
-- origin/main = e2777b1 (includes a5179e8, 8a96c52, e2777b1).
+- origin/main = fd0f969 (includes a5179e8, 8a96c52, e2777b1, 3d05cf8, fd0f969).
 - All three milestone row hashes are verifiable objects in the repository.
-- Verified after push: local == remote == e2777b1.
+- Verified after push: local == remote == fd0f969.
 
 ## 8. Remaining uncommitted changes
 
