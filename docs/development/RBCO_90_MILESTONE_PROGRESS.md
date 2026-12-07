@@ -1,0 +1,72 @@
+# RBCO 90-milestone progress ledger
+
+Maintained by the engineering programme. Only milestones whose commit
+exists and whose verification passed are marked complete.
+
+## 1. Repository state
+
+| Item | Value |
+|---|---|
+| Repository | `C:\Users\LENOVO\Desktop\RBCO` |
+| Branch | `main` |
+| Remote | `origin` = `https://github.com/Rameshwor34/RBCO.git` |
+| Author | `Rameshwor Poudel <p.rameshwarpoudel20342074@gmail.com>` |
+| Python | `.\\.venv\\Scripts\\python.exe` (CPython 3.12.10) |
+| Supported test invocation | `.\.venv\Scripts\python.exe -m unittest discover -s tests` (editable install) |
+| Also valid | `$env:PYTHONPATH = 'src'; .\.venv\Scripts\python.exe -m unittest discover -s tests` |
+
+Preserved and never staged: the `.bak` regression fixture under
+`tests/test_risk/`, the local `MachineLearningCVE` CSVs, the two
+`refs/backup/pre-publication-*` references, and
+`refs/backup/pre-email-rewrite-20261207-222421` from the 2026-12-07
+author-email rewrite.
+
+## 2. Baseline measured at the start of this programme
+
+- HEAD before this programme: `38bb514` (end of the 60-commit programme).
+- `python -m unittest discover -s tests` full suite: **593 tests, OK**.
+- `scripts/check_repository.py`: **7 passed, 0 failed**.
+- First programme complete: 60 commits across 10 parts, all published to
+  `origin/main`, all hashes recorded in
+  `docs/development/RBCO_60_MILESTONE_FINAL_REPORT.md`.
+
+## 3. Programme definition
+
+See the programme instruction for the 30-phase × 3-commit definition.
+The intended milestone range is RBCO-061 through RBCO-150. The first
+programme covered RBCO-001 through RBCO-060. Cumulative target: 150.
+
+## 4. Milestone ledger
+
+| # | Phase | Milestone | Commit | Subject | Files | Tests | Status |
+|---:|---|---|---|---|---|---|---|
+| 1 | 1 | Model invariants contract and domain assertion | 0aa9fa0 | docs: add RBCO model invariants contract module | src/rbco/model.py, docs/development/RBCO_90_MILESTONE_PROGRESS.md | import + contract assertion probe (passed); full suite 593 OK | committed |
+
+## 5. Phase completion log
+
+Not started.
+
+## 6. Cumulative counts
+
+- First programme completed: 60 commits.
+- This programme: 0 of 90 committed.
+- Cumulative: 60 of 150 committed.
+
+## 7. Remote publication log
+
+Not started. Each phase will be pushed normally to `origin/main`,
+verified after each push, and recorded here.
+
+## 8. Remaining uncommitted changes
+
+None at start. Any transient changes during a phase are recorded at the
+end of that phase.
+
+## 9. How to resume
+
+1. Read this ledger.
+2. Run `.\.venv\Scripts\python.exe -m unittest discover -s tests`.
+3. Run `.\.venv\Scripts\python.exe scripts/check_repository.py`.
+4. Note the last milestone marked `committed` and `published`.
+5. Begin the next incomplete milestone.
+
