@@ -46,7 +46,19 @@ Preserved and never staged: the `.bak` regression fixture under
 | 15 | 3 | Möbius transform verification | `75e4fe5` | `test: verify exact risk polynomial Mobius transforms` | `tests.test_risk.test_mobius_transform` |
 | 16 | 3 | Polynomial evaluation invariants | `fe47d65` | `test: strengthen exact risk polynomial evaluation invariants` | `tests.test_risk.test_polynomial_evaluation` |
 | 17 | 3 | Monotonicity and continuity suite | `28b94b2` | `test: add robust risk monotonicity regression suite` | `tests.test_risk.test_risk_monotonicity` |
-| 18 | 3 | Analytical benchmark fixtures | — | `test: add analytical robust risk benchmark fixtures` | `tests.test_risk.test_analytical_fixtures` |
+| 18 | 3 | Analytical benchmark fixtures | `db0961b` | `test: add analytical robust risk benchmark fixtures` | `tests.test_risk.test_analytical_fixtures` |
+| 19 | 4 | Graph schema validation audit | `7b2b31a` | `fix: strengthen temporal propagation graph validation` | `tests.test_propagation.test_graph_schema_audit` |
+| 20 | 4 | Synchronous transition suite | `d016457` | `test: expand synchronous compromise transition coverage` | `tests.test_propagation.test_synchronous_semantics` |
+| 21 | 4 | Capability ownership semantics | `569b7ca` | `fix: enforce capability owner propagation semantics` | `tests.test_propagation.test_capability_ownership` |
+| 22 | 4 | Persistent compromise invariants | `de8e25f` | `test: enforce persistent compromise state invariants` | `tests.test_propagation.test_persistent_compromise` |
+| 23 | 4 | Terminal-horizon correctness | `db41a49` | `fix: enforce terminal horizon transition semantics` | `tests.test_propagation.test_terminal_horizon` |
+| 24 | 4 | Independent propagation reference | — | `test: add independent propagation state reference` | `tests.test_propagation.test_transition_reference` |
+| 25 | 5 | Canonical uncertainty serialization | `1ca241e` | `feat: add canonical exact uncertainty-set serialization` | `tests.test_uncertainty.test_serialization` |
+| 26 | 5 | Strict deserialization | `dc5ebeb` | `fix: validate canonical uncertainty deserialization` | `tests.test_uncertainty.test_deserialization` |
+| 27 | 5 | Stable coordinate identity | `2187ec8` | `fix: enforce stable edge-time uncertainty identity` | `tests.test_uncertainty.test_coordinate_identity` |
+| 28 | 5 | Degenerate uncertainty cases | `b60a13f` | `test: expand degenerate uncertainty-set coverage` | `tests.test_uncertainty.test_degenerate_sets` |
+| 29 | 5 | Validation diagnostics | `—` | `refactor: clarify uncertainty validation diagnostics` | `tests.test_uncertainty.test_diagnostics` |
+| 30 | 5 | Uncertainty semantics documentation | `—` | `docs: document exact uncertainty-set semantics` | documentation |
 
 ## 4. Part 1 summary
 
@@ -213,7 +225,27 @@ AM-GM product optima `(gamma/n)**n`, linear-sum optima `min(n, gamma)`, the
 interior `1/4` for `d1*d2`, a union event, a constant, and a linear
 single-coordinate case, each checked against the certificate's bounds.
 
+## Part 4 summary
+
+`GraphSnapshot` gained an explicit `allow_parallel_propagation_edges`
+switch: parallel attempts on one channel remain legal by default, but a
+model that intends one attempt per channel can reject an accidental
+duplicate that would otherwise be double-counted as two uncertainty
+coordinates. New suites pin synchronous semantics (order independence, no
+intra-transition chaining), owner authorization without owner compromise,
+persistent compromise, terminal-horizon inertness, and a state-level
+reference simulator that shares no code with the production transition.
+
+## Part 5 summary
+
+Canonical, versioned, exact serialization (`rbco.uncertainty.budgeted.v1`)
+with a strict reader; a single definition of canonical coordinate order
+that rejects duplicate edge-time pairs; degenerate-set coverage; value
+aware diagnostics; and a semantics document. Round trips preserve
+coordinates, binary-float probabilities, the exact budget, and a stable
+digest.
+
 ## 5. Remaining work
 
-Parts 4–10 are not started. The next milestone is P4-01: a temporal
-propagation graph validation audit.
+Parts 6–10 are not started. The next milestone is P6-01: a capability
+allocation schema audit.
