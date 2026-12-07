@@ -441,11 +441,37 @@ class GraphSnapshot:
         )
 @dataclass(frozen=True, slots=True)
 class GraphSequence:
-    """Immutable snapshots G_0 through G_H for H transitions."""
+    """Immutable snapshots G_0 through G_H for H transitions.
+
+    Node identity metadata. A node identifier denotes one persistent
+    entity for the whole horizon: its ``node_type`` and
+    ``compromise_eligible`` designation must not change, including across
+    a disappearance and reappearance.
+
+    Propagation channel identity. By default, an ``edge_id`` is a
+    per-snapshot identifier. Reusing one identifier for different
+    channels at different times is supported and is how a multi-hop path
+    is written (``source -> mid`` at t=0, ``mid -> vault`` at t=1). The
+    uncertainty coordinates ``(edge_id, 0)`` and ``(edge_id, 1)`` are then
+    distinct causal channels that merely share a row label.
+
+    Set ``require_stable_channel_identity=True`` to instead require that
+    one propagation identifier denote one channel (source, target,
+    capability, owner) for the whole horizon. A model that names each
+    channel uniquely and wants that naming enforced can opt in; the
+    risk polynomial and certificate coordinate labels then identify a
+    single channel unambiguously.
+    """
 
     snapshots: tuple[GraphSnapshot, ...]
+    require_stable_channel_identity: bool = False
 
     def __post_init__(self) -> None:
+        if not isinstance(self.require_stable_channel_identity, bool):
+            raise TypeError(
+                "require_stable_channel_identity must be a bool."
+            )
+
         try:
             snapshots = tuple(self.snapshots)
         except TypeError as exc:
@@ -519,6 +545,63 @@ class GraphSequence:
                     )
 
                 identity_metadata[node.node_id] = metadata
+
+        # By default an edge identifier is per-snapshot. When the caller
+        # opts into stable channel identity, one propagation identifier
+        # must denote one (source, target, capability, owner) channel for
+        # the whole horizon, so coordinate labels name one channel.
+        if self.require_stable_channel_identity:
+            propagation_channels: dict[
+                str,
+                tuple[tuple[str, str, str, str], int],
+            ] = {}
+
+            for snapshot in snapshots:
+                for edge in snapshot.edges:
+                    if not isinstance(edge, PropagationEdge):
+                        continue
+
+                    channel = (
+                        edge.source_id,
+                        edge.target_id,
+                        edge.capability_id,
+                        edge.capability_owner_id,
+                    )
+
+                    previous = propagation_channels.get(edge.edge_id)
+
+                    if previous is not None and previous[0] != channel:
+                        previous_channel, previous_time = previous
+                        (
+                            previous_source,
+                            previous_target,
+                            previous_capability,
+                            previous_owner,
+                        ) = previous_channel
+
+                        raise ValueError(
+                            "Propagation channel identity must remain "
+                            "stable when require_stable_channel_identity "
+                            "is set. Edge identifier "
+                            f"{edge.edge_id!r} denoted source="
+                            f"{previous_source!r}, target="
+                            f"{previous_target!r}, capability="
+                            f"{previous_capability!r}, owner="
+                            f"{previous_owner!r} at time {previous_time}, "
+                            "but at time "
+                            f"{snapshot.time_index} denotes source="
+                            f"{edge.source_id!r}, "
+                            f"target={edge.target_id!r}, "
+                            f"capability={edge.capability_id!r}, "
+                            f"owner={edge.capability_owner_id!r}. Use one "
+                            "identifier per causal channel, or leave "
+                            "require_stable_channel_identity unset."
+                        )
+
+                    propagation_channels[edge.edge_id] = (
+                        channel,
+                        snapshot.time_index,
+                    )
 
         object.__setattr__(self, "snapshots", snapshots)
 
