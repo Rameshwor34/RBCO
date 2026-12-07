@@ -8,6 +8,10 @@ import hashlib
 import json
 
 from rbco.risk.robust_objective import RobustRiskPolynomial
+from rbco.uncertainty.budget import (
+    box_budget_infeasible,
+    require_deviation_budget,
+)
 from rbco.uncertainty.types import EdgeTimeCoordinate
 
 
@@ -534,7 +538,7 @@ def verify_robust_risk_certificate(
         if node.leaf_kind == "infeasible":
             if node.upper_bound is not None:
                 raise ValueError("Infeasible leaf cannot contain a bound.")
-            if sum(lower, Fraction(0)) <= polynomial.gamma_u:
+            if not box_budget_infeasible(lower, polynomial.gamma_u):
                 raise ValueError(
                     "Certificate marks a feasible box as infeasible."
                 )
@@ -547,7 +551,7 @@ def verify_robust_risk_certificate(
         if node.leaf_kind not in ("gap_pruned", "resource_limit"):
             raise ValueError("Certificate contains an invalid leaf kind.")
 
-        if sum(lower, Fraction(0)) > polynomial.gamma_u:
+        if box_budget_infeasible(lower, polynomial.gamma_u):
             raise ValueError(
                 "Certificate retains an infeasible box as a bounded leaf."
             )
@@ -604,8 +608,11 @@ def verify_robust_risk_certificate(
     if any(not 0 <= value <= 1 for value in witness):
         raise ValueError("Certificate witness lies outside the unit box.")
 
-    if sum(witness, Fraction(0)) > polynomial.gamma_u:
-        raise ValueError("Certificate witness exceeds the global budget.")
+    require_deviation_budget(
+        witness,
+        polynomial.gamma_u,
+        context="The certificate witness",
+    )
 
     witness_risk = polynomial.evaluate_deviations(
         dict(zip(coordinates, witness))
