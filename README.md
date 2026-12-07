@@ -101,8 +101,6 @@ src/rbco/
                       result validation, partition audit, interval bounds
   benchmarks/         process memory measurement
   api/                curated public facade over the pipeline
-  agents/ data/ evaluation/ optimization/ simulation/
-                      supporting research scaffolding (not on the certified path)
 scripts/
   benchmark_robust_optimizer.py   analytical families, audit sweep, summary
   check_repository.py             structural repository checks
