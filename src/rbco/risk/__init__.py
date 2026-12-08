@@ -9,6 +9,10 @@ from rbco.risk.exact import (
     DEFAULT_MAX_EXACT_COORDINATES,
     evaluate_fixed_tensor_risk_exact,
 )
+from rbco.risk.protected_event import (
+    iter_compromised_states,
+    protected_event_occurs,
+)
 from rbco.risk.bernstein import (
     BernsteinBoxBounds,
     bernstein_box_bounds,
@@ -40,6 +44,8 @@ __all__ = [
     "bernstein_box_bounds",
     "RobustRiskPolynomial",
     "build_robust_risk_polynomial",
+    "iter_compromised_states",
+    "protected_event_occurs",
     "BernsteinPartitionNode",
     "CertificateVerificationLimitError",
     "RobustRiskOptimizationCertificate",

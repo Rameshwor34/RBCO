@@ -12,6 +12,7 @@ from rbco.exact import exact_probability
 from rbco.graphs.types import GraphSequence
 from rbco.propagation.types import CompromiseState
 from rbco.risk._validation import validate_operational_inputs
+from rbco.risk.protected_event import protected_event_occurs
 from rbco.uncertainty.types import EdgeTimeCoordinate
 
 
@@ -26,50 +27,6 @@ def _probability_as_fraction(
         value,
         f"Probability for {coordinate!r}",
     )
-
-
-def _event_for_assignment(
-    graph_sequence: GraphSequence,
-    allocation_schedule: CapabilityAllocationSchedule,
-    initial_compromised_node_ids: frozenset[str],
-    protected_node_ids: frozenset[str],
-    coordinate_positions: Mapping[EdgeTimeCoordinate, int],
-    assignment: int,
-) -> bool:
-    compromised = set(initial_compromised_node_ids)
-
-    if protected_node_ids.intersection(compromised):
-        return True
-
-    for time_index, snapshot in enumerate(
-        graph_sequence.transition_snapshots
-    ):
-        beginning_state = compromised
-        newly_compromised = set()
-        allocation = allocation_schedule.at(time_index)
-
-        for edge in snapshot.propagation_edges:
-            if edge.source_id not in beginning_state:
-                continue
-
-            if (
-                edge.capability_owner_id,
-                edge.capability_id,
-            ) not in allocation.grants:
-                continue
-
-            coordinate = EdgeTimeCoordinate(edge.edge_id, time_index)
-            coordinate_index = coordinate_positions[coordinate]
-
-            if assignment & (1 << coordinate_index):
-                newly_compromised.add(edge.target_id)
-
-        compromised = beginning_state.union(newly_compromised)
-
-        if protected_node_ids.intersection(compromised):
-            return True
-
-    return False
 
 
 def evaluate_fixed_tensor_risk_exact(
@@ -172,13 +129,13 @@ def evaluate_fixed_tensor_risk_exact(
             else:
                 assignment_probability *= 1 - probability
 
-        if _event_for_assignment(
-            graph_sequence=graph_sequence,
-            allocation_schedule=allocation_schedule,
-            initial_compromised_node_ids=initial_state.compromised_node_ids,
-            protected_node_ids=protected,
-            coordinate_positions=coordinate_positions,
-            assignment=assignment,
+        if protected_event_occurs(
+            graph_sequence,
+            allocation_schedule,
+            protected,
+            initial_state.compromised_node_ids,
+            coordinate_positions,
+            assignment,
         ):
             total_risk += assignment_probability
 
