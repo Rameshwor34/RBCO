@@ -59,6 +59,9 @@ programme covered RBCO-001 through RBCO-060. Cumulative target: 150.
 | 16 | 6 | Single protected-resource rule set (replacement) | d01ea24 | refactor: consolidate protected-resource domain validation | src/rbco/risk/_validation.py, src/rbco/model.py, src/rbco/model_validation.py, tests/test_risk/test_protected_domain.py | 13 parity fixtures (passed); full suite 746 OK | committed, published (origin/main includes d01ea24) |
 | 17 | 6 | Portable certificate encoding (replacement) | 4500d61 | feat: add canonical certificate encoding | src/rbco/risk/robust_certificate.py, src/rbco/risk/__init__.py | encoding probe at depth 4001 (passed); full suite 746 OK | committed, published (origin/main includes 4500d61) |
 | 18 | 6 | Encoding losslessness and tamper rejection | 697afa3 | test: verify certificate encoding round trips and rejects tampering | tests/test_risk/test_certificate_encoding.py | 15 tamper cases + 3 status round trips (passed); full suite 758 OK | committed, published (origin/main includes 697afa3) |
+| 19 | 7 | Exact risk for deterministic configurations (replacement) | f8a179e | fix: report exact risk for deterministic configurations | src/rbco/risk/estimator.py, src/rbco/risk/__init__.py | single-simulation path; full suite 758 OK | committed, published (origin/main includes f8a179e) |
+| 20 | 7 | Certificate fingerprint over the canonical encoding | 5c2fa55 | feat: add a certificate fingerprint over the canonical encoding | src/rbco/risk/robust_certificate.py, src/rbco/risk/__init__.py, tests/test_risk/test_certificate_digest.py | 7 digest fixtures, 16 mutated fields, 1500-level partition (passed); full suite 765 OK | committed, published (origin/main includes 5c2fa55) |
+| 21 | 7 | Sampled estimator against the exact event walk (replacement) | 4a43eb1 | test: tie the sampled estimator to the exact protected-event walk | tests/test_risk/test_estimator_reference.py | 16 fixtures, 8 enumerated assignments (passed); full suite 781 OK | committed, published (origin/main includes 4a43eb1) |
 
 ## 5. Phase completion log
 
@@ -129,13 +132,41 @@ Phase 06 (RBCO-076 through RBCO-078): completed and published.
 - Full suite: 758 tests, OK. Repository checks: 7 passed, 0 failed.
 - Remote: origin/main contains d01ea24, 4500d61, 697afa3.
 
+Phase 07 (RBCO-079 through RBCO-081): completed and published.
+- Audit finding, recorded before any code was written: of the three recorded
+  starting points, two were already answered and one was a real defect.
+  (a) The interval-at-zero-samples question cannot arise, because
+  `RiskEstimate` rejects `trials < 1`; the real defect next to it was that
+  a configuration with no sampling variance was still reported as a sampled
+  result with a positive-width interval. (b) The Bernstein-corner
+  coincidence is not an unstated gap: `docs/research/ROBUST_OPTIMIZATION_DESIGN.md`
+  already states it twice (the degree-one coefficient identity and the
+  verifier's reliance on it), and `test_bernstein.py`,
+  `test_bernstein_audit.py`, and `test_multilinear_box_oracle.py` pin it
+  against independent corner evaluation. (c) The certificate fingerprint
+  existed only for the polynomial, not for the certificate, so two proofs
+  could not be compared by digest at all.
+- RBCO-079: the estimator recognises a configuration whose every transition
+  probability is exactly zero or one, decides the event with a single
+  simulation, and reports an exact zero-width result
+  (`configuration_is_deterministic` in src/rbco/risk/estimator.py).
+- RBCO-080: `certificate_sha256` over the canonical encoding, with the
+  stability, field-sensitivity, and depth-independence fixtures in
+  tests/test_risk/test_certificate_digest.py.
+- RBCO-081: assignment-enumeration reference for the sampled estimator, with
+  closed-form anchors, interval bracketing, per-assignment agreement with the
+  canonical walk, and the trial-count and radius claims
+  (tests/test_risk/test_estimator_reference.py).
+- Full suite: 781 tests, OK. Repository checks: 7 passed, 0 failed.
+- Remote: origin/main contains f8a179e, 5c2fa55, 4a43eb1.
+
 ## 6. Cumulative counts
 
 
 - First programme completed: 60 commits.
-- This programme: 18 of 90 committed (18 milestones + 8 recording and
+- This programme: 21 of 90 committed (21 milestones + 9 recording and
   handoff commits).
-- Cumulative: 78 of 150 committed.
+- Cumulative: 81 of 150 committed.
 
 ## 5b. Replacement record
 
@@ -188,6 +219,44 @@ smoke test, but evidence that a decoded certificate still passes all three
 independent checks and that fifteen classes of corrupted payload are
 rejected rather than silently decoded.
 
+Phase 07 proposed three subjects. The audit kept one, re-scoped one, and
+replaced one.
+
+RBCO-079 proposed checking the estimator's interval semantics at zero
+samples. That case cannot arise: `RiskEstimate.__post_init__` and
+`estimate_risk` both reject `trials < 1`, so no zero-sample result exists to
+have semantics for. The audit found the adjacent defect instead, and the
+milestone was re-scoped to it. When every transition probability is exactly
+zero or one, `sample_attempt_outcomes` returns the same outcome on every
+draw, so the estimator was running `trials` identical simulations and then
+reporting a positive-width Hoeffding interval for a quantity the input
+already fixes. It now recognises that case, decides the event with one
+simulation, and reports an exact zero-width result: the truthful claim, and
+`trials` times less work.
+
+RBCO-080 proposed a certificate fingerprint, deliberately left out of
+RBCO-077 to keep that milestone to lossless encoding. The audit confirmed
+the gap: `robust_polynomial_sha256` bound a polynomial, but nothing
+identified a proof, and comparing two decoded certificates uses frozen-
+dataclass `==`, which recurses through the partition and can exhaust the
+stack on exactly the deep trees the flat encoding was written to survive.
+Delivered as `certificate_sha256` over the canonical JSON text.
+
+RBCO-081 proposed stating the Bernstein-corner coincidence as a contract.
+The audit found it already stated: `docs/research/ROBUST_OPTIMIZATION_DESIGN.md`
+gives the degree-one coefficient identity, the corner-attainment argument,
+and the verifier's explicit reliance on the identity, while
+`test_bernstein.py`, `test_bernstein_audit.py`, and
+`test_multilinear_box_oracle.py` pin the coincidence against independent
+corner evaluation. Restating it would have added no evidence, so the
+milestone was replaced by the missing verification link on the other side of
+the risk stack: nothing compared the sampled estimator with the exact event
+walk. `tests/test_risk/test_estimator_reference.py` now anchors an
+assignment enumeration with two closed-form families, brackets the
+enumerated risk with the reported intervals, checks every deterministic
+assignment against `protected_event_occurs`, and pins both the
+single-simulation exact path and the Hoeffding radius formula.
+
 ## 7. Remote publication log
 
 Phase 01 (RBCO-061 through RBCO-063): pushed to origin/main.
@@ -225,6 +294,16 @@ Phase 06 (RBCO-076 through RBCO-078): pushed to origin/main.
 - Row hashes are the published commits themselves, so they are verifiable
   from any clone of the remote branch.
 - Verified after push: local == remote == 697afa3, and each of the three
+  hashes is contained in origin/main (checked with
+  `git merge-base --is-ancestor`).
+- Repository checks 7 passed, 0 failed before the push.
+
+Phase 07 (RBCO-079 through RBCO-081): pushed to origin/main.
+- Push range dd32f06..4a43eb1 (main -> main).
+- origin/main contains f8a179e, 5c2fa55, and 4a43eb1.
+- Row hashes are the published commits themselves, so they are verifiable
+  from any clone of the remote branch.
+- Verified after push: local == remote == 4a43eb1, and each of the three
   hashes is contained in origin/main (checked with
   `git merge-base --is-ancestor`).
 - Repository checks 7 passed, 0 failed before the push.
@@ -340,6 +419,8 @@ was done for RBCO-067.
 
 ## 12. Session handoff (2026-12-08, end of Phase 06)
 
+Superseded by section 13; retained for the record.
+
 **State carried forward.** Last completed milestone: RBCO-078. Phases 01 to
 06 are complete and published. Milestones committed: 18 of 90. Cumulative
 across both programmes: 78 of 150. Full suite 758 tests, OK. Repository
@@ -377,4 +458,44 @@ none yet investigated:
 
 If a proposed milestone's content already exists, replace it with an equally
 substantial missing improvement and record the replacement in section 5b.
+
+## 13. Session handoff (2026-12-08, end of Phase 07)
+
+**State carried forward.** Last completed milestone: RBCO-081. Phases 01 to
+07 are complete and published. Milestones committed: 21 of 90. Cumulative
+across both programmes: 81 of 150. Full suite 781 tests, OK. Repository
+checks 7 passed, 0 failed.
+
+**Published heads.** `origin/main` contains `f8a179e`, `5c2fa55`, and
+`4a43eb1`. As in sections 11 and 12, this note cannot name the commit that
+contains it; the ref itself is the authority for the head.
+
+**What Phase 07 changed, in one line each.** A configuration with no
+sampling variance is now decided once and reported as exact rather than as
+an interval; a certificate has a SHA-256 fingerprint over its canonical
+encoding; and the sampled estimator is now bracketed by an
+assignment-enumeration reference driven by the canonical protected-event
+walk.
+
+**Next action: Phase 08, RBCO-082 through RBCO-084.** Subjects are not yet
+fixed and must be audited before work starts. Recorded starting points, none
+yet investigated:
+
+- `src/rbco/risk/interval_bounds.py`: the second, different enclosure used
+  to cross-check certificate leaves. Whether it is exercised on
+  budget-infeasible boxes and on zero-width coordinates, and whether its
+  stated interval semantics match the degree-one Bernstein bound it is
+  compared against.
+- `src/rbco/risk/partition_audit.py`: the coverage audit walks the partition
+  separately from the verifier. Whether the two can disagree about a split
+  that leaves a gap, or about an overlap that is not a shared boundary.
+- `docs/research/probability_representation.md` records that the fixed-tensor
+  exact evaluator and the polynomial builder both read stored floats as
+  exact binary rationals. Whether anything verifies the two agree on the same
+  graph is the consistency question for the exact tensor path, analogous to
+  what RBCO-081 just did for the sampled path.
+
+If a proposed milestone's content already exists, replace it with an equally
+substantial missing improvement and record the replacement in section 5b, as
+was done for RBCO-067, Phase 06, and Phase 07.
 
