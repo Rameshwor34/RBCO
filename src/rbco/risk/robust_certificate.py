@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 import hashlib
 import json
+from typing import Any
 
 from rbco.risk.robust_objective import RobustRiskPolynomial
 from rbco.uncertainty.budget import (
@@ -13,6 +14,32 @@ from rbco.uncertainty.budget import (
     require_deviation_budget,
 )
 from rbco.uncertainty.types import EdgeTimeCoordinate
+
+
+MAX_ENCODED_CERTIFICATE_NODES = 200_000
+
+_CERTIFICATE_FIELDS = frozenset(
+    {
+        "algorithm_version",
+        "arithmetic_model",
+        "polynomial_sha256",
+        "coordinate_order",
+        "absolute_tolerance",
+        "max_nodes",
+        "max_coordinates",
+        "partition",
+        "witness_deviations",
+        "lower_bound",
+        "upper_bound",
+        "explored_boxes",
+        "pruned_infeasible_boxes",
+        "pruned_by_bound_boxes",
+        "resource_limited_boxes",
+        "subdivisions",
+        "status",
+        "termination_reason",
+    }
+)
 
 
 class CertificateVerificationLimitError(RuntimeError):
@@ -666,3 +693,506 @@ def verify_robust_risk_certificate(
         raise ValueError(
             "Resource-limit metadata is inconsistent with the partition."
         )
+
+
+def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    payload: dict[str, Any] = {}
+
+    for key, value in pairs:
+        if key in payload:
+            raise ValueError(
+                f"The certificate JSON repeats the key {key!r}."
+            )
+
+        payload[key] = value
+
+    return payload
+
+
+def _encode_fraction(value: Fraction) -> list[int]:
+    if not isinstance(value, Fraction):
+        raise TypeError("Exact values must be Fractions to be encoded.")
+
+    return [value.numerator, value.denominator]
+
+
+def _decode_fraction(value: Any, name: str) -> Fraction:
+    if not isinstance(value, list) or len(value) != 2:
+        raise TypeError(
+            f"{name} must be a [numerator, denominator] pair."
+        )
+
+    numerator, denominator = value
+
+    for part in (numerator, denominator):
+        if isinstance(part, bool) or not isinstance(part, int):
+            raise TypeError(
+                f"{name} must be an exact integer pair, not a rounded one."
+            )
+
+    if denominator <= 0:
+        raise ValueError(f"{name} must have a positive denominator.")
+
+    fraction = Fraction(numerator, denominator)
+
+    if fraction.numerator != numerator or fraction.denominator != denominator:
+        raise ValueError(f"{name} must be in lowest terms.")
+
+    return fraction
+
+
+def _decode_count(value: Any, name: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(
+            f"{name} must be an integer and cannot be Boolean."
+        )
+
+    if value < 0:
+        raise ValueError(f"{name} must be nonnegative.")
+
+    return value
+
+
+def _encode_partition(root: BernsteinPartitionNode) -> list[dict[str, Any]]:
+    """Flatten the tree to a pre-order node list with child indices.
+
+    A flat list keeps the encoding independent of recursion depth, and it
+    makes the tree shape checkable by index arithmetic instead of object
+    identity: every child index must lie after its parent, and every
+    non-root index must be referenced exactly once.
+    """
+
+    if not isinstance(root, BernsteinPartitionNode):
+        raise TypeError("certificate.root must be a BernsteinPartitionNode.")
+
+    order: list[BernsteinPartitionNode] = []
+    index_of: dict[int, int] = {}
+    stack = [root]
+
+    while stack:
+        node = stack.pop()
+
+        if not isinstance(node, BernsteinPartitionNode):
+            raise TypeError("The partition contains a non-node object.")
+
+        node_id = id(node)
+
+        if node_id in index_of:
+            raise ValueError(
+                "The partition contains a shared node or a cycle."
+            )
+
+        index_of[node_id] = len(order)
+        order.append(node)
+
+        if len(order) > MAX_ENCODED_CERTIFICATE_NODES:
+            raise ValueError(
+                "The partition exceeds the encoding node limit of "
+                f"{MAX_ENCODED_CERTIFICATE_NODES}."
+            )
+
+        if node.split_coordinate_index is None:
+            continue
+
+        children = node.children
+
+        if children is None or len(children) != 2:
+            raise ValueError(
+                "A split node must have exactly two children."
+            )
+
+        stack.append(children[1])
+        stack.append(children[0])
+
+    encoded: list[dict[str, Any]] = []
+
+    for node in order:
+        if node.split_coordinate_index is None:
+            if node.leaf_kind == "infeasible":
+                encoded.append({"kind": "infeasible"})
+                continue
+
+            if node.leaf_kind not in ("gap_pruned", "resource_limit"):
+                raise ValueError("A leaf node has an unrecognized kind.")
+
+            encoded.append(
+                {
+                    "kind": node.leaf_kind,
+                    "bound": _encode_fraction(node.upper_bound),
+                }
+            )
+            continue
+
+        children = node.children
+        if children is None:  # pragma: no cover - rejected above
+            raise ValueError(
+                "A split node must have exactly two children."
+            )
+
+        encoded.append(
+            {
+                "kind": "split",
+                "coordinate": node.split_coordinate_index,
+                "value": _encode_fraction(node.split_value),
+                "children": [
+                    index_of[id(children[0])],
+                    index_of[id(children[1])],
+                ],
+            }
+        )
+
+    return encoded
+
+
+def _decode_partition(payload: Any) -> BernsteinPartitionNode:
+    if not isinstance(payload, list) or not payload:
+        raise TypeError("partition must be a non-empty list of nodes.")
+
+    if len(payload) > MAX_ENCODED_CERTIFICATE_NODES:
+        raise ValueError(
+            "The encoded partition exceeds the encoding node limit of "
+            f"{MAX_ENCODED_CERTIFICATE_NODES}."
+        )
+
+    count = len(payload)
+    split_coordinates: list[int | None] = []
+    split_values: list[Fraction | None] = []
+    child_pairs: list[tuple[int, int] | None] = []
+    leaf_kinds: list[str | None] = []
+    leaf_bounds: list[Fraction | None] = []
+
+    for index, entry in enumerate(payload):
+        if not isinstance(entry, dict):
+            raise TypeError(f"Partition node {index} must be an object.")
+
+        kind = entry.get("kind")
+
+        if kind == "split":
+            if set(entry) != {"kind", "coordinate", "value", "children"}:
+                raise ValueError(
+                    f"Partition node {index} has unexpected fields."
+                )
+
+            children = entry["children"]
+
+            if not isinstance(children, list) or len(children) != 2:
+                raise TypeError(
+                    f"Partition node {index} must name exactly two children."
+                )
+
+            pair = tuple(
+                _decode_count(child, f"Partition node {index} child index")
+                for child in children
+            )
+
+            for child in pair:
+                if not index < child < count:
+                    raise ValueError(
+                        f"Partition node {index} child index {child} must "
+                        "refer to a later node inside the partition."
+                    )
+
+            split_coordinates.append(
+                _decode_count(
+                    entry["coordinate"],
+                    f"Partition node {index} coordinate",
+                )
+            )
+            split_values.append(
+                _decode_fraction(
+                    entry["value"],
+                    f"Partition node {index} split value",
+                )
+            )
+            child_pairs.append(pair)
+            leaf_kinds.append(None)
+            leaf_bounds.append(None)
+            continue
+
+        if kind == "infeasible":
+            if set(entry) != {"kind"}:
+                raise ValueError(
+                    f"Partition node {index} has unexpected fields."
+                )
+
+            split_coordinates.append(None)
+            split_values.append(None)
+            child_pairs.append(None)
+            leaf_kinds.append("infeasible")
+            leaf_bounds.append(None)
+            continue
+
+        if kind in ("gap_pruned", "resource_limit"):
+            if set(entry) != {"kind", "bound"}:
+                raise ValueError(
+                    f"Partition node {index} has unexpected fields."
+                )
+
+            split_coordinates.append(None)
+            split_values.append(None)
+            child_pairs.append(None)
+            leaf_kinds.append(kind)
+            leaf_bounds.append(
+                _decode_fraction(
+                    entry["bound"],
+                    f"Partition node {index} upper bound",
+                )
+            )
+            continue
+
+        raise ValueError(
+            f"Partition node {index} has an unrecognized kind: {kind!r}."
+        )
+
+    referenced = [0] * count
+
+    for pair in child_pairs:
+        if pair is None:
+            continue
+
+        for child in pair:
+            referenced[child] += 1
+
+    if referenced[0] != 0:
+        raise ValueError("The partition root cannot be a child node.")
+
+    if any(entry != 1 for entry in referenced[1:]):
+        raise ValueError(
+            "Every non-root partition node must be referenced exactly "
+            "once by its parent."
+        )
+
+    built: list[BernsteinPartitionNode | None] = [None] * count
+
+    for index in range(count - 1, -1, -1):
+        pair = child_pairs[index]
+
+        if pair is None:
+            built[index] = BernsteinPartitionNode(
+                split_coordinate_index=None,
+                split_value=None,
+                children=None,
+                leaf_kind=leaf_kinds[index],
+                upper_bound=leaf_bounds[index],
+            )
+            continue
+
+        left = built[pair[0]]
+        right = built[pair[1]]
+
+        if left is None or right is None:  # pragma: no cover - index order
+            raise ValueError("Partition child indices are not increasing.")
+
+        built[index] = BernsteinPartitionNode(
+            split_coordinate_index=split_coordinates[index],
+            split_value=split_values[index],
+            children=(left, right),
+            leaf_kind=None,
+            upper_bound=None,
+        )
+
+    root = built[0]
+
+    if root is None:  # pragma: no cover - guarded by the empty check
+        raise ValueError("The partition is empty.")
+
+    return root
+
+
+def certificate_to_dict(
+    certificate: RobustRiskOptimizationCertificate,
+) -> dict[str, Any]:
+    """Return a canonical, JSON-compatible encoding of a certificate.
+
+    Every exact value becomes an integer pair, so decoding is lossless and
+    the encoding cannot introduce a rounding step. The partition is a flat
+    pre-order node list, so encoding and decoding do not recurse and a deep
+    search tree cannot exhaust the interpreter stack.
+
+    This function records the proof; it does not re-establish it. Use
+    ``verify_robust_risk_certificate`` on the decoded certificate for that.
+    """
+
+    if not isinstance(
+        certificate,
+        RobustRiskOptimizationCertificate,
+    ):
+        raise TypeError(
+            "certificate must be a RobustRiskOptimizationCertificate."
+        )
+
+    return {
+        "algorithm_version": certificate.algorithm_version,
+        "arithmetic_model": certificate.arithmetic_model,
+        "polynomial_sha256": certificate.polynomial_sha256,
+        "coordinate_order": [
+            [coordinate.edge_id, coordinate.time_index]
+            for coordinate in certificate.coordinate_order
+        ],
+        "absolute_tolerance": _encode_fraction(
+            certificate.absolute_tolerance
+        ),
+        "max_nodes": certificate.max_nodes,
+        "max_coordinates": certificate.max_coordinates,
+        "partition": _encode_partition(certificate.root),
+        "witness_deviations": [
+            _encode_fraction(value)
+            for value in certificate.witness_deviations
+        ],
+        "lower_bound": _encode_fraction(certificate.lower_bound),
+        "upper_bound": _encode_fraction(certificate.upper_bound),
+        "explored_boxes": certificate.explored_boxes,
+        "pruned_infeasible_boxes": certificate.pruned_infeasible_boxes,
+        "pruned_by_bound_boxes": certificate.pruned_by_bound_boxes,
+        "resource_limited_boxes": certificate.resource_limited_boxes,
+        "subdivisions": certificate.subdivisions,
+        "status": certificate.status,
+        "termination_reason": certificate.termination_reason,
+    }
+
+
+def certificate_from_dict(
+    payload: Any,
+) -> RobustRiskOptimizationCertificate:
+    """Rebuild a certificate from its canonical encoding.
+
+    The decoder is strict: it rejects unknown or missing fields, duplicate
+    JSON keys, Boolean integers, non-canonical fractions, and partition
+    shapes that are not a single tree rooted at index zero. It reconstructs
+    the record only; it does not verify the proof.
+    """
+
+    if not isinstance(payload, dict):
+        raise TypeError("payload must be a mapping of certificate fields.")
+
+    keys = set(payload)
+    missing = sorted(_CERTIFICATE_FIELDS - keys)
+    unexpected = sorted(keys - _CERTIFICATE_FIELDS)
+
+    if missing or unexpected:
+        raise ValueError(
+            "Certificate payload fields do not match the encoding. "
+            f"Missing: {missing!r}; unexpected: {unexpected!r}."
+        )
+
+    for name in (
+        "algorithm_version",
+        "arithmetic_model",
+        "polynomial_sha256",
+        "status",
+        "termination_reason",
+    ):
+        if not isinstance(payload[name], str):
+            raise TypeError(f"{name} must be a string.")
+
+    coordinates = payload["coordinate_order"]
+
+    if not isinstance(coordinates, list):
+        raise TypeError("coordinate_order must be a list of pairs.")
+
+    coordinate_order = []
+
+    for index, entry in enumerate(coordinates):
+        if not isinstance(entry, list) or len(entry) != 2:
+            raise TypeError(
+                f"coordinate_order[{index}] must be [edge_id, time_index]."
+            )
+
+        edge_id, time_index = entry
+
+        if not isinstance(edge_id, str):
+            raise TypeError(
+                f"coordinate_order[{index}] edge_id must be a string."
+            )
+
+        coordinate_order.append(
+            EdgeTimeCoordinate(
+                edge_id,
+                _decode_count(
+                    time_index,
+                    f"coordinate_order[{index}] time_index",
+                ),
+            )
+        )
+
+    witness = payload["witness_deviations"]
+
+    if not isinstance(witness, list):
+        raise TypeError("witness_deviations must be a list of exact pairs.")
+
+    return RobustRiskOptimizationCertificate(
+        algorithm_version=payload["algorithm_version"],
+        arithmetic_model=payload["arithmetic_model"],
+        polynomial_sha256=payload["polynomial_sha256"],
+        coordinate_order=tuple(coordinate_order),
+        absolute_tolerance=_decode_fraction(
+            payload["absolute_tolerance"],
+            "absolute_tolerance",
+        ),
+        max_nodes=_decode_count(payload["max_nodes"], "max_nodes"),
+        max_coordinates=_decode_count(
+            payload["max_coordinates"],
+            "max_coordinates",
+        ),
+        root=_decode_partition(payload["partition"]),
+        witness_deviations=tuple(
+            _decode_fraction(value, f"witness_deviations[{index}]")
+            for index, value in enumerate(witness)
+        ),
+        lower_bound=_decode_fraction(
+            payload["lower_bound"],
+            "lower_bound",
+        ),
+        upper_bound=_decode_fraction(
+            payload["upper_bound"],
+            "upper_bound",
+        ),
+        explored_boxes=_decode_count(
+            payload["explored_boxes"],
+            "explored_boxes",
+        ),
+        pruned_infeasible_boxes=_decode_count(
+            payload["pruned_infeasible_boxes"],
+            "pruned_infeasible_boxes",
+        ),
+        pruned_by_bound_boxes=_decode_count(
+            payload["pruned_by_bound_boxes"],
+            "pruned_by_bound_boxes",
+        ),
+        resource_limited_boxes=_decode_count(
+            payload["resource_limited_boxes"],
+            "resource_limited_boxes",
+        ),
+        subdivisions=_decode_count(payload["subdivisions"], "subdivisions"),
+        status=payload["status"],
+        termination_reason=payload["termination_reason"],
+    )
+
+
+def certificate_to_json(
+    certificate: RobustRiskOptimizationCertificate,
+) -> str:
+    """Return the canonical JSON text of a certificate encoding."""
+
+    return json.dumps(
+        certificate_to_dict(certificate),
+        ensure_ascii=True,
+        separators=(",", ":"),
+        sort_keys=True,
+    )
+
+
+def certificate_from_json(text: str) -> RobustRiskOptimizationCertificate:
+    """Rebuild a certificate from canonical JSON text."""
+
+    if not isinstance(text, str):
+        raise TypeError("text must be a string.")
+
+    try:
+        payload = json.loads(text, object_pairs_hook=_reject_duplicate_keys)
+    except json.JSONDecodeError as exc:
+        raise ValueError(
+            f"Certificate text is not valid JSON: {exc}."
+        ) from exc
+
+    return certificate_from_dict(payload)
