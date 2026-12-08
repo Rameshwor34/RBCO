@@ -11,9 +11,9 @@ exists and whose verification passed are marked complete.
 | Branch | `main` |
 | Remote | `origin` = `https://github.com/Rameshwor34/RBCO.git` |
 | Author | `Rameshwor Poudel <p.rameshwarpoudel20342074@gmail.com>` |
-| Python | `.\\.venv\\Scripts\\python.exe` (CPython 3.12.10) |
-| Supported test invocation | `.\.venv\Scripts\python.exe -m unittest discover -s tests` (editable install) |
-| Also valid | `$env:PYTHONPATH = 'src'; .\.venv\Scripts\python.exe -m unittest discover -s tests` |
+| Python | `..\.venv\Scripts\python.exe` (CPython 3.12.10) |
+| Supported test invocation | `..\.venv\Scripts\python.exe -m unittest discover -s tests` (editable install) |
+| Also valid | `$env:PYTHONPATH = 'src'; ..\.venv\Scripts\python.exe -m unittest discover -s tests` |
 
 Preserved and never staged: the `.bak` regression fixture under
 `tests/test_risk/`, the local `MachineLearningCVE` CSVs, the two
@@ -62,6 +62,9 @@ programme covered RBCO-001 through RBCO-060. Cumulative target: 150.
 | 19 | 7 | Exact risk for deterministic configurations (replacement) | f8a179e | fix: report exact risk for deterministic configurations | src/rbco/risk/estimator.py, src/rbco/risk/__init__.py | single-simulation path; full suite 758 OK | committed, published (origin/main includes f8a179e) |
 | 20 | 7 | Certificate fingerprint over the canonical encoding | 5c2fa55 | feat: add a certificate fingerprint over the canonical encoding | src/rbco/risk/robust_certificate.py, src/rbco/risk/__init__.py, tests/test_risk/test_certificate_digest.py | 7 digest fixtures, 16 mutated fields, 1500-level partition (passed); full suite 765 OK | committed, published (origin/main includes 5c2fa55) |
 | 21 | 7 | Sampled estimator against the exact event walk (replacement) | 4a43eb1 | test: tie the sampled estimator to the exact protected-event walk | tests/test_risk/test_estimator_reference.py | 16 fixtures, 8 enumerated assignments (passed); full suite 781 OK | committed, published (origin/main includes 4a43eb1) |
+| 22 | 8 | Exact interval enclosure collapses on zero-width leaves and skips budget-infeasible leaves (re-scoped) | c8dfc7c | test: verify the interval enclosure collapses on zero-width leaves and skips budget-infeasible leaves | tests/test_risk/test_interval_bounds.py | 6 new fixtures: zero-width degeneracy equals point value and Bernstein bound, box validation, monotone x*y certificate has zero slack on every leaf, check_leaf_bounds visits a budget-infeasible bounded leaf and rejects a truly over-bound leaf; full suite 787 OK | committed, published (origin/main includes c8dfc7c) |
+| 23 | 8 | Coverage audit and verifier disagree on a budget-infeasible bounded leaf (replacement) | c2a8578 | test: demonstrate the coverage audit and verifier can disagree on a budget-infeasible bounded leaf | tests/test_risk/test_partition_disagreement.py | 3 new fixtures: forged 3-leaf partition passes coverage but fails verifier on budget-infeasible bounded leaf, 2-leaf wrong-bound forgery, sound 3-leaf both accept; full suite 790 OK | committed, published (origin/main includes c2a8578) |
+| 24 | 8 | Exact fixed-tensor evaluator is coordinate-wise monotone (replacement) | 830e6a5 | test: tie the exact fixed-tensor evaluator to the polynomial's coordinate-wise monotonicity | tests/test_risk/test_exact_monotonicity.py | 5 new fixtures: cross-graph monotonicity at 4 starts x 3 deltas, initial-compromised boundary, 0-to-1/2-to-1 chain, blocked-allocation trivial case, below-cap check; full suite 795 OK | committed, published (origin/main includes 830e6a5) |
 
 ## 5. Phase completion log
 
@@ -160,19 +163,42 @@ Phase 07 (RBCO-079 through RBCO-081): completed and published.
 - Full suite: 781 tests, OK. Repository checks: 7 passed, 0 failed.
 - Remote: origin/main contains f8a179e, 5c2fa55, 4a43eb1.
 
+Phase 08 (RBCO-082 through RBCO-084): completed and published.
+- Audit finding, recorded before any code was written: of the three recorded
+  starting points, one was kept and re-scoped, one was replaced, and one was
+  replaced because its content already existed. The full audit record is in
+  section 5c.
+- RBCO-082: the interval enclosure is shown to collapse to a degenerate [v, v]
+  interval equal to the point value on a zero-width box, and a hand-built
+  certificate partition containing both a zero-width bounded leaf and a
+  budget-infeasible leaf demonstrates that check_leaf_bounds visits only the
+  bounded leaf, computes a zero-slack enclosure equal to the leaf bound and to
+  the Bernstein corner value, and skips the infeasible leaf by kind
+  (tests/test_risk/test_interval_bounds.py).
+- RBCO-083: a forged certificate whose partition is a valid unit-box dissection
+  passes the coverage audit but is rejected by the verifier on a
+  budget-infeasible bounded leaf, demonstrating that the coverage audit is not
+  a substitute for the verifier's budget-infeasibility check
+  (tests/test_risk/test_partition_disagreement.py).
+- RBCO-084: the exact fixed-tensor evaluator is coordinate-wise nondecreasing on
+  the unit box because the protected event is upward-closed in the attempt set,
+  so increasing any single transition probability toward 1 never decreases the
+  exact risk (tests/test_risk/test_exact_monotonicity.py).
+- Full suite: 795 tests, OK. Repository checks: 7 passed, 0 failed.
+- Remote: origin/main contains c8dfc7c, c2a8578, 830e6a5.
+
 ## 6. Cumulative counts
 
-
 - First programme completed: 60 commits.
-- This programme: 21 of 90 committed (21 milestones + 9 recording and
+- This programme: 24 of 90 committed (24 milestones + 9 recording and
   handoff commits).
-- Cumulative: 81 of 150 committed.
+- Cumulative: 84 of 150 committed.
 
 ## 5b. Replacement record
 
 RBCO-067 originally proposed improving temporal graph schema and horizon
 consistency validation. The audit found that validation already present in
-``GraphSequence.__post_init__`` and ``GraphSnapshot.__post_init__``:
+`GraphSequence.__post_init__` and `GraphSnapshot.__post_init__`:
 consecutive time indices from zero, the terminal-snapshot probability rule,
 complete probability coverage, duplicate node/edge identifiers, endpoint
 eligibility, capability ownership, self-loop permission, duplicate-channel
@@ -180,10 +206,10 @@ strictness, and node identity metadata stability. Re-implementing them
 would have duplicated published behaviour, so the milestone was replaced
 by a genuinely missing horizon-consistency boundary: opt-in propagation
 channel identity, which the audit probe showed was accepted before the
-change (``edge_id`` ``e1`` denoting ``src->a`` at t=0 and ``src->b`` at
+change (`edge_id` `e1` denoting `src->a` at t=0 and `src->b` at
 t=1). The default stays lenient because an existing analytical regression
 fixture deliberately encodes a shared identifier across a multi-hop path
-(``test_repeated_edge_id_at_different_times_is_distinct_coordinates``).
+(`test_repeated_edge_id_at_different_times_is_distinct_coordinates`).
 
 Phase 06 proposed two subjects, and the audit found both already
 implemented and tested (see the Phase 06 entry in section 5). They were
@@ -257,6 +283,103 @@ enumerated risk with the reported intervals, checks every deterministic
 assignment against `protected_event_occurs`, and pins both the
 single-simulation exact path and the Hoeffding radius formula.
 
+## 5c. Phase 08 audit record (2026-12-08, before implementation)
+
+Phase 08 proposed three subjects (interval_bounds, partition_audit, and the
+exact-tensor-vs-polynomial consistency). Each was audited before any code
+was written; findings below.
+
+RBCO-082 proposed checking `interval_bounds.py` on budget-infeasible boxes
+and zero-width coordinates, and whether its interval semantics match the
+degree-one Bernstein bound. Audit findings:
+
+- The per-box interval enclosure `interval_enclosure` is already pinned by
+  `tests/test_risk/test_multilinear_box_oracle.py` against the production
+  Bernstein bounds on random boxes (including zero-width boxes via
+  `test_zero_width_box_collapses_to_a_point_value`, interior lattice values,
+  and corner attainment), and by `tests/test_risk/test_interval_bounds.py`
+  for corner containment, looseness on the full unit box, and invalid-argument
+  rejection. The leaf-level cross-check `check_leaf_bounds` is exercised by
+  `tests/test_risk/test_certificate_encoding.py` (every decoded certificate
+  re-passes it) and by `tests/test_risk/test_interval_bounds.py` (a real
+  search certificate, a forged over-bound leaf, a shared-subtree forgery, and
+  wrong types).
+- What is genuinely missing is narrow and concrete: (1) `interval_enclosure`
+  itself is never shown to collapse to a degenerate `[v, v]` interval equal to
+  the point evaluation on a zero-width box (the box oracle shows the Bernstein
+  bound collapses, and shows the enclosure *contains* production bounds, but
+  does not assert the enclosure's own zero-width degeneracy); and (2) no test
+  exercises `check_leaf_bounds` on a certificate partition that contains both
+  a zero-width bounded leaf and a budget-infeasible leaf, demonstrating that
+  the enclosure visit skips the infeasible leaf by kind, computes a
+  zero-slack enclosure on the zero-width leaf equal to its bound, and that
+  this equals the Bernstein leaf bound on that box.
+- The budget-infeasible-box question is partly a category mismatch: the
+  interval enclosure does not know about the deviation budget at all, and
+  `check_leaf_bounds` skips infeasible leaves by leaf kind, not by budget.
+  Budget-infeasibility is the verifier's concern, already pinned by
+  `tests/test_risk/test_pruning_verification.py`. So the real gap is the
+  zero-width behaviour and the three-module integration on a concrete
+  partition.
+
+RBCO-083 proposed checking whether `partition_audit.py`'s coverage audit and
+`verify_robust_risk_certificate` can disagree about a split that leaves a gap
+or an overlap that is not a shared boundary. Audit findings:
+
+- The two modules require the same strict-split condition
+  (`lower[i] < split_value < upper[i]`) and the same leaf-kind categories
+  (`infeasible`, `gap_pruned`, `resource_limit`).
+- The coverage audit's extra geometric checks (exact `total_volume == 1` and
+  every leaf box inside `[0, 1]**N`) are implied by construction by the
+  verifier's strict-split chain from the unit box: a strict split of a box
+  partitions it exactly, so any tree of strict splits from `[0,1]**N` covers
+  the unit box exactly once. A verifier-passing partition therefore always
+  has volume 1, and no box can leave the unit cube. The coverage audit's
+  volume accrual is therefore a *different computation* of the *same*
+  geometric property the verifier already enforces by structural induction, not
+  an independent gate for geometric fraud. Its value is that it accrues leaf
+  volumes rather than inducing over the split structure, so a bug in the
+  verifier's structural reasoning would still be caught.
+- The two modules *can* disagree in one direction: the coverage audit does
+  not check leaf bounds, the witness, or per-leaf budget-infeasibility, so it
+  can pass on a forged certificate whose partition is a valid unit-box
+  dissection but whose bounded leaf is actually budget-infeasible (which the
+  verifier rejects as "retains an infeasible box as a bounded leaf"). The
+  converse cannot occur: a verifier-passing partition cannot fail the coverage
+  audit's geometric checks.
+- The positive agreement (both pass on real certificates of all three statuses)
+  is already tested by
+  `tests/test_risk/test_certificate_encoding.py`
+  `test_decoded_certificates_are_re_verified_independently`, and the
+  coverage-audit-specific forgeries (shared subtree, boundary split,
+  inconsistent counts, unknown leaf kind) are pinned by
+  `tests/test_risk/test_partition_audit.py`.
+- The genuinely missing piece is the concrete disagreement case: a forged
+  certificate whose partition passes the coverage audit but fails the verifier
+  on a budget-infeasible bounded leaf, demonstrating that the coverage audit is
+  not a substitute for the verifier's budget-infeasibility check.
+
+RBCO-084 proposed checking whether anything verifies that
+`evaluate_fixed_tensor_risk_exact` and `build_robust_risk_polynomial` agree on
+the same graph. Audit finding: this content already exists, and is tested
+comprehensively. `tests/test_risk/test_robust_objective.py` defines
+`assert_matches_fixed_tensor`, which asserts `polynomial.evaluate_deviations`,
+`polynomial.evaluate_probabilities(tensor)`, and
+`evaluate_fixed_tensor_risk_exact` all return the same value, and uses it in
+11 test methods spanning one-coordinate, parallel, two-transition chain,
+multi-transition synchronous, blocked allocation, repeated edge-id-at-distinct-
+time, initial compromised, terminal-state, float/fraction parameter, input
+non-mutation, and coordinate-limit cases. `tests/test_risk/test_exact.py`
+adds 18 fixtures for the exact evaluator itself (zero edges, initial
+compromised, hand-computed probabilities, synchronous propagation, compromise
+persistence, terminal-state protected event, repeated edge IDs, terminal-edge
+exclusion, incomplete/extra coordinate rejection, invalid probability values,
+zero/one boundaries, float-as-exact-binary, production-call isolation, input
+non-mutation, and the configurable/enforced coordinate cap). The agreement is
+also present across the integration and public-validation test modules. The
+exact-tensor-vs-polynomial consistency question is therefore already answered.
+RBCO-084 is replaced; see the Phase 08 entry in section 5.
+
 ## 7. Remote publication log
 
 Phase 01 (RBCO-061 through RBCO-063): pushed to origin/main.
@@ -308,6 +431,16 @@ Phase 07 (RBCO-079 through RBCO-081): pushed to origin/main.
   `git merge-base --is-ancestor`).
 - Repository checks 7 passed, 0 failed before the push.
 
+Phase 08 (RBCO-082 through RBCO-084): pushed to origin/main.
+- Push range 79b8313..830e6a5 (main -> main).
+- origin/main contains c8dfc7c, c2a8578, and 830e6a5.
+- Row hashes are the published commits themselves, so they are verifiable
+  from any clone of the remote branch.
+- Verified after push: local == remote == 830e6a5, and each of the three
+  hashes is contained in origin/main (checked with
+  `git merge-base --is-ancestor`).
+- Repository checks 7 passed, 0 failed before the push.
+
 ## 8. Remaining uncommitted changes
 
 At the end of the Phase 04 session the working tree held only preserved
@@ -322,8 +455,8 @@ untracked paths, deliberately never staged:
 ## 9. How to resume
 
 1. Read this ledger.
-2. Run `.\.venv\Scripts\python.exe -m unittest discover -s tests`.
-3. Run `.\.venv\Scripts\python.exe scripts/check_repository.py`.
+2. Run `..\.venv\Scripts\python.exe -m unittest discover -s tests`.
+3. Run `..\.venv\Scripts\python.exe scripts/check_repository.py`.
 4. Note the last milestone marked `committed` and `published`.
 5. Begin the next incomplete milestone.
 
@@ -459,7 +592,9 @@ none yet investigated:
 If a proposed milestone's content already exists, replace it with an equally
 substantial missing improvement and record the replacement in section 5b.
 
-## 13. Session handoff (2026-12-08, end of Phase 07)
+## 13. Session handoff (2026-12-08, end of Phase 07 audit)
+
+Superseded by section 14; retained for the record.
 
 **State carried forward.** Last completed milestone: RBCO-081. Phases 01 to
 07 are complete and published. Milestones committed: 21 of 90. Cumulative
@@ -499,3 +634,65 @@ If a proposed milestone's content already exists, replace it with an equally
 substantial missing improvement and record the replacement in section 5b, as
 was done for RBCO-067, Phase 06, and Phase 07.
 
+## 14. Session handoff (2026-12-08, end of Phase 08)
+
+**State carried forward.** Last completed milestone: RBCO-084. Phases 01 to
+08 are complete and published. Milestones committed: 24 of 90. Cumulative
+across both programmes: 84 of 150. Full suite 795 tests, OK. Repository
+checks 7 passed, 0 failed.
+
+**Published heads.** `origin/main` contains `f8a179e`, `5c2fa55`,
+`4a43eb1`, `c8dfc7c`, `c2a8578`, and `830e6a5`. As in sections 11, 12, and
+13, this note cannot name the commit that contains it; the ref itself is the
+authority for the head.
+
+**What Phase 08 changed, in one line each.** The interval enclosure is now
+pinned to collapse exactly on zero-width boxes and to skip budget-infeasible
+leaves by kind; the coverage audit and the verifier are shown to disagree on a
+budget-infeasible bounded leaf; and the exact fixed-tensor evaluator is pinned
+as coordinate-wise monotone in each transition probability.
+
+**Phase 08 audit record.** All three starting points were investigated before
+implementation; the full audit is in section 5c. Summary:
+
+- RBCO-082 (interval_bounds): kept and re-scoped to the genuinely missing
+  zero-width behaviour and three-module integration.
+- RBCO-083 (partition_audit disagreement): replaced by a concrete
+  disagreement milestone.
+- RBCO-084 (exact-tensor vs polynomial agreement): replaced because the content
+  already existed; replaced by a monotonicity property test.
+
+**Phase 08 milestones, final.**
+
+- RBCO-082 `test: verify the interval enclosure collapses on zero-width leaves
+  and skips budget-infeasible leaves` (kept, re-scoped).
+- RBCO-083 `test: demonstrate the coverage audit and verifier can disagree on
+  a budget-infeasible bounded leaf` (replacement).
+- RBCO-084 `test: tie the exact fixed-tensor evaluator to the polynomial's
+  coordinate-wise monotonicity` (replacement, content already existed).
+
+**Next action: Phase 09, RBCO-085 through RBCO-087.** Subjects are not yet
+fixed and must be audited before work starts. Recorded starting points, none
+yet investigated:
+
+- `src/rbco/risk/bernstein.py` and `src/rbco/risk/robust_optimizer.py`: the
+  degree-one Bernstein coefficient identity and the verifier's reliance on it;
+  whether the optimizer's branching decisions are consistent with the
+  multilinear structure the certificate encodes.
+- `src/rbco/risk/result_validation.py`: the independent multilinear witness
+  re-evaluation and the crude global coefficient bound; whether the sampled
+  feasible-point check is exhaustive enough to be a meaningful necessary
+  condition.
+- `src/rbco/risk/__init__.py` and the public API surface: whether the exported
+  symbols form a coherent public contract or leak internal modules.
+
+If a proposed milestone's content already exists, replace it with an equally
+substantial missing improvement and record the replacement in section 5b, as
+was done for RBCO-067, Phase 06, Phase 07, and Phase 08.
+
+**Workflow unchanged.** One milestone at a time: implement, run the focused
+tests plus the full suite, commit with a conventional subject, push the phase's
+three milestone commits, verify each hash is contained in `origin/main`, and
+record publication in a `docs:` commit. Run `check_repository.py` before every
+push. Never force-push, never rewrite published history, never stage the
+`.bak` fixture, `tmp/`, or any dataset.
