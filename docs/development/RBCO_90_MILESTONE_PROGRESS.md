@@ -151,6 +151,12 @@ Phase 04 (RBCO-070 through RBCO-072): pushed to origin/main.
   from any clone of the remote branch.
 - Verified after push: each hash is contained in origin/main.
 
+Phase 05 (RBCO-073 through RBCO-075): pushed to origin/main.
+- origin/main contains 9b54bdc, 9da0898, and 215563c.
+- Row hashes are the published commits themselves, so they are verifiable
+  from any clone of the remote branch.
+- Verified after push: each hash is contained in origin/main.
+
 ## 8. Remaining uncommitted changes
 
 At the end of the Phase 04 session the working tree held only preserved
@@ -170,6 +176,8 @@ untracked paths, deliberately never staged:
 5. Begin the next incomplete milestone.
 
 ## 10. Session handoff (2026-12-07 end of session)
+
+Superseded by section 11; retained for the record.
 
 **State carried forward.** Last completed milestone: RBCO-072. Phases 01
 to 04 are complete and published. Milestones committed: 12 of 90.
@@ -219,4 +227,39 @@ phase's three milestone commits, verify each hash is contained in
 `origin/main`, and record publication. Run `check_repository.py` before every
 push. Never force-push, never rewrite published history, never stage the
 `.bak` fixture, `tmp/`, or any dataset.
+
+## 11. Session handoff (2026-12-08)
+
+**State carried forward.** Last completed milestone: RBCO-075. Phases 01 to
+05 are complete and published. Milestones committed: 15 of 90. Cumulative
+across both programmes: 75 of 150. Full suite 733 tests, OK. Repository
+checks 7 passed, 0 failed.
+
+**Published heads.** `origin/main` contains `9b54bdc`, `9da0898`, and
+`215563c`. At the time of this note the remote head was `41116b3`, the
+ledger recording commit that immediately precedes this one; a commit cannot
+name its own hash, so the head is written that way deliberately rather than
+recorded as a ref that is stale by construction.
+
+**Correction made this session.** Section 10 had recorded `origin/main` as
+`4e51dd1`, one commit behind the actual head, because the handoff commit
+itself moved the ref. Fixed in `362ec54`.
+
+**Next action: Phase 06, RBCO-076 through RBCO-078.** The phase's subjects
+are not fixed yet and must be audited before work starts. Recorded starting
+points, none yet investigated:
+
+- `src/rbco/risk/robust_optimizer.py`: whether the branch-and-bound search
+  exploits the monotonicity of the protected event, and whether its pruning
+  certificate assumes anything the event definition does not give it.
+- `src/rbco/risk/robust_certificate.py`: whether certificate verification
+  is independent of the optimizer's own bounds.
+- `src/rbco/model.py` versus `src/rbco/risk/_validation.py`: the two
+  duplicated protected-resource domain checks noted in
+  `docs/research/protected_event_semantics.md`; merging them is a plausible
+  milestone if the audit finds no larger gap.
+
+If a proposed milestone's content already exists, replace it with an equally
+substantial missing improvement and record the replacement in section 5b, as
+was done for RBCO-067.
 
