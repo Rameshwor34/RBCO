@@ -27,8 +27,10 @@ class RiskEstimate:
     """Fixed-probability risk result with an explicit exactness status.
 
     Sampled results carry a two-sided Hoeffding interval for independent
-    Bernoulli trajectory-level protected-event indicators. Analytically
-    exact results have a zero-width interval.
+    Bernoulli trajectory-level protected-event indicators. Exact results
+    have a zero-width interval; they are reported when the protected event
+    is decided by the input topology rather than by chance, including a
+    configuration whose every transition probability is zero or one.
 
     Neither result type is a robust uncertainty-set bound.
     """
@@ -146,6 +148,38 @@ def protected_event_occurred(
     )
 
 
+def configuration_is_deterministic(graph_sequence: GraphSequence) -> bool:
+    """Return whether every transition probability is exactly zero or one.
+
+    ``GraphSnapshot`` normalizes propagation probabilities to Python floats
+    before storing them, so testing against the two float endpoints is an
+    exact test of the stored values. When every probability is an endpoint,
+    ``sample_attempt_outcomes`` returns the same outcome for every draw and
+    every sampled trajectory is identical; sampling then adds work without
+    adding information.
+
+    An empty set of transition coordinates is deterministic: the only
+    trajectory is the initial state.
+    """
+
+    if not isinstance(graph_sequence, GraphSequence):
+        raise TypeError("graph_sequence must be a GraphSequence.")
+
+    for snapshot in graph_sequence.transition_snapshots:
+        probabilities = snapshot.propagation_probabilities
+
+        if probabilities is None:  # pragma: no cover - sequence invariant
+            raise ValueError(
+                "A transition snapshot must define propagation probabilities."
+            )
+
+        for probability in probabilities.values():
+            if probability != 0.0 and probability != 1.0:
+                return False
+
+    return True
+
+
 def estimate_risk(
     graph_sequence: GraphSequence,
     allocation_schedule: CapabilityAllocationSchedule,
@@ -166,6 +200,11 @@ def estimate_risk(
 
     The returned Hoeffding interval applies to the Monte Carlo
     sampling error under the implemented fixed-probability model.
+
+    A deterministic configuration, meaning every transition probability is
+    exactly zero or one, is decided by a single trajectory and reported as
+    exact with a zero-width interval. Reporting a sampling interval there
+    would understate what the input determines.
     """
 
     if not isinstance(graph_sequence, GraphSequence):
@@ -243,6 +282,28 @@ def estimate_risk(
         return RiskEstimate(
             trials=trials,
             events=0,
+            confidence_level=float(confidence_level),
+            is_exact=True,
+        )
+
+    # A deterministic configuration makes every trajectory identical, so one
+    # simulation decides the event for all trials.
+    if configuration_is_deterministic(graph_sequence):
+        decided = protected_event_occurred(
+            simulate_horizon(
+                graph_sequence=graph_sequence,
+                allocation_schedule=allocation_schedule,
+                initial_compromised_node_ids=(
+                    initial_state.compromised_node_ids
+                ),
+                seed=seed,
+            ),
+            protected,
+        )
+
+        return RiskEstimate(
+            trials=trials,
+            events=trials if decided else 0,
             confidence_level=float(confidence_level),
             is_exact=True,
         )

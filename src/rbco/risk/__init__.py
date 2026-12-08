@@ -2,6 +2,7 @@
 
 from rbco.risk.estimator import (
     RiskEstimate,
+    configuration_is_deterministic,
     estimate_risk,
     protected_event_occurred,
 )
@@ -40,6 +41,7 @@ from rbco.risk.robust_optimizer import (
 
 __all__ = [
     "RiskEstimate",
+    "configuration_is_deterministic",
     "estimate_risk",
     "protected_event_occurred",
     "DEFAULT_MAX_EXACT_COORDINATES",
