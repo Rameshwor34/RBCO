@@ -1182,6 +1182,37 @@ def certificate_to_json(
     )
 
 
+def certificate_sha256(
+    certificate: RobustRiskOptimizationCertificate,
+) -> str:
+    """Return the SHA-256 digest of the canonical certificate encoding.
+
+    Two proofs are the same proof when their encodings are byte-identical,
+    so their digests agree. Comparing digests is how a stored proof is
+    matched against a freshly produced one without walking either tree: a
+    decoded certificate's ``==`` comparison recurses through frozen
+    dataclasses, whereas the encoding is a flat pre-order list and this
+    digest therefore costs no interpreter stack for a deep search tree.
+
+    The digest identifies the record, not its validity. It is not a
+    signature and gives no evidence that the partition was ever verified;
+    call ``verify_robust_risk_certificate`` for that. Like any SHA-256
+    digest it presumes collision resistance.
+    """
+
+    if not isinstance(
+        certificate,
+        RobustRiskOptimizationCertificate,
+    ):
+        raise TypeError(
+            "certificate must be a RobustRiskOptimizationCertificate."
+        )
+
+    return hashlib.sha256(
+        certificate_to_json(certificate).encode("ascii")
+    ).hexdigest()
+
+
 def certificate_from_json(text: str) -> RobustRiskOptimizationCertificate:
     """Rebuild a certificate from canonical JSON text."""
 
