@@ -53,6 +53,9 @@ programme covered RBCO-001 through RBCO-060. Cumulative target: 150.
 | 10 | 4 | Deterministic compromise-state identity | 34f261b | refactor: standardize compromise state representation | src/rbco/propagation/types.py, tests/test_propagation/test_state_identity.py | 17 new fixtures (passed); full suite 692 OK | committed, published (origin/main includes 34f261b) |
 | 11 | 4 | Exhaustive small-state transition equivalence | e35bfab | test: verify exhaustive small-state transition equivalence | tests/test_propagation/test_exhaustive_transition.py | 6 fixtures, 96+128+16+32 enumerated cases (passed); full suite 698 OK | committed, published (origin/main includes e35bfab) |
 | 12 | 4 | Explicit state-space resource accounting | 356406b | feat: add explicit state-space resource accounting | src/rbco/propagation/state_space.py, tests/test_propagation/test_state_space.py | 22 new fixtures (passed); full suite 720 OK | committed, published (origin/main includes 356406b) |
+| 13 | 5 | Canonical protected-event horizon evaluation | 9b54bdc | fix: clarify protected-resource event evaluation | src/rbco/risk/protected_event.py, src/rbco/risk/exact.py, src/rbco/risk/robust_objective.py, src/rbco/risk/__init__.py | behaviour-preserving consolidation; full suite 720 OK unchanged | committed, published (origin/main includes 9b54bdc) |
+| 14 | 5 | Independent protected-event reference fixtures | 9da0898 | test: add independent protected-event reference tests | tests/test_risk/test_protected_event_reference.py | 13 fixtures, 16 enumerated attempt vectors each (passed); full suite 733 OK | committed, published (origin/main includes 9da0898) |
+| 15 | 5 | Protected-event horizon semantics specification | 215563c | docs: formalize protected-event horizon semantics | docs/research/protected_event_semantics.md | 1 doc; repository checks 7 passed, 0 failed | committed, published (origin/main includes 215563c) |
 
 ## 5. Phase completion log
 
@@ -84,12 +87,27 @@ Phase 04 (RBCO-070 through RBCO-072): completed and published.
 - Full suite: 720 tests, OK. Repository checks: 7 passed, 0 failed.
 - Remote: origin/main contains 34f261b, e35bfab, 356406b.
 
+Phase 05 (RBCO-073 through RBCO-075): completed and published.
+- Audit finding: the protected-event walk was duplicated verbatim in
+  `src/rbco/risk/exact.py` and `src/rbco/risk/robust_objective.py`, so the
+  horizon rule was defined twice; the proposed milestone was therefore
+  delivered as a consolidation of that definition, not as a third copy.
+- RBCO-073: canonical protected-event evaluator (src/rbco/risk/protected_event.py).
+- RBCO-074: independent reference fixtures driven through the published
+  simulator transition rather than the walk's own arithmetic
+  (tests/test_risk/test_protected_event_reference.py).
+- RBCO-075: protected-event horizon semantics note
+  (docs/research/protected_event_semantics.md).
+- Full suite: 733 tests, OK. Repository checks: 7 passed, 0 failed.
+- Remote: origin/main contains 9b54bdc, 9da0898, 215563c.
+
 ## 6. Cumulative counts
 
 
 - First programme completed: 60 commits.
-- This programme: 12 of 90 committed (12 milestones + 5 phase-recording commits).
-- Cumulative: 72 of 150 committed.
+- This programme: 15 of 90 committed (15 milestones + 7 recording and
+  handoff commits).
+- Cumulative: 75 of 150 committed.
 
 ## 5b. Replacement record
 
