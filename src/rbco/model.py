@@ -86,8 +86,11 @@ from fractions import Fraction
 from typing import Any
 
 from rbco.allocations.types import CapabilityAllocationSchedule
-from rbco.graphs.types import GraphSequence, NodeType
+from rbco.graphs.types import GraphSequence
 from rbco.propagation.types import CompromiseState
+from rbco.risk._validation import (
+    require_protected_resources as _require_protected_resources,
+)
 from rbco.risk.robust_objective import RobustRiskPolynomial
 from rbco.uncertainty.budget import require_deviation_budget
 from rbco.uncertainty.types import (
@@ -237,60 +240,16 @@ def _assert_protected_event_coverage(
     graph_sequence: GraphSequence,
     protected_node_ids: Iterable[str],
 ) -> None:
-    """Assert that every protected node is covered by the model domain."""
+    """Assert that every protected node is covered by the model domain.
 
-    if isinstance(protected_node_ids, (str, bytes)):
-        raise TypeError(
-            "protected_node_ids must be an iterable of identifiers."
-        )
+    The rules themselves are defined once, in
+    :func:`rbco.risk._validation.inspect_protected_resources`; this
+    assertion is the model contract's raising adapter over them, so the
+    evaluators and this contract cannot disagree about what a valid
+    protected set is.
+    """
 
-    try:
-        ids = tuple(protected_node_ids)
-    except TypeError as exc:
-        raise TypeError(
-            "protected_node_ids must be iterable."
-        ) from exc
-
-    for identifier in ids:
-        if not isinstance(identifier, str):
-            raise TypeError(
-                "Every protected_node_id must be a string."
-            )
-        if not identifier or identifier.strip() != identifier:
-            raise ValueError(
-                "Protected node identifiers must be nonempty and free of "
-                "outer whitespace."
-            )
-
-    observed: dict[str, Any] = {}
-
-    for snapshot in graph_sequence.snapshots:
-        for node in snapshot.nodes:
-            if node.node_id in ids:
-                observed[node.node_id] = node
-
-    missing = set(ids) - set(observed)
-
-    if missing:
-        raise ValueError(
-            "Protected identifiers do not occur in the graph sequence: "
-            f"{sorted(missing)!r}"
-        )
-
-    for identifier in sorted(ids):
-        node = observed[identifier]
-
-        if node.node_type is not NodeType.PROTECTED_RESOURCE:
-            raise ValueError(
-                f"Protected node {identifier!r} must have type "
-                "PROTECTED_RESOURCE."
-            )
-
-        if not node.compromise_eligible:
-            raise ValueError(
-                f"Protected node {identifier!r} must be "
-                "compromise-eligible."
-            )
+    _require_protected_resources(graph_sequence, protected_node_ids)
 
 
 def assert_persistent_compromise(

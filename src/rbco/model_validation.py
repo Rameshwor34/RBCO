@@ -64,6 +64,14 @@ from rbco.model import (
     expected_coordinates,
 )
 from rbco.propagation.types import CompromiseState
+from rbco.risk._validation import (
+    PROTECTED_IDENTIFIER_FORMAT,
+    PROTECTED_IDENTIFIER_TYPE,
+    PROTECTED_INELIGIBLE,
+    PROTECTED_MISSING,
+    PROTECTED_WRONG_TYPE,
+    inspect_protected_resources,
+)
 from rbco.risk.robust_objective import RobustRiskPolynomial
 from rbco.uncertainty.types import (
     BudgetedProbabilityUncertaintySet,
@@ -390,102 +398,55 @@ def validate_model_domain(
     return ValidationResult(errors)
 
 
+_PROTECTED_ISSUE_CODES = {
+    PROTECTED_IDENTIFIER_TYPE: "unsupported_configuration",
+    PROTECTED_IDENTIFIER_FORMAT: "unsupported_configuration",
+    PROTECTED_MISSING: "protected_missing",
+    PROTECTED_WRONG_TYPE: "protected_wrong_type",
+    PROTECTED_INELIGIBLE: "protected_ineligible",
+}
+
+
 def _validate_protected_event_coverage(
     graph_sequence: GraphSequence,
     protected_node_ids: Iterable[str],
     errors: list[ModelDomainError],
 ) -> None:
-    """Collect protected-event coverage violations into ``errors``."""
+    """Collect protected-event coverage violations into ``errors``.
 
-    if isinstance(protected_node_ids, (str, bytes)):
-        errors.append(
-            ModelDomainError(
-                code="unsupported_configuration",
-                message="protected_node_ids must be an iterable of identifiers.",
-                location="protected_node_ids",
-            )
-        )
-        return
+    The rules live in one place,
+    :func:`rbco.risk._validation.inspect_protected_resources`. This
+    function only maps each issue to its report code, so the reporting
+    layer cannot accept an input the model contract rejects.
+    """
 
     try:
-        ids = tuple(protected_node_ids)
+        _, issues = inspect_protected_resources(
+            graph_sequence,
+            protected_node_ids,
+        )
     except TypeError as exc:
         errors.append(
             ModelDomainError(
                 code="unsupported_configuration",
-                message="protected_node_ids must be iterable.",
+                message=str(exc),
                 location="protected_node_ids",
             )
         )
         return
 
-    for identifier in ids:
-        if not isinstance(identifier, str):
-            errors.append(
-                ModelDomainError(
-                    code="unsupported_configuration",
-                    message="Every protected_node_id must be a string.",
-                    location="protected_node_ids",
-                )
-            )
-        elif not identifier or identifier.strip() != identifier:
-            errors.append(
-                ModelDomainError(
-                    code="unsupported_configuration",
-                    message="Protected node identifiers must be nonempty and free of outer whitespace.",
-                    location="protected_node_ids",
-                )
-            )
+    for issue in issues:
+        location = "protected_node_ids"
+        if issue.identifier is not None:
+            location = f"protected_node_ids ({issue.identifier!r})"
 
-    observed: dict[str, Any] = {}
-
-    for snapshot in graph_sequence.snapshots:
-        for node in snapshot.nodes:
-            if node.node_id in ids:
-                observed[node.node_id] = node
-
-    missing = set(ids) - set(observed)
-
-    for identifier in missing:
         errors.append(
             ModelDomainError(
-                code="protected_missing",
-                message=(
-                    f"Protected identifier {identifier!r} does not occur "
-                    "in the graph sequence."
-                ),
-                location=f"protected_node_ids ({identifier!r})",
+                code=_PROTECTED_ISSUE_CODES[issue.code],
+                message=issue.message,
+                location=location,
             )
         )
-
-    for identifier in sorted(ids):
-        node = observed.get(identifier)
-        if node is None:
-            continue
-
-        if node.node_type is not NodeType.PROTECTED_RESOURCE:
-            errors.append(
-                ModelDomainError(
-                    code="protected_wrong_type",
-                    message=(
-                        f"Protected node {identifier!r} must have type "
-                        "PROTECTED_RESOURCE."
-                    ),
-                    location=f"protected_node_ids ({identifier!r})",
-                )
-            )
-
-        if not node.compromise_eligible:
-            errors.append(
-                ModelDomainError(
-                    code="protected_ineligible",
-                    message=(
-                        f"Protected node {identifier!r} must be "
-                        "compromise-eligible."
-                    ),
-                    location=f"protected_node_ids ({identifier!r})",
-                )
-            )
 
 
 def validate_persistent_compromise(
