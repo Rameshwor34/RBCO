@@ -56,6 +56,9 @@ programme covered RBCO-001 through RBCO-060. Cumulative target: 150.
 | 13 | 5 | Canonical protected-event horizon evaluation | 9b54bdc | fix: clarify protected-resource event evaluation | src/rbco/risk/protected_event.py, src/rbco/risk/exact.py, src/rbco/risk/robust_objective.py, src/rbco/risk/__init__.py | behaviour-preserving consolidation; full suite 720 OK unchanged | committed, published (origin/main includes 9b54bdc) |
 | 14 | 5 | Independent protected-event reference fixtures | 9da0898 | test: add independent protected-event reference tests | tests/test_risk/test_protected_event_reference.py | 13 fixtures, 16 enumerated attempt vectors each (passed); full suite 733 OK | committed, published (origin/main includes 9da0898) |
 | 15 | 5 | Protected-event horizon semantics specification | 215563c | docs: formalize protected-event horizon semantics | docs/research/protected_event_semantics.md | 1 doc; repository checks 7 passed, 0 failed | committed, published (origin/main includes 215563c) |
+| 16 | 6 | Single protected-resource rule set (replacement) | d01ea24 | refactor: consolidate protected-resource domain validation | src/rbco/risk/_validation.py, src/rbco/model.py, src/rbco/model_validation.py, tests/test_risk/test_protected_domain.py | 13 parity fixtures (passed); full suite 746 OK | committed, published (origin/main includes d01ea24) |
+| 17 | 6 | Portable certificate encoding (replacement) | 4500d61 | feat: add canonical certificate encoding | src/rbco/risk/robust_certificate.py, src/rbco/risk/__init__.py | encoding probe at depth 4001 (passed); full suite 746 OK | committed, published (origin/main includes 4500d61) |
+| 18 | 6 | Encoding losslessness and tamper rejection | 697afa3 | test: verify certificate encoding round trips and rejects tampering | tests/test_risk/test_certificate_encoding.py | 15 tamper cases + 3 status round trips (passed); full suite 758 OK | committed, published (origin/main includes 697afa3) |
 
 ## 5. Phase completion log
 
@@ -101,13 +104,38 @@ Phase 05 (RBCO-073 through RBCO-075): completed and published.
 - Full suite: 733 tests, OK. Repository checks: 7 passed, 0 failed.
 - Remote: origin/main contains 9b54bdc, 9da0898, 215563c.
 
+Phase 06 (RBCO-076 through RBCO-078): completed and published.
+- Audit finding, recorded before any code was written: both proposed
+  subjects already existed. The pruning boundary was already pinned by
+  `tests/test_risk/test_pruning_verification.py`
+  (budget-equality feasibility, forged infeasible leaves),
+  `test_termination_invariants.py`, and
+  `test_robust_optimizer_audit.py` (an independent exact bilinear
+  maximum); monotonicity was already covered by
+  `tests/test_risk/test_risk_monotonicity.py`. Certificate verification
+  was already independent of the optimizer's own bounds:
+  `verify_robust_risk_certificate` recomputes every box corner with
+  `_multilinear_corner_values` instead of reusing Bernstein coefficients,
+  `risk/interval_bounds.py` supplies a second, different enclosure, and
+  `risk/result_validation.py` re-evaluates the witness with a separate
+  multilinear evaluator. Both subjects were therefore replaced; see 5b.
+- RBCO-076: one protected-resource rule set
+  (src/rbco/risk/_validation.py), with the model contract and the coded
+  diagnostics layer as adapters over it.
+- RBCO-077: canonical certificate encoding, integer-pair exact values and
+  a flat pre-order partition (src/rbco/risk/robust_certificate.py).
+- RBCO-078: round-trip, re-verification and tamper-rejection fixtures
+  (tests/test_risk/test_certificate_encoding.py).
+- Full suite: 758 tests, OK. Repository checks: 7 passed, 0 failed.
+- Remote: origin/main contains d01ea24, 4500d61, 697afa3.
+
 ## 6. Cumulative counts
 
 
 - First programme completed: 60 commits.
-- This programme: 15 of 90 committed (15 milestones + 7 recording and
+- This programme: 18 of 90 committed (18 milestones + 8 recording and
   handoff commits).
-- Cumulative: 75 of 150 committed.
+- Cumulative: 78 of 150 committed.
 
 ## 5b. Replacement record
 
@@ -125,6 +153,40 @@ change (``edge_id`` ``e1`` denoting ``src->a`` at t=0 and ``src->b`` at
 t=1). The default stays lenient because an existing analytical regression
 fixture deliberately encodes a shared identifier across a multi-hop path
 (``test_repeated_edge_id_at_different_times_is_distinct_coordinates``).
+
+Phase 06 proposed two subjects, and the audit found both already
+implemented and tested (see the Phase 06 entry in section 5). They were
+replaced by two equally substantial gaps, recorded here as required.
+
+RBCO-076 was to harden the optimizer's monotonicity and pruning reasoning.
+That reasoning was already exercised: `test_pruning_verification.py` pins
+the exact budget boundary (a box whose lower bounds sum to exactly
+`gamma_u` stays feasible) and forges an infeasible leaf on a feasible box,
+`test_termination_invariants.py` sweeps node limits against the certified
+gap, and `test_robust_optimizer_audit.py` compares certificates with an
+independently derived exact bilinear maximum including interior stationary
+points. The replacement closes a duplication the audit did find: the
+protected-resource rule set existed in three places
+(`model._assert_protected_event_coverage`,
+`model_validation._validate_protected_event_coverage`, and
+`risk._validation.validate_protected_resources`), so the model contract,
+its reporting layer, and the evaluators could drift apart. It now has one
+implementation returning deterministic issues, with each consumer as a
+thin adapter, pinned by a parity table.
+
+RBCO-077 was to check that certificate verification is independent of the
+optimizer's bounds. It already was, in three different ways (corner
+re-evaluation, interval enclosure, separate witness evaluator). The
+replacement addresses what the audit showed was actually impossible: a
+certificate could not leave the process that produced it, because the
+partition, bounds and witness had no portable form, so a proof could not
+be stored, shipped, or re-verified later. The encoding is canonical,
+integer-pair exact, and depth-independent by construction.
+
+RBCO-078 was therefore re-scoped to pin that encoding: not a serializer
+smoke test, but evidence that a decoded certificate still passes all three
+independent checks and that fifteen classes of corrupted payload are
+rejected rather than silently decoded.
 
 ## 7. Remote publication log
 
@@ -157,13 +219,24 @@ Phase 05 (RBCO-073 through RBCO-075): pushed to origin/main.
   from any clone of the remote branch.
 - Verified after push: each hash is contained in origin/main.
 
+Phase 06 (RBCO-076 through RBCO-078): pushed to origin/main.
+- Push range 4d5655c..697afa3 (main -> main).
+- origin/main contains d01ea24, 4500d61, and 697afa3.
+- Row hashes are the published commits themselves, so they are verifiable
+  from any clone of the remote branch.
+- Verified after push: local == remote == 697afa3, and each of the three
+  hashes is contained in origin/main (checked with
+  `git merge-base --is-ancestor`).
+- Repository checks 7 passed, 0 failed before the push.
+
 ## 8. Remaining uncommitted changes
 
 At the end of the Phase 04 session the working tree held only preserved
 untracked paths, deliberately never staged:
 
 - `tests/test_risk/test_robust_objective.py.step2.8.19-pre-zero-width-20261203-170257.bak`
-- `tmp/` (scratch probe scripts, including `tmp/probe_channel_identity.py`)
+- `tmp/` (scratch probe scripts, including `tmp/probe_channel_identity.py`
+  and `tmp/probe_certificate_encoding.py` from Phase 06)
 
 `MachineLearningCVE/*.csv` remains local and gitignored.
 
@@ -228,7 +301,9 @@ phase's three milestone commits, verify each hash is contained in
 push. Never force-push, never rewrite published history, never stage the
 `.bak` fixture, `tmp/`, or any dataset.
 
-## 11. Session handoff (2026-12-08)
+## 11. Session handoff (2026-12-08, end of Phase 05)
+
+Superseded by section 12; retained for the record.
 
 **State carried forward.** Last completed milestone: RBCO-075. Phases 01 to
 05 are complete and published. Milestones committed: 15 of 90. Cumulative
@@ -262,4 +337,44 @@ points, none yet investigated:
 If a proposed milestone's content already exists, replace it with an equally
 substantial missing improvement and record the replacement in section 5b, as
 was done for RBCO-067.
+
+## 12. Session handoff (2026-12-08, end of Phase 06)
+
+**State carried forward.** Last completed milestone: RBCO-078. Phases 01 to
+06 are complete and published. Milestones committed: 18 of 90. Cumulative
+across both programmes: 78 of 150. Full suite 758 tests, OK. Repository
+checks 7 passed, 0 failed.
+
+**Published heads.** `origin/main` contains `d01ea24`, `4500d61`, and
+`697afa3`. At the time of this note the remote head was `697afa3`, but the
+commit this note lives in follows it, so the authority for the head is the
+ref itself, not this line; a commit cannot name its own hash.
+
+**What Phase 06 changed, in one line each.** The protected-resource rule
+set now has one implementation with three adapters; certificates encode to
+canonical JSON with exact integer-pair values and a flat pre-order
+partition; and that encoding is pinned as lossless, re-verifiable and
+tamper-evident.
+
+**Next action: Phase 07, RBCO-079 through RBCO-081.** Subjects are not yet
+fixed and must be audited before work starts. Recorded starting points,
+none yet investigated:
+
+- `src/rbco/risk/estimator.py`: `RiskEstimate` and the sampling estimator.
+  Whether its reported interval semantics hold at zero samples, and
+  whether its sampling loop is consistent with the exact evaluator it
+  cross-checks.
+- A certificate fingerprint over the new canonical encoding, so two proofs
+  can be compared by digest without comparing trees. Deliberately left out
+  of RBCO-077 to keep that milestone's scope to lossless encoding; it is a
+  plausible standalone milestone if the audit finds nothing larger.
+- `src/rbco/risk/bernstein.py`: for a multilinear polynomial the degree-one
+  Bernstein coefficients coincide with the corner values, so the Bernstein
+  bound and the verifier's corner maximum agree exactly. That coincidence
+  is relied on by the verifier's `node.upper_bound != local_upper_bound`
+  check but is not stated anywhere as a contract; a note or a test may be
+  the right milestone.
+
+If a proposed milestone's content already exists, replace it with an equally
+substantial missing improvement and record the replacement in section 5b.
 
