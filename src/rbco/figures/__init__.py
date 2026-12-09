@@ -15,6 +15,7 @@ from rbco.figures.tables import (
     latex_escape,
     write_table,
 )
+from rbco.figures.report import run_report_markdown, write_run_report
 from rbco.figures.scaling import (
     ScaledPoint,
     scaling_points,
@@ -48,4 +49,6 @@ __all__ = [
     "scaling_points",
     "scaling_svg",
     "write_scaling_figure",
+    "run_report_markdown",
+    "write_run_report",
 ]

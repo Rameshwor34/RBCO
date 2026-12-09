@@ -1,0 +1,171 @@
+"""Write a Markdown report for one stored run.
+
+The LaTeX table and the SVG figures are for the paper. A run also needs a
+short human-readable record that says what was run, against which commit,
+on how many cells, with what means and with which certificate statuses.
+This module writes that record from the stored manifest and results only.
+
+The report is Markdown because it reads in a terminal, in an editor and on
+the repository host. A pipe in a method name is escaped, so a table stays a
+table. Nothing is recomputed beyond the summary that the statistics layer
+already provides.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Mapping
+
+from rbco.experiments.runner import MANIFEST_NAME
+from rbco.experiments.statistics import (
+    paired_comparison,
+    summarize_methods,
+)
+from rbco.experiments.runner import read_results
+
+DEFAULT_TREATMENT = "robust-certified"
+DEFAULT_CONTROL = "static"
+
+
+def _escape(text: str) -> str:
+    """Make a value safe inside a Markdown table cell."""
+
+    return text.replace("|", "\\|").replace("\n", " ")
+
+
+def _manifest(directory: Path) -> dict[str, object]:
+    path = directory / MANIFEST_NAME
+
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"No manifest at {path}; a report needs the run record."
+        )
+
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _status_tally(
+    rows: tuple[Mapping[str, str], ...],
+    method: str,
+) -> str:
+    counts: dict[str, int] = {}
+
+    for row in rows:
+        if row["method"] != method:
+            continue
+
+        counts[row["status"]] = counts.get(row["status"], 0) + 1
+
+    return ", ".join(
+        f"{name} {count}" for name, count in sorted(counts.items())
+    )
+
+
+def run_report_markdown(
+    results_path: str | Path,
+    *,
+    treatment: str = DEFAULT_TREATMENT,
+    control: str = DEFAULT_CONTROL,
+    confidence: float = 0.95,
+) -> str:
+    """Return a Markdown report for the run that holds this results file."""
+
+    path = Path(results_path)
+    rows = read_results(path)
+    manifest = _manifest(path.parent)
+    config = manifest.get("config", {})
+
+    methods = summarize_methods(rows, "upper_bound", confidence)
+    fingerprints = {row["cell_fingerprint"] for row in rows}
+    lines = [
+        f"# Run report: {_escape(path.parent.name)}",
+        "",
+        (
+            f"- Cells: {len(fingerprints)} "
+            f"(declared {manifest.get('cell_count', 'unknown')})"
+        ),
+        f"- Rows: {len(rows)}",
+        f"- Commit: {_escape(str(manifest.get('commit', 'unknown')))}",
+        f"- Created: {_escape(str(manifest.get('created_at', 'unknown')))}",
+        (
+            f"- Families: {_escape(', '.join(config.get('families', [])))}"
+            if isinstance(config, Mapping)
+            else "- Families: unknown"
+        ),
+        (
+            f"- Seeds: {_escape(', '.join(str(seed) for seed in config.get('seeds', [])))}"
+            if isinstance(config, Mapping)
+            else "- Seeds: unknown"
+        ),
+        "",
+        "## Methods",
+        "",
+        "| Method | Cells | Mean upper bound | Lower | Upper | Statuses |",
+        "|---|---:|---:|---:|---:|---|",
+    ]
+
+    for summary in methods:
+        method = str(summary["method"])
+        lines.append(
+            "| {name} | {cells} | {mean:.6f} | {low:.6f} | {high:.6f} | {status} |".format(
+                name=_escape(method),
+                cells=summary["cells"],
+                mean=float(summary["mean"]),
+                low=float(summary["lower"]),
+                high=float(summary["upper"]),
+                status=_escape(_status_tally(rows, method)),
+            )
+        )
+
+    try:
+        paired = paired_comparison(
+            rows,
+            treatment,
+            control,
+            "upper_bound",
+            confidence,
+        )
+    except ValueError:
+        lines.extend(
+            [
+                "",
+                f"No paired comparison: the run does not hold both "
+                f"{_escape(treatment)} and {_escape(control)} for one cell.",
+            ]
+        )
+    else:
+        lines.extend(
+            [
+                "",
+                "## Paired comparison",
+                "",
+                (
+                    f"{_escape(treatment)} against {_escape(control)} on "
+                    f"upper bound over {paired.cells} cells: mean difference "
+                    f"{paired.mean_difference:.6f} "
+                    f"[{paired.lower:.6f}, {paired.upper:.6f}], "
+                    f"d_z {paired.effect_size:.3f}, "
+                    f"better {paired.treatment_better}, "
+                    f"worse {paired.treatment_worse}, "
+                    f"tied {paired.tied}."
+                ),
+            ]
+        )
+
+    lines.extend(["", f"Source: `{_escape(str(path.as_posix()))}`", ""])
+    return "\n".join(lines)
+
+
+def write_run_report(
+    results_path: str | Path,
+    destination: str | Path,
+    **options: object,
+) -> Path:
+    """Write the Markdown report and return its path."""
+
+    text = run_report_markdown(results_path, **options)
+    path = Path(destination)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
