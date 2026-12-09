@@ -12,6 +12,12 @@ from rbco.experiments.statistics import (
     summarize_methods,
     summarize_run,
 )
+from rbco.experiments.validation import (
+    CERTIFICATE_STATUSES,
+    ValidationIssue,
+    ValidationReport,
+    validate_results,
+)
 from rbco.experiments.replay import (
     FieldMismatch,
     ReplayReport,
@@ -48,6 +54,10 @@ __all__ = [
     "FieldMismatch",
     "ReplayReport",
     "replay_cell",
+    "CERTIFICATE_STATUSES",
+    "ValidationIssue",
+    "ValidationReport",
+    "validate_results",
     "METRICS",
     "PairedComparison",
     "Summary",

@@ -145,7 +145,30 @@ def _replay(arguments: argparse.Namespace) -> int:
     return 3
 
 
-COMMANDS = ("info", "run", "replay")
+def _validate(arguments: argparse.Namespace) -> int:
+    from rbco.experiments import RESULTS_NAME, validate_results
+
+    path = Path(arguments.run) / RESULTS_NAME
+
+    try:
+        report = validate_results(path)
+    except FileNotFoundError as error:
+        print(f"ERROR {error}", file=sys.stderr)
+        return 2
+
+    if report.ok:
+        print(f"rows {report.rows} valid")
+        return 0
+
+    print(f"rows {report.rows} issues={len(report.issues)}")
+
+    for issue in report.issues:
+        print(f"ISSUE {issue}")
+
+    return 4
+
+
+COMMANDS = ("info", "run", "replay", "validate")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -217,6 +240,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="cell fingerprint (default: the first cell)",
     )
     replay.set_defaults(handler=_replay)
+
+    validate = subparsers.add_parser(
+        "validate",
+        help="check the schema and values of a stored results file",
+    )
+    validate.add_argument(
+        "--run",
+        required=True,
+        help="run directory holding results.csv",
+    )
+    validate.set_defaults(handler=_validate)
 
     return parser
 
