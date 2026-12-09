@@ -1,5 +1,6 @@
 """Budgeted probability uncertainty domain types."""
 
+from rbco.uncertainty.plan import deviation_plan
 from rbco.uncertainty.types import (
     BudgetedProbabilityUncertaintySet,
     EdgeTimeCoordinate,
@@ -8,4 +9,5 @@ from rbco.uncertainty.types import (
 __all__ = [
     "EdgeTimeCoordinate",
     "BudgetedProbabilityUncertaintySet",
+    "deviation_plan",
 ]
