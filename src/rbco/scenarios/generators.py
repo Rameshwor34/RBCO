@@ -67,10 +67,11 @@ class Scenario:
     initial_compromised_node_ids: frozenset[str]
 
     def __post_init__(self) -> None:
-        if self.family not in SCENARIO_FAMILIES:
-            raise ValueError(
-                f"Unknown scenario family: {self.family!r}."
-            )
+        # A scenario may come from a generator or from another adapter such
+        # as an edge-list loader, so the family is a free label. The
+        # generator registry is checked where a generator is chosen.
+        if not isinstance(self.family, str) or not self.family:
+            raise ValueError("family must be a nonempty string.")
 
         if isinstance(self.seed, bool) or not isinstance(self.seed, int):
             raise TypeError("seed must be an integer and cannot be Boolean.")
