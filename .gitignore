@@ -25,6 +25,7 @@ Thumbs.db
 
 # Bulk experiment output (adjust if you want these tracked)
 /experiments/results/
+/reports/assets/
 *.npy
 *.npz
 *.parquet
