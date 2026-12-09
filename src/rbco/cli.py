@@ -37,6 +37,8 @@ PROGRAM = "rbco"
 
 
 def _info(arguments: argparse.Namespace) -> int:
+    from rbco.dependencies import dependency_statuses
+
     backend = "missing"
 
     try:
@@ -47,29 +49,45 @@ def _info(arguments: argparse.Namespace) -> int:
         numpy_version = numpy.__version__
         backend = f"numpy {numpy_version}"
 
+    statuses = dependency_statuses()
     report = {
         "package_version": __version__,
         "commit": git_commit(),
         "python": sys.version.split()[0],
         "platform": platform.platform(),
         "numeric_backend": backend,
-        "runtime_dependencies": ["numpy"] if numpy_version else [],
+        "runtime_dependencies": [status.name for status in statuses],
+        "dependencies": [status.as_dict() for status in statuses],
     }
 
     if arguments.json:
         print(json.dumps(report, indent=2, sort_keys=True))
-        return 0
+    else:
+        for key in (
+            "package_version",
+            "commit",
+            "python",
+            "platform",
+            "numeric_backend",
+        ):
+            print(f"{key.replace('_', ' ').capitalize():20} {report[key]}")
 
-    for key in (
-        "package_version",
-        "commit",
-        "python",
-        "platform",
-        "numeric_backend",
-    ):
-        print(f"{key.replace('_', ' ').capitalize():20} {report[key]}")
+        for status in statuses:
+            verdict = {True: "ok", False: "unsatisfied", None: "unknown"}[
+                status.satisfied
+            ]
+            print(f"{'Dependency':20} {status.requirement} {verdict}")
 
-    return 0
+    unsatisfied = [status for status in statuses if status.satisfied is False]
+
+    for status in unsatisfied:
+        print(
+            f"ERROR {status.name} {status.installed} does not satisfy "
+            f"{status.requirement}.",
+            file=sys.stderr,
+        )
+
+    return 1 if unsatisfied else 0
 
 
 def _fraction(text: str) -> Fraction:
