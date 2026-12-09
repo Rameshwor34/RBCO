@@ -30,6 +30,11 @@ from rbco.risk.robust_certificate import (
     robust_polynomial_sha256,
     verify_robust_risk_certificate,
 )
+from rbco.risk.attribution import (
+    CoordinateContribution,
+    WorstCaseDecomposition,
+    attribute_worst_case,
+)
 from rbco.risk.robust_objective import (
     RobustRiskPolynomial,
     build_robust_risk_polynomial,
