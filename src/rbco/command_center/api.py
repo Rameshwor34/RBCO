@@ -333,9 +333,20 @@ def handle(store: RunStore, method: str, target: str) -> tuple[int, Any]:
                 }
 
             if len(parts) == 5 and parts[4] == "results":
+                rows = store.results(run_id)
+                limit = _page_value(query, "limit")
+                offset = _page_value(query, "offset")
+                window = rows[offset:]
+
+                if limit is not None:
+                    window = window[:limit]
+
                 return 200, {
                     "run_id": run_id,
-                    "rows": [_json_ready(row) for row in store.results(run_id)],
+                    "total": len(rows),
+                    "limit": limit,
+                    "offset": offset,
+                    "rows": [_json_ready(row) for row in window],
                 }
 
             if len(parts) == 5 and parts[4] == "summary":
@@ -423,6 +434,25 @@ def serve(
 
     server = ThreadingHTTPServer((host, port), _make_handler(store))
     return server
+
+
+def _page_value(query: Mapping[str, list[str]], name: str) -> int | None:
+    """Read one paging value; absent means "no limit, start at zero"."""
+
+    values = query.get(name)
+
+    if not values:
+        return None if name == "limit" else 0
+
+    try:
+        value = int(values[0])
+    except (TypeError, ValueError) as error:
+        raise ApiError(400, f"{name} must be an integer.") from error
+
+    if value < 0:
+        raise ApiError(400, f"{name} must be nonnegative.")
+
+    return value
 
 
 def fixtures_query(query: Mapping[str, list[str]], name: str) -> str | None:
