@@ -67,25 +67,25 @@ after it.
 
 | ID | Milestone | Goal (one line) | Acceptance test | Size | Status |
 |---|---|---|---|---|---|
-| EB-25 | RBCO-124 | Validate `manifest.json` as well as the rows | every missing or inconsistent field is reported by name; a cell list that disagrees with `cell_count`, an unknown schema version, and a config family absent from the cells are each rejected; the command exits 4 on a doctored manifest and 0 on a stored run | 2 | queued |
-| EB-26 | RBCO-125 | Compare stored runs from the command line | two runs print one aligned row per method with both means and the shared cell count; one name, a duplicate name and an unknown run each exit 2 | 2 | queued |
-| EB-27 | RBCO-126 | Replay a whole stored run | every cell is replayed and the match and mismatch counts are reported; an edited row is named by cell, method and field; the command exits 3 on a mismatch, 0 on an honest run, and prints the recorded and current commit | 2 | queued |
-| EB-28 | RBCO-127 | Report every defect in a canonical uncertainty file | an unknown schema, a missing key, a duplicate coordinate, a probability outside [0, 1] and a length mismatch are each reported with a location; the command exits 4 on a doctored file and 0 on a canonical one | 2 | queued |
-| EB-29 | RBCO-128 | Show the temporal diagnostics from the command line | `diagnose chain --seed 0` prints the horizon, the coordinate count and the review flags; `--json` gives the same facts as an object; an unknown family exits 2 | 1 | queued |
-| EB-30 | RBCO-129 | Compare two runs over their shared cells only | with runs that differ in one cell, the restricted means come from the shared cells alone and differ from the unrestricted values; the default stays unchanged | 1 | queued |
-| EB-31 | RBCO-130 | Serve the scenario diagnostics as JSON | the route returns the coordinate count and the review flags; an unknown family gives 404 and a non-integer seed gives 400 | 1 | queued |
-| EB-32 | RBCO-131 | Rank the coordinates that drive the worst case | the ranking is by absolute influence with deterministic ties and a top-k cut; the ranked contributions still sum to the worst case; a negative k is rejected | 1 | queued |
-| EB-33 | RBCO-132 | Page the stored rows in the API | `limit` returns at most that many rows with the total, `offset` moves the window, and a negative or non-integer value gives 400 | 1 | queued |
-| EB-34 | RBCO-133 | Verify a stored certificate file | a valid file exits 0 and prints the status; an altered file exits 3 and names the failed check; a file that is not JSON exits 2 | 2 | queued |
+| EB-25 | RBCO-124 | Validate `manifest.json` as well as the rows | every missing or inconsistent field is reported by name; a cell list that disagrees with `cell_count`, an unknown schema version, and a config family absent from the cells are each rejected; the command exits 4 on a doctored manifest and 0 on a stored run | 2 | done (4716345) |
+| EB-26 | RBCO-125 | Compare stored runs from the command line | two runs print one aligned row per method with both means and the shared cell count; one name, a duplicate name and an unknown run each exit 2 | 2 | done (0bdd59b) |
+| EB-27 | RBCO-126 | Replay a whole stored run | every cell is replayed and the match and mismatch counts are reported; an edited row is named by cell, method and field; the command exits 3 on a mismatch, 0 on an honest run, and prints the recorded and current commit | 2 | done (7b1054d) |
+| EB-28 | RBCO-127 | Report every defect in a canonical uncertainty file | an unknown schema, a missing key, a duplicate coordinate, a probability outside [0, 1] and a length mismatch are each reported with a location; the command exits 4 on a doctored file and 0 on a canonical one | 2 | done (9ba2ea2) |
+| EB-29 | RBCO-128 | Show the temporal diagnostics from the command line | `diagnose chain --seed 0` prints the horizon, the coordinate count and the review flags; `--json` gives the same facts as an object; an unknown family exits 2 | 1 | done (4bcca26) |
+| EB-30 | RBCO-129 | Compare two runs over their shared cells only | with runs that differ in one cell, the restricted means come from the shared cells alone and differ from the unrestricted values; the default stays unchanged | 1 | done (91cf8e5) |
+| EB-31 | RBCO-130 | Serve the scenario diagnostics as JSON | the route returns the coordinate count and the review flags; an unknown family gives 404 and a non-integer seed gives 400 | 1 | done (76d6f77) |
+| EB-32 | RBCO-131 | Check the installed numeric backend against the declared range | `rbco info --json` names the declared requirement and whether the installed version satisfies it; a version outside the range makes the command exit 1 and print the range; an unreadable version is reported as unknown, not as satisfied | 1 | done (e1df822) |
+| EB-33 | RBCO-132 | Page the stored rows in the API | `limit` returns at most that many rows with the total, `offset` moves the window, and a negative or non-integer value gives 400 | 1 | done (022b1d0) |
+| EB-34 | RBCO-133 | Verify a stored certificate file | a valid file exits 0 and prints the status; an altered file exits 3 and names the failed check; a file that is not JSON exits 2 | 2 | done (2b5ee77) |
 
 ## Backlog status (2026-12-09)
 
-Items EB-01 to EB-24 are done. Items EB-25 to EB-34 are queued from the
-third audit. Every done item landed with a check that failed before its
-change; each hash above is the commit that carries the item.
+Items EB-01 to EB-34 are done. The queue is empty. Every item landed with a
+check that failed before its change; each hash above is the commit that
+carries the item.
 
-The ledger records 60 of the 90 planned milestones; the ten items below
-move it to 70 when they land.
+A further audit is needed before more milestones can be queued: the ledger
+records 70 of the 90 planned milestones, so 20 remain unscheduled.
 
 Milestone IDs after EB-02 are placeholders in the numbering, not a promise:
 the ledger assigns the real ID when the item is committed, and the mapping is

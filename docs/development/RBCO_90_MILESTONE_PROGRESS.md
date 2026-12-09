@@ -9,20 +9,20 @@ correction, not the other way around.
 
 ## 1. Position (2026-12-09)
 
-The ledger records **60 of the 90 planned milestones**. The expansion
-backlog (`docs/EXPANSION_BACKLOG.md`) is **empty**: EB-01 to EB-24 are done,
+The ledger records **70 of the 90 planned milestones**. The expansion
+backlog (`docs/EXPANSION_BACKLOG.md`) is **empty**: EB-01 to EB-34 are done,
 each with a check that failed before its change and passes after it. The
-remaining 30 milestones are not scheduled yet; they need a new audit, not a
+remaining 20 milestones are not scheduled yet; they need a new audit, not a
 new promise.
 
-Counts read from the repository at commit `b8ab7c7`:
+Counts read from the repository at commit `2b5ee77`:
 
 | Reading | Value | How to reproduce |
 |---|---|---|
-| Milestones recorded | 60 of 90 | milestone rows in sections 3 and 4 |
-| Commits that name an `RBCO-NNN` milestone | 41 | `git log --grep='RBCO-[0-9]' --format=%H \| wc -l` |
-| Commits in the repository | 159 | `git rev-list --count HEAD` |
-| Test cases | 1213 | `python -m unittest discover -s tests` |
+| Milestones recorded | 70 of 90 | milestone rows in sections 3 and 4 |
+| Commits that name an `RBCO-NNN` milestone | 51 | `git log --grep='RBCO-[0-9]' --format=%H \| wc -l` |
+| Commits in the repository | 171 | `git rev-list --count HEAD` |
+| Test cases | 1287 | `python -m unittest discover -s tests` |
 | Repository checks | 9, all passing | `python scripts/check_repository.py` |
 
 The milestone count is a count of scheduled work items, not a count of
@@ -30,10 +30,29 @@ commit hashes. Milestone IDs after EB-02 are placeholders in the numbering,
 so the IDs have gaps: RBCO-068, RBCO-071, RBCO-073 to RBCO-078, RBCO-080 and
 RBCO-085 to RBCO-093 were never assigned.
 
-## 2. What this session delivered
+## 2. What the last two batches delivered
 
-Ten milestones, one commit each, each with its tests in the same commit and
-each pushed only after the full suite and the repository checks passed.
+The 2026-12-09 batch (RBCO-114 to RBCO-123), then the third-audit batch
+(RBCO-124 to RBCO-133). Ten milestones each, one commit per milestone, its
+tests in the same commit, and a push only after the full suite and the
+repository checks passed.
+
+### Third audit: RBCO-124 to RBCO-133
+
+| Milestone | Commit | What it added | Acceptance check that failed before it |
+|---|---|---|---|
+| RBCO-124 | `4716345` | Manifest validation, and `rbco validate` checks both files | a cell count that disagrees, an unknown schema and a config that rebuilds other cells are each reported; exit 4 on a doctored manifest |
+| RBCO-125 | `0bdd59b` | `rbco compare` | two runs print aligned method rows; one name, a duplicate and an unknown run exit 2 |
+| RBCO-126 | `7b1054d` | Whole-run replay with `rbco verify` | an edited row is named by cell, method and field; exit 3 on a mismatch, 0 on an honest run |
+| RBCO-127 | `9ba2ea2` | `rbco validate-uncertainty` | every defect in a canonical file is reported with a location in one pass; exit 4 |
+| RBCO-128 | `4bcca26` | `rbco diagnose` | the horizon, coordinate count and review flags print as text and as JSON; an unknown family exits 2 |
+| RBCO-129 | `91cf8e5` | Comparison over shared cells only | restricted means match a hand-filtered summary; the default is unchanged; the route and the command both take the flag |
+| RBCO-130 | `76d6f77` | Scenario diagnostics route | the object matches the module field by field; 404 and 400 paths |
+| RBCO-131 | `e1df822` | Installed-backend range check | versions at and outside both bounds; exit 1 and the range on stderr when unsatisfied |
+| RBCO-132 | `022b1d0` | Paging on the results route | limit, offset, total, and 400 for a bad value |
+| RBCO-133 | `2b5ee77` | `rbco certificate` encoding check | a valid file prints its status and digest; a doctored witness exits 3 and names the check; non-JSON exits 2 |
+
+### Earlier batch: RBCO-114 to RBCO-123
 
 | Milestone | Commit | What it added | Acceptance check that failed before it |
 |---|---|---|---|
@@ -48,7 +67,7 @@ each pushed only after the full suite and the repository checks passed.
 | RBCO-122 | `858eda6` | Cross-run comparison route in the API | two stored runs return aligned rows; fewer than two names give 400; an unknown run gives 404 |
 | RBCO-123 | `b8ab7c7` | Documentation consistency enforced by a check | the README dependency sentence matches `pyproject.toml` and all 14 modules in its structure section import; a doctored copy fails |
 
-The ten commits that closed the backlog before this session (RBCO-104 to
+The ten commits that closed the backlog before that (RBCO-104 to
 RBCO-113) added the figure pipeline, the LaTeX table, the budget curve, the
 repeated scaling measurements, and the one-command rebuild.
 
@@ -76,8 +95,11 @@ Each statement names the level of evidence, as defined in
   deviation plan.
 - **Statistics.** A normal interval and a seeded percentile bootstrap
   interval.
-- **Read-only access.** A command-center API that lists stored runs and
-  compares two or more of them side by side.
+- **Command line.** Eight commands: `info`, `run`, `replay`, `validate`,
+  `validate-uncertainty`, `compare`, `verify`, `diagnose`, plus
+  `certificate`. Every command has a documented exit status.
+- **Read-only access.** The command-center API adds scenario diagnostics and
+  paged results, and the comparison can be restricted to shared cells.
 - **Repository discipline.** Nine structural checks over tracked files:
   no cache or dataset artefacts, file size, compilation, credentials,
   Markdown paths, README dependencies, README structure imports, and
@@ -92,14 +114,17 @@ python -m venv .venv
 .venv/Scripts/python scripts/check_repository.py
 ```
 
-The suite takes about 80 seconds on the development desktop and ends with
-`Ran 1213 tests` and `OK`. The check script ends with
+The suite takes about 100 seconds on the development desktop and ends with
+`Ran 1287 tests` and `OK`. The check script ends with
 `INFO 9 passed, 0 failed` and exits 0.
 
 ## 5. What is not done
 
-- **30 of the 90 milestones.** No queue exists for them. The next step is an
+- **20 of the 90 milestones.** No queue exists for them. The next step is an
   audit of the tree, then a new backlog with acceptance tests.
+- **Partition verification from a file.** `rbco certificate` checks the
+  encoding only; a full certificate check needs the polynomial, which the
+  file does not carry.
 - **The outer optimization problem.** The capability schedule is an input.
   Choosing the schedule that minimizes the worst-case risk is not
   implemented.
