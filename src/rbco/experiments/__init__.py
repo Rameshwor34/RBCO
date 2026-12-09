@@ -2,8 +2,10 @@
 
 from rbco.experiments.statistics import (
     METRICS,
+    BootstrapInterval,
     PairedComparison,
     Summary,
+    bootstrap_interval,
     effect_size_label,
     mean_and_interval,
     normal_quantile,
@@ -59,8 +61,10 @@ __all__ = [
     "ValidationReport",
     "validate_results",
     "METRICS",
+    "BootstrapInterval",
     "PairedComparison",
     "Summary",
+    "bootstrap_interval",
     "effect_size_label",
     "mean_and_interval",
     "normal_quantile",

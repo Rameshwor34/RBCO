@@ -21,6 +21,7 @@ sample standard deviation.
 from __future__ import annotations
 
 import math
+import random
 import statistics
 from dataclasses import dataclass
 from fractions import Fraction
@@ -169,6 +170,121 @@ def mean_and_interval(
         upper=mean + half_width,
         stdev=stdev,
         z=z,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class BootstrapInterval:
+    """A mean with a seeded percentile bootstrap interval.
+
+    The normal-approximation interval assumes a roughly symmetric sampling
+    distribution. Risk values are bounded in [0, 1] and sit near a boundary
+    often enough that the assumption is worth checking against a method
+    that does not make it. The seed is stored with the interval so the
+    number can be reproduced exactly.
+    """
+
+    count: int
+    mean: float
+    lower: float
+    upper: float
+    confidence: float
+    resamples: int
+    seed: int
+
+    def __post_init__(self) -> None:
+        if self.count < 2:
+            raise ValueError("count must be at least two.")
+
+        if self.lower > self.upper:
+            raise ValueError("lower must not exceed upper.")
+
+        if self.resamples < 1:
+            raise ValueError("resamples must be positive.")
+
+    @property
+    def width(self) -> float:
+        return self.upper - self.lower
+
+    def as_dict(self) -> dict[str, object]:
+        return {
+            "count": self.count,
+            "mean": self.mean,
+            "lower": self.lower,
+            "upper": self.upper,
+            "confidence": self.confidence,
+            "resamples": self.resamples,
+            "seed": self.seed,
+        }
+
+
+def _percentile(ordered: list[float], fraction: float) -> float:
+    """Linear-interpolation percentile of an already sorted sample."""
+
+    if not ordered:  # pragma: no cover - callers pass a nonempty list
+        raise ValueError("ordered must not be empty.")
+
+    position = fraction * (len(ordered) - 1)
+    low = math.floor(position)
+    high = math.ceil(position)
+
+    if low == high:
+        return ordered[low]
+
+    weight = position - low
+
+    return ordered[low] * (1.0 - weight) + ordered[high] * weight
+
+
+def bootstrap_interval(
+    values: Iterable[float],
+    confidence: float = 0.95,
+    resamples: int = 2000,
+    seed: int = 0,
+) -> BootstrapInterval:
+    """Return the mean and its percentile bootstrap interval.
+
+    Resampling is with replacement, ``resamples`` times, with the mean of
+    each resample recorded; the interval is the central percentile range of
+    that bootstrap distribution. The generator is seeded, so the result is
+    reproducible and not a source of noise in a stored run.
+    """
+
+    if not 0.0 < confidence < 1.0:
+        raise ValueError("confidence must lie strictly between 0 and 1.")
+
+    if isinstance(resamples, bool) or not isinstance(resamples, int):
+        raise TypeError("resamples must be an integer and not Boolean.")
+
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise TypeError("seed must be an integer and not Boolean.")
+
+    if resamples < 1:
+        raise ValueError("resamples must be positive.")
+
+    sample = [float(value) for value in values]
+
+    if len(sample) < 2:
+        raise ValueError("values must contain at least two numbers.")
+
+    generator = random.Random(seed)
+    means = [
+        statistics.fmean(generator.choices(sample, k=len(sample)))
+        for _ in range(resamples)
+    ]
+    means.sort()
+
+    tail = (1.0 - confidence) / 2.0
+    nominal_mean = statistics.fmean(sample)
+
+    return BootstrapInterval(
+        count=len(sample),
+        mean=nominal_mean,
+        lower=_percentile(means, tail),
+        upper=_percentile(means, 1.0 - tail),
+        confidence=confidence,
+        resamples=resamples,
+        seed=seed,
     )
 
 
