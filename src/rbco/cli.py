@@ -1,13 +1,14 @@
 """The installed command line: ``rbco``.
 
-Six commands, each a thin layer over a module that already has tests:
+Seven commands, each a thin layer over a module that already has tests:
 
 - ``info``    report the version, the commit and the numeric backend;
 - ``run``     run a resumable experiment grid and print where it wrote;
 - ``replay``  recompute one stored cell and compare it to the stored row;
 - ``validate``check the manifest and the rows of a stored run;
 - ``compare`` align two or more stored runs by method side by side;
-- ``verify``  replay every stored cell and report what reproduces.
+- ``verify``  replay every stored cell and report what reproduces;
+- ``diagnose``print the temporal diagnostics of one scenario.
 
 The command does no arithmetic of its own. It parses arguments, calls the
 library, prints one line per fact, and exits with a status that a script can
@@ -282,6 +283,60 @@ def _validate_uncertainty(arguments: argparse.Namespace) -> int:
     return 4
 
 
+def _diagnose(arguments: argparse.Namespace) -> int:
+    from rbco.graphs.diagnostics import summarize_temporal_graph
+    from rbco.scenarios import build_scenario
+
+    try:
+        scenario = build_scenario(arguments.family, seed=arguments.seed)
+    except (TypeError, ValueError) as error:
+        print(f"ERROR {error}", file=sys.stderr)
+        return 2
+
+    diagnostics = summarize_temporal_graph(scenario.graph)
+
+    if arguments.json:
+        print(
+            json.dumps(
+                {
+                    "family": scenario.family,
+                    "seed": scenario.seed,
+                    "diagnostics": diagnostics.as_dict(),
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return 0
+
+    print(f"family {scenario.family} seed {scenario.seed}")
+    print(
+        f"horizon {diagnostics.horizon} snapshots {diagnostics.snapshot_count} "
+        f"nodes {diagnostics.distinct_node_ids}"
+    )
+    print(
+        f"coordinates {diagnostics.coordinate_count} "
+        f"per transition {list(diagnostics.transition_propagation_counts)}"
+    )
+    print(
+        "review flags "
+        + ("present" if diagnostics.has_review_flags else "none")
+    )
+
+    for label, values in (
+        ("ephemeral nodes", diagnostics.ephemeral_node_ids),
+        ("absent from terminal", diagnostics.unobserved_in_terminal_ids),
+        ("reused propagation ids", diagnostics.reused_propagation_ids),
+    ):
+        if values:
+            print(f"{label} {list(values)}")
+
+    if diagnostics.parallel_channel_groups:
+        print(f"parallel channel groups {diagnostics.parallel_channel_groups}")
+
+    return 0
+
+
 COMMANDS = (
     "info",
     "run",
@@ -290,6 +345,7 @@ COMMANDS = (
     "validate-uncertainty",
     "compare",
     "verify",
+    "diagnose",
 )
 
 
@@ -411,6 +467,27 @@ def build_parser() -> argparse.ArgumentParser:
         help="canonical JSON file holding one uncertainty set",
     )
     uncertainty.set_defaults(handler=_validate_uncertainty)
+
+    diagnose = subparsers.add_parser(
+        "diagnose",
+        help="print the temporal diagnostics of one scenario",
+    )
+    diagnose.add_argument(
+        "family",
+        help="scenario family, for example chain",
+    )
+    diagnose.add_argument(
+        "--seed",
+        type=int,
+        default=0,
+        help="scenario seed (default: 0)",
+    )
+    diagnose.add_argument(
+        "--json",
+        action="store_true",
+        help="print the same facts as JSON",
+    )
+    diagnose.set_defaults(handler=_diagnose)
 
     return parser
 
