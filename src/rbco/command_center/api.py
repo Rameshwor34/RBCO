@@ -128,6 +128,72 @@ def run_summary(store: RunStore, run_id: str) -> dict[str, Any]:
     }
 
 
+def compare_runs(
+    store: RunStore,
+    run_ids: Sequence[str],
+) -> dict[str, Any]:
+    """Align two or more stored runs by method for side-by-side reading.
+
+    Each run keeps its own commit and cell count, because two runs of the
+    same grid on different commits are not the same experiment. The method
+    list is the union in first-seen order, and a method that a run does not
+    hold reports ``None`` rather than a zero, which would look like a
+    measured risk of zero.
+    """
+
+    if len(run_ids) < 2:
+        raise ApiError(400, "At least two runs are required to compare.")
+
+    if len(set(run_ids)) != len(run_ids):
+        raise ApiError(400, "A run cannot be compared with itself.")
+
+    summaries = []
+    per_run: dict[str, dict[str, float]] = {}
+    cell_sets: list[set[str]] = []
+
+    for run_id in run_ids:
+        rows = store.results(run_id)
+        manifest = store.manifest(run_id)
+        methods = summarize_methods(rows)
+        per_run[run_id] = {
+            str(entry["method"]): float(entry["mean"])
+            for entry in methods
+        }
+        cell_sets.append({row["cell_fingerprint"] for row in rows})
+        summaries.append(
+            {
+                "run_id": run_id,
+                "commit": manifest.get("commit", "unknown"),
+                "cells": len(cell_sets[-1]),
+                "rows": len(rows),
+            }
+        )
+
+    order: list[str] = []
+
+    for run_id in run_ids:
+        for name in per_run[run_id]:
+            if name not in order:
+                order.append(name)
+
+    common = set.intersection(*cell_sets) if cell_sets else set()
+
+    return {
+        "runs": summaries,
+        "common_cells": len(common),
+        "methods": [
+            {
+                "method": name,
+                "mean_upper_bound": {
+                    run_id: per_run[run_id].get(name)
+                    for run_id in run_ids
+                },
+            }
+            for name in order
+        ],
+    }
+
+
 def handle(store: RunStore, method: str, target: str) -> tuple[int, Any]:
     """Route one request and return its status and JSON-ready payload."""
 
@@ -158,6 +224,22 @@ def handle(store: RunStore, method: str, target: str) -> tuple[int, Any]:
 
         if path == f"{API_PREFIX}/runs":
             return 200, {"runs": store.runs()}
+
+        if path == f"{API_PREFIX}/compare":
+            text = fixtures_query(query, "runs")
+
+            if text is None:
+                raise ApiError(
+                    400,
+                    "The compare route needs a runs parameter, "
+                    "for example ?runs=run-a,run-b.",
+                )
+
+            run_ids = [
+                name.strip() for name in text.split(",") if name.strip()
+            ]
+
+            return 200, compare_runs(store, run_ids)
 
         if path == f"{API_PREFIX}/scenarios":
             return 200, {"families": available_families()}
