@@ -1,0 +1,27 @@
+"""Certified capability-schedule search over an explicit candidate set.
+
+The inner risk stack answers "how bad can one schedule be?". This package
+answers the outer question the paper's title asks: over the schedules the
+caller offers, which one has the smallest certified worst case, and is that
+choice proven?
+"""
+
+from rbco.reallocation.search import (
+    DEFAULT_MAX_SCHEDULES,
+    ReallocationProblem,
+    ReallocationResult,
+    ScheduleAssessment,
+    allocation_supersets,
+    result_summary,
+    solve_reallocation,
+)
+
+__all__ = [
+    "DEFAULT_MAX_SCHEDULES",
+    "ReallocationProblem",
+    "ReallocationResult",
+    "ScheduleAssessment",
+    "allocation_supersets",
+    "result_summary",
+    "solve_reallocation",
+]
