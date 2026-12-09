@@ -72,6 +72,8 @@ programme covered RBCO-001 through RBCO-060. Cumulative target: 150.
 | 29 | 11 | Bernoulli sampler consumption contract | 6808b94 | test: pin the Bernoulli sampler to one draw per edge in identifier order | tests/test_propagation/test_sampler_contract.py | 5 new fixtures: the result is read-only, the draw sequence equals one manual draw per edge in identifier order at five seeds, declaration order does not change the outcomes, 200 seeds at endpoint probabilities never flip, and a snapshot without probabilities is rejected; full suite 830 OK | committed, published (origin/main includes 6808b94) |
 | 30 | 11 | v1 schema compatibility with a foreign writer (re-scoped) | 2629466 | test: pin cross-writer compatibility for the v1 uncertainty schema | tests/test_uncertainty/test_schema_compatibility.py | 5 new fixtures: a non-canonical payload with whitespace, unreduced rational pairs and a non-ASCII identifier decodes, re-encodes to the same bytes and digest, coordinate lists may arrive in another order, surrounding whitespace is not part of the schema, and an unknown schema is still rejected; full suite 835 OK | committed, published (origin/main includes 2629466) |
 | 31 | 11 | Diagnostics count agrees with the polynomial domain (re-scoped) | a85dc34 | test: tie the graph diagnostics coordinate count to the polynomial domain | tests/test_propagation/test_diagnostics_domain.py | 4 new fixtures: a reused-identifier chain, an empty middle transition, a transition with no edges, and a terminal edge that must stay out of the domain; each compares the diagnostic count with the uncertainty size and the polynomial coordinates; full suite 839 OK | committed, published (origin/main includes a85dc34) |
+| 32 | 12 | Empty protected set is exactly zero risk on every path | c98b83e | test: pin the empty protected set to exactly zero risk on every evaluation path | tests/test_risk/test_empty_protected_set.py | 10 new fixtures: the canonical walk never reports the event for either assignment while the same trajectory does reach the vault, the exact evaluator returns 0 against a 1/2 anchor for a named resource, the polynomial has all-zero coefficients and evaluates to 0 at three feasible deviations, branch and bound certifies an exact zero optimum that re-verifies and re-validates, and the estimator returns an exact zero-width result versus a positive sampled estimate for a named resource; full suite 857 OK | committed, published (origin/main includes c98b83e) |
+| 33 | 12 | Model-domain validator reports every violation when a coordinate is missing (defect fix) | 5b39c38 | fix: report every model-domain violation when a coordinate is missing | src/rbco/model_validation.py, tests/test_risk/test_validation_error_order.py | 8 new fixtures: the missing-coordinate KeyError path, canonical missing/unexpected order, horizon first and coordinate limit last, edge-declaration and caller-order independence, repeated-call determinism, protected issues in sorted order, and a valid domain reporting nothing under two declaration orders; full suite 857 OK | committed, published (origin/main includes 5b39c38) |
 
 ## 5. Phase completion log
 
@@ -247,12 +249,35 @@ Phase 11 (RBCO-091 through RBCO-093): completed and published.
 - Full suite: 839 tests, OK. Repository checks: 7 passed, 0 failed.
 - Remote: origin/main contains 6808b94, 2629466, a85dc34.
 
+Phase 12 (RBCO-094 through RBCO-096): completed and published.
+- Audit finding, recorded before any code was written: of the three recorded
+  starting points, one was replaced by a real defect, one became a genuine
+  cross-path contract test, and one was already covered and is recorded as an
+  audit posture. The full audit record is in section 5g.
+- RBCO-094: with no protected node the canonical walk, the exact evaluator,
+  the polynomial, the certificate search and the estimator all report exactly
+  zero, while the same inputs with a named protected resource report a
+  positive risk (tests/test_risk/test_empty_protected_set.py).
+- RBCO-095: `validate_model_domain` crashed with `KeyError` on the first
+  missing coordinate instead of reporting it; the probability-agreement loop
+  now skips a coordinate it has already reported, and the deterministic order
+  of the whole report is pinned
+  (tests/test_risk/test_validation_error_order.py).
+- RBCO-096 (snapshot metadata stability): audited and already covered; no new
+  code, recorded as an audit posture in section 5g.
+- Full suite: 857 tests, OK. Repository checks: 7 passed, 0 failed.
+- Remote: origin/main contains c98b83e and 5b39c38.
+
 ## 6. Cumulative counts
 
 - First programme completed: 60 commits.
-- This programme: 31 of 90 committed (31 milestones + 12 recording and
+- This programme: 33 of 90 committed (33 milestones + 13 recording and
   handoff commits).
-- Cumulative: 91 of 150 committed.
+- Cumulative: 93 of 150 committed.
+- Phase 12 published two code milestones and one audit posture. The audit was
+  also the last pass over the originally recorded candidate list, so the
+  remaining 57 milestones of this programme come from
+  `docs/EXPANSION_BACKLOG.md`, ordered by dependency.
 
 ## 5b. Replacement record
 
@@ -780,6 +805,15 @@ Phase 11 (RBCO-091 through RBCO-093): pushed to origin/main.
 - Repository checks 7 passed, 0 failed before each push; full suite 830, then
   835, then 839 tests, OK.
 
+Phase 12 (RBCO-094, RBCO-095, with RBCO-096 recorded as an audit posture):
+pushed to origin/main.
+- Push range 50632ef..c98b83e and c98b83e..5b39c38 (main -> main).
+- origin/main contains c98b83e and 5b39c38.
+- Row hashes are the published commits themselves, so they are verifiable
+  from any clone of the remote branch.
+- Verified after push: `git push` reported `50632ef..5b39c38  main -> main`.
+- Repository checks 7 passed, 0 failed before the push; full suite 857 OK.
+
 ## 8. Remaining uncommitted changes
 
 At the end of the Phase 04 session the working tree held only preserved
@@ -1125,3 +1159,61 @@ three milestone commits, verify each hash is contained in `origin/main`, and
 record publication in a `docs:` commit. Run `check_repository.py` before every
 push. Never force-push, never rewrite published history, never stage the
 `.bak` fixture, `tmp/`, or any dataset.
+
+## 5g. Phase 12 audit record (2026-12-09, before implementation)
+
+Phase 12 proposed three subjects (protected-event agreement with
+`evaluate_fixed_tensor_risk_exact` on a graph with no protected node, snapshot
+metadata stability in `graphs/types.py`, and issue ordering in
+`model_validation.py`). Each was audited before any code was written; findings
+below.
+
+RBCO-094 (no protected node). Audit finding: no defect, but five untested
+branches on one documented semantics. The model contract states the
+protected-resource rules for "every protected identifier", so an empty set
+satisfies them vacuously. The audit probe showed that the exact evaluator
+returns 0, the polynomial has all-zero coefficients, the optimizer reports
+`exact_optimum` with equal zero bounds, and the estimator returns an exact
+zero-width result; nothing asserted any of that, and nothing tied the zero to
+an input whose trajectory really does reach the resource. The milestone was
+re-scoped to that agreement across all five paths.
+
+RBCO-095 (issue ordering). Audit finding: a real defect. `validate_model_domain`
+promises "reports every violation found", but its probability-agreement loop
+indexed `nominal_probabilities[coordinate]` for every expected coordinate,
+including coordinates the same pass had just reported as missing, so the
+validator raised `KeyError` instead of returning the error list. The audit
+probe reproduced it on a two-transition graph. The milestone was re-scoped to
+the defect fix plus a pinned report order.
+
+RBCO-096 (snapshot metadata stability). Audit finding: already covered.
+`tests/test_graph_types.py`
+`test_identity_metadata_is_checked_after_disappearance` and
+`tests/test_propagation/test_graph_schema_audit.py`
+`test_node_identity_metadata_must_be_stable` already pin that a node keeps its
+`node_type` and `compromise_eligible` designation across a disappearance and
+reappearance. No missing failure mode was found, so the milestone is replaced
+by this audit record rather than by new code.
+
+## 15. Session handoff (2026-12-09, end of Phase 12)
+
+**State carried forward.** Last completed milestone: RBCO-096 (recorded as an
+audit posture; the last published code milestone is RBCO-095). Phases 01 to 12
+are complete and published. Milestones committed: 33 of 90. Cumulative across
+both programmes: 93 of 150. Full suite 857 tests, OK. Repository checks 7
+passed, 0 failed. Local `main` equals `origin/main` after the Phase 12 push.
+
+**Where the remaining work comes from.** The originally recorded candidate
+list is now exhausted and audited. The remaining 57 milestones of this
+programme are defined in `docs/EXPANSION_BACKLOG.md`, which was built from the
+paper's planned evaluation section and the repository audit: scenario
+generators, the outer schedule search, baselines, an experiment runner, a
+vectorised Monte Carlo estimator, scaling measurements, ablations, dataset
+adapters, a certificate extension, a visualisation command center, paper
+assets, and one-command reproduction. Every item lists its acceptance test and
+size; an item whose content already exists is removed from the backlog rather
+than implemented twice, and the removal is recorded here.
+
+**First action at the next session.** Read `docs/EXPANSION_BACKLOG.md`, take its
+first item that is not `done`, and run the per-item loop (audit, implement,
+test, commit, push, ledger).
