@@ -1,5 +1,17 @@
 """Resumable experiment grids over scenarios, schedules and baselines."""
 
+from rbco.experiments.statistics import (
+    METRICS,
+    PairedComparison,
+    Summary,
+    effect_size_label,
+    mean_and_interval,
+    normal_quantile,
+    paired_comparison,
+    parse_fraction,
+    summarize_methods,
+    summarize_run,
+)
 from rbco.experiments.runner import (
     CSV_FIELDS,
     MANIFEST_NAME,
@@ -26,4 +38,14 @@ __all__ = [
     "execute",
     "git_commit",
     "read_results",
+    "METRICS",
+    "PairedComparison",
+    "Summary",
+    "effect_size_label",
+    "mean_and_interval",
+    "normal_quantile",
+    "paired_comparison",
+    "parse_fraction",
+    "summarize_methods",
+    "summarize_run",
 ]
