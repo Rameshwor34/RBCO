@@ -1,6 +1,6 @@
 """The installed command line: ``rbco``.
 
-Seven commands, each a thin layer over a module that already has tests:
+Eight commands, each a thin layer over a module that already has tests:
 
 - ``info``    report the version, the commit and the numeric backend;
 - ``run``     run a resumable experiment grid and print where it wrote;
@@ -8,7 +8,8 @@ Seven commands, each a thin layer over a module that already has tests:
 - ``validate``check the manifest and the rows of a stored run;
 - ``compare`` align two or more stored runs by method side by side;
 - ``verify``  replay every stored cell and report what reproduces;
-- ``diagnose``print the temporal diagnostics of one scenario.
+- ``diagnose``print the temporal diagnostics of one scenario;
+- ``certificate``check the encoding of a stored certificate file.
 
 The command does no arithmetic of its own. It parses arguments, calls the
 library, prints one line per fact, and exits with a status that a script can
@@ -364,6 +365,41 @@ def _diagnose(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def _certificate(arguments: argparse.Namespace) -> int:
+    from rbco.risk import certificate_from_json, certificate_sha256
+
+    path = Path(arguments.file)
+
+    if not path.is_file():
+        print(f"ERROR No certificate file at {path}.", file=sys.stderr)
+        return 2
+
+    text = path.read_text(encoding="utf-8", errors="replace")
+
+    try:
+        json.loads(text)
+    except json.JSONDecodeError as error:
+        print(f"ERROR not JSON: {error}", file=sys.stderr)
+        return 2
+
+    try:
+        certificate = certificate_from_json(text)
+    except (TypeError, ValueError) as error:
+        print(f"INVALID encoding {error}")
+        return 3
+
+    print(
+        f"certificate encoding valid status={certificate.status} "
+        f"coordinates={len(certificate.coordinate_order)} "
+        f"digest={certificate_sha256(certificate)}"
+    )
+    print(
+        "note the encoding check does not verify the partition; "
+        "that needs the polynomial"
+    )
+    return 0
+
+
 COMMANDS = (
     "info",
     "run",
@@ -373,6 +409,7 @@ COMMANDS = (
     "compare",
     "verify",
     "diagnose",
+    "certificate",
 )
 
 
@@ -520,6 +557,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="print the same facts as JSON",
     )
     diagnose.set_defaults(handler=_diagnose)
+
+    certificate = subparsers.add_parser(
+        "certificate",
+        help="check the encoding of a stored certificate file",
+    )
+    certificate.add_argument(
+        "--file",
+        required=True,
+        help="canonical JSON file holding one certificate",
+    )
+    certificate.set_defaults(handler=_certificate)
 
     return parser
 

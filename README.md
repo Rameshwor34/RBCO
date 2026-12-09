@@ -90,7 +90,9 @@ Set ───────────┘                                        
 ```
 src/rbco/
   cli.py              installed command line: info, run, replay, validate,
-                      compare
+                      validate-uncertainty, compare, verify, diagnose,
+                      certificate
+  dependencies.py     the declared runtime range and the installed check
   exact.py            one numeric conversion rule (rational preserved,
                       other reals exact as binary floats)
   graphs/             node/edge/snapshot/sequence types and validation
