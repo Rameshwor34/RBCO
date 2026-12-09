@@ -80,6 +80,7 @@ programme covered RBCO-001 through RBCO-060. Cumulative target: 150.
 | 37 | 14 | Resumable experiment runner with manifests and cell fingerprints | c8f110f | feat: add a resumable experiment runner with manifests and cell fingerprints | src/rbco/experiments/, scripts/run_experiments.py, tests/test_experiments/, .gitignore | 21 new fixtures: grid product, fingerprint sensitivity, manifest config/commit/paths, five-method rows, resume without duplicates, partial-grid completion, manifest guard, header schema; full suite 936 OK | committed, published (origin/main includes c8f110f) |
 | 38 | 14 | Batched numpy Monte Carlo estimator | 8231e8a | feat: add a batched numpy Monte Carlo estimator with CPU-only batching | src/rbco/risk/vectorized.py, tests/test_risk/test_vectorized_estimator.py, pyproject.toml | 17 new fixtures: exact 7/16 agreement within the Hoeffding radius including the both-paths overlap, five seeds, endpoint probabilities, blocked schedule, batch-size invariance, tensor override, rejections; numpy pinned as a declared dependency; full suite 964 OK | committed, published (origin/main includes 8231e8a) |
 | 39 | 14 | Measured scaling curves and report | 622c4b9 | docs: record the measured scaling curves for the exact, search and sampling stages | src/rbco/benchmarks/scaling.py, scripts/scaling_benchmark.py, tests/test_benchmarks/test_scaling.py, docs/development/RBCO_SCALING_REPORT.md | 11 harness fixtures; measured table from a real run: exact 0.001 s at N=4 to 0.860 s at N=12, search 43 to 115 nodes on N=3..5, batched estimator about 90 ns per trial with 0.189864 against an exact 0.1898540843 at radius 0.001358; full suite 964 OK | committed, published (origin/main includes 622c4b9) |
+| 40 | 15 | Mean, interval and paired effect-size statistics over stored runs | 59f524a | feat: add mean, interval and paired effect-size statistics over stored runs | src/rbco/experiments/statistics.py, tests/test_experiments/test_statistics.py | 20 new fixtures: exact rational parsing, inverse normal CDF values and symmetry, hand-computed two-value interval, paired 1/2 and 1/4 differences giving d_z = 0.375/(0.25/sqrt 2), win/loss/tie accounting, method skipping, magnitude labels, and an end-to-end summarization of a stored run; full suite 984 OK | committed, published (origin/main includes 59f524a) |
 
 ## 5. Phase completion log
 
@@ -303,9 +304,11 @@ Phase 14 (RBCO-100 through RBCO-102): completed and published.
 ## 6. Cumulative counts
 
 - First programme completed: 60 commits.
-- This programme: 39 of 90 committed (39 milestones + recording and handoff
+- This programme: 40 of 90 committed (40 milestones + recording and handoff
   commits).
-- Cumulative: 99 of 150 committed.
+- Cumulative: 100 of 150 committed.
+- Phase 15 is in progress: RBCO-103 is published; RBCO-104 (dataset adapter and
+  checksummed cache) and RBCO-105 (schedule certificate binding) are next.
 - Phase 12 published two code milestones and one audit posture. The audit was
   also the last pass over the originally recorded candidate list, so the
   remaining 57 milestones of this programme come from
@@ -1287,3 +1290,8 @@ from the CSV the runner wrote, with tests on a hand-computed table. Then EB-08
 (dataset adapter and checksummed cache), EB-09 (schedule certificate
 binding), EB-10 to EB-12 (command-centre backend, frontend, figure and table
 generators), and EB-13 (one-command reproduction).
+
+**Progress after this handoff.** EB-07 (RBCO-103, statistics over stored runs)
+is published as `59f524a`; row 40, the counts (40 of 90, 100 of 150), and the
+backlog status were recorded in the docs commit that follows it. Phase 15
+continues with EB-08 (RBCO-104) and EB-09 (RBCO-105).

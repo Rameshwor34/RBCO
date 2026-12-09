@@ -55,8 +55,8 @@ user's local `MachineLearningCVE` CSVs, which stay out of git.
 | EB-04 | RBCO-100 | Experiment runner with manifests and resumable results | one command runs a grid, writes config, seed, commit hash and output path, and a second run resumes without repeating finished cells | 2 | done (c8f110f) |
 | EB-05 | RBCO-101 | Vectorised Monte Carlo estimator with CPU batching | estimate agrees with `evaluate_fixed_tensor_risk_exact` within a stated tolerance on small instances, and batches to a fixed memory ceiling | 2 | done (8231e8a) |
 | EB-06 | RBCO-102 | Scaling curves for graph size, agent count and horizon | the script writes timing and memory rows from a real run; the table in the report is generated from them | 2 | done (622c4b9) |
-| EB-07 | RBCO-103 | Sensitivity and ablation sweeps with statistics | multiple seeds produce a mean, a confidence interval and an effect size per grid cell, all from stored results | 2 | next |
-| EB-08 | RBCO-111 | Dataset adapter and checksummed local cache | an edge-list CSV loads through an adapter, the cache records a SHA-256 and byte count, and the total is checked against the 120 GB ceiling | 2 | todo |
+| EB-07 | RBCO-103 | Sensitivity and ablation sweeps with statistics | multiple seeds produce a mean, a confidence interval and an effect size per grid cell, all from stored results | 2 | done (59f524a) |
+| EB-08 | RBCO-104 | Dataset adapter and checksummed local cache | an edge-list CSV loads through an adapter, the cache records a SHA-256 and byte count, and the total is checked against the 120 GB ceiling | 2 | next |
 | EB-09 | RBCO-113 | Certificate binding for the outer schedule search | a schedule certificate re-verifies, and a forged schedule is rejected | 2 | todo |
 | EB-10 | RBCO-115 | Command-center backend over stored runs | a local HTTP server returns runs, allocations and certificates as JSON; no new dependency | 2 | todo |
 | EB-11 | RBCO-117 | Command-center frontend for replay and comparison | a static page renders the graph, replays propagation, shows a risk heatmap, and compares baselines | 3 | todo |
