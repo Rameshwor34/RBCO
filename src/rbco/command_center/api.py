@@ -1,0 +1,237 @@
+"""A dependency-free JSON API over stored experiment runs.
+
+The command centre needs the same data in a browser that the experiment
+files already hold on disk. This module exposes that data as JSON without
+adding a web framework: a small request router with no sockets in it, and
+a thin HTTP server wrapper around the standard library.
+
+Every run is a directory that holds ``manifest.json`` and ``results.csv``,
+as written by :mod:`rbco.experiments`. A run identifier is the directory
+name, and it is checked against the discovered set, so a crafted path
+cannot escape the results root.
+
+The router is a pure function of ``(method, path)``: tests drive it
+directly, and the HTTP layer only parses and serialises.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Mapping
+from urllib.parse import parse_qs, urlparse
+
+from rbco.experiments.runner import MANIFEST_NAME, RESULTS_NAME, read_results
+from rbco.experiments.statistics import summarize_methods
+
+API_PREFIX = "/api"
+
+
+class ApiError(Exception):
+    """A request that cannot be answered, with its HTTP status."""
+
+    def __init__(self, status: int, message: str) -> None:
+        super().__init__(message)
+        self.status = status
+        self.message = message
+
+
+@dataclass(frozen=True, slots=True)
+class RunStore:
+    """Read-only view of every run directory under one root."""
+
+    root: Path
+
+    def __post_init__(self) -> None:
+        root = Path(self.root)
+
+        if not root.is_dir():
+            raise FileNotFoundError(f"No results directory at {root}.")
+
+        object.__setattr__(self, "root", root)
+
+    def run_ids(self) -> tuple[str, ...]:
+        return tuple(
+            sorted(
+                path.name
+                for path in self.root.iterdir()
+                if path.is_dir()
+                and (path / MANIFEST_NAME).is_file()
+                and (path / RESULTS_NAME).is_file()
+            )
+        )
+
+    def _run_directory(self, run_id: str) -> Path:
+        if not isinstance(run_id, str) or run_id not in self.run_ids():
+            raise ApiError(404, f"Unknown run: {run_id!r}.")
+
+        return self.root / run_id
+
+    def manifest(self, run_id: str) -> dict[str, Any]:
+        directory = self._run_directory(run_id)
+        return json.loads(
+            (directory / MANIFEST_NAME).read_text(encoding="utf-8")
+        )
+
+    def results(self, run_id: str) -> tuple[dict[str, str], ...]:
+        directory = self._run_directory(run_id)
+        return read_results(directory / RESULTS_NAME)
+
+    def runs(self) -> list[dict[str, Any]]:
+        """Return one summary row per stored run."""
+
+        summaries = []
+
+        for run_id in self.run_ids():
+            manifest = self.manifest(run_id)
+            config = manifest.get("config", {})
+
+            summaries.append(
+                {
+                    "run_id": run_id,
+                    "families": config.get("families", []),
+                    "seeds": config.get("seeds", []),
+                    "cell_count": manifest.get("cell_count", 0),
+                    "commit": manifest.get("commit", "unknown"),
+                    "created_at": manifest.get("created_at", ""),
+                    "results_path": manifest.get("results_path", ""),
+                }
+            )
+
+        return summaries
+
+
+def _json_ready(row: Mapping[str, Any]) -> dict[str, Any]:
+    return {str(key): value for key, value in row.items()}
+
+
+def run_summary(store: RunStore, run_id: str) -> dict[str, Any]:
+    """Return per-method means, intervals and the paired comparison."""
+
+    rows = store.results(run_id)
+    methods = summarize_methods(rows)
+
+    return {
+        "run_id": run_id,
+        "rows": len(rows),
+        "methods": [_json_ready(entry) for entry in methods],
+    }
+
+
+def handle(store: RunStore, method: str, target: str) -> tuple[int, Any]:
+    """Route one request and return its status and JSON-ready payload."""
+
+    if not isinstance(store, RunStore):
+        raise TypeError("store must be a RunStore.")
+
+    if not isinstance(method, str):
+        raise TypeError("method must be a string.")
+
+    parsed = urlparse(target)
+    path = parsed.path.rstrip("/") or "/"
+    query = parse_qs(parsed.query)
+
+    if method != "GET":
+        return 405, {"error": "Only GET is supported."}
+
+    try:
+        if path == f"{API_PREFIX}/health":
+            return 200, {"status": "ok", "runs": len(store.run_ids())}
+
+        if path == f"{API_PREFIX}/runs":
+            return 200, {"runs": store.runs()}
+
+        parts = path.split("/")
+
+        if len(parts) >= 4 and parts[1] == "api" and parts[2] == "runs":
+            run_id = parts[3]
+
+            if len(parts) == 4:
+                return 200, {
+                    "run_id": run_id,
+                    "manifest": store.manifest(run_id),
+                }
+
+            if len(parts) == 5 and parts[4] == "results":
+                return 200, {
+                    "run_id": run_id,
+                    "rows": [_json_ready(row) for row in store.results(run_id)],
+                }
+
+            if len(parts) == 5 and parts[4] == "summary":
+                return 200, run_summary(store, run_id)
+
+        raise ApiError(404, f"No route for {path!r}.")
+
+    except ApiError as error:
+        return error.status, {"error": error.message}
+
+    except (FileNotFoundError, ValueError, json.JSONDecodeError) as error:
+        return 500, {"error": str(error)}
+
+
+def _make_handler(store: RunStore):
+    from http.server import BaseHTTPRequestHandler
+
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "RBCOCommandCenter/1"
+
+        def do_GET(self) -> None:  # noqa: N802 - stdlib naming
+            status, payload = handle(store, "GET", self.path)
+            body = json.dumps(payload, indent=2, sort_keys=True).encode(
+                "utf-8"
+            )
+
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self) -> None:  # noqa: N802 - stdlib naming
+            status, payload = handle(store, "POST", self.path)
+            body = json.dumps(payload).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, format: str, *args: Any) -> None:
+            return
+
+    return Handler
+
+
+def serve(
+    store: RunStore,
+    host: str = "127.0.0.1",
+    port: int = 8765,
+):
+    """Start a blocking HTTP server. Returns the server object."""
+
+    from http.server import ThreadingHTTPServer
+
+    if host != "127.0.0.1":
+        raise ValueError(
+            "The command centre binds to the loopback address only; "
+            f"got host={host!r}."
+        )
+
+    if not 1 <= port <= 65_535:
+        raise ValueError("port must be between 1 and 65535.")
+
+    server = ThreadingHTTPServer((host, port), _make_handler(store))
+    return server
+
+
+def fixtures_query(query: Mapping[str, list[str]], name: str) -> str | None:
+    """Return the first value of a query parameter, or ``None``."""
+
+    values = query.get(name)
+
+    if not values:
+        return None
+
+    return values[0]
