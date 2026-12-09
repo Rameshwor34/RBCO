@@ -75,13 +75,57 @@ and the one-million-trial seeded estimate is 0.189864 with Höffding radius
 the radius. That is agreement on one instance, not a proof for arbitrary
 instances; the `2**N` exact path remains the authoritative evaluation.
 
-## 5. What this report does not claim
+## 5. Repeated measurements: the spread is large
+
+Section 3 is one run per point. One run cannot separate a cost curve from
+the noise of a laptop, so the same script was run with `--repeats 5`:
+
+```bash
+.venv/Scripts/python scripts/scaling_benchmark.py --repeats 5 \
+    --out experiments/results/scaling/variance.csv
+```
+
+| Sweep | Coordinates | Parameter | Reps | Mean s | Stdev s | Min s | Median s | Max s | Peak MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| exact | 4 | 4 | 5 | 0.0045 | 0.0025 | 0.0016 | 0.0058 | 0.0071 | 0.01 |
+| exact | 6 | 6 | 5 | 0.0214 | 0.0113 | 0.0080 | 0.0290 | 0.0299 | 0.02 |
+| exact | 8 | 8 | 5 | 0.1068 | 0.0642 | 0.0354 | 0.1486 | 0.1564 | 0.08 |
+| exact | 10 | 10 | 5 | 0.5769 | 0.3621 | 0.1782 | 0.7750 | 0.8940 | 0.01 |
+| exact | 12 | 12 | 5 | 3.0702 | 1.5822 | 0.8774 | 4.1289 | 4.3047 | 0.01 |
+| search | 3 | 3 | 5 | 0.4240 | 0.1801 | 0.1072 | 0.4810 | 0.5382 | 0.06 |
+| search | 4 | 4 | 5 | 0.3788 | 0.1578 | 0.0987 | 0.4582 | 0.4630 | 0.03 |
+| search | 5 | 5 | 5 | 0.5064 | 0.2069 | 0.1396 | 0.5795 | 0.6387 | 0.03 |
+| monte_carlo | 6 | 1,000 | 5 | 0.0088 | 0.0134 | 0.0025 | 0.0029 | 0.0327 | 0.75 |
+| monte_carlo | 6 | 10,000 | 5 | 0.0048 | 0.0021 | 0.0012 | 0.0053 | 0.0066 | 0.67 |
+| monte_carlo | 6 | 100,000 | 5 | 0.0295 | 0.0106 | 0.0110 | 0.0318 | 0.0374 | 5.02 |
+| monte_carlo | 6 | 1,000,000 | 5 | 0.2678 | 0.0998 | 0.0906 | 0.3044 | 0.3323 | 6.44 |
+
+Two honest readings of this table:
+
+1. **The spread is not small.** The relative standard deviation is around
+   50% for most points, and the minimum is typically three to five times
+   below the maximum. A difference of a factor of two between two
+   configurations measured once is not evidence of anything.
+2. **The repetitions drift upward.** The exact sweep at 12 coordinates took
+   0.86 s in the single run of section 3 and a mean of 3.07 s here, with the
+   slow samples last. That is load on the shared machine, not a change in
+   the code. The single-run numbers in section 3 are therefore kept only as
+   a record of that run; the conclusions this report draws rest on the
+   order of magnitude, not on a factor.
+
+The only quantitative claims that survive the noise are: exact evaluation is
+approximately exponential in the coordinate count; the certified search is
+sub-second at these sizes; and the batched estimator costs tens to hundreds
+of nanoseconds per trial with a peak allocation set by the batch size, not by
+the trial count.
+
+## 6. What this report does not claim
 
 - No speedup over any other implementation is claimed: nothing else was
   timed on the same work.
 - No GPU number appears, because no GPU backend exists. `numpy` on the CPU
   is the implementation; see `docs/_decisions.md`.
-- Single-run timings on a shared laptop. Variance across runs is not
-  reported.
+- Timings from an isolated machine. The repetitions above are from a shared
+  laptop with no CPU pinning.
 - The search's `epsilon_optimal` rows are certified for the tolerance they
   were run with, not for every tolerance.

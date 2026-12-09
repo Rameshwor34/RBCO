@@ -18,6 +18,7 @@ interpolated, or copied from another machine. The peak allocation is
 from __future__ import annotations
 
 import csv
+import statistics
 import time
 import tracemalloc
 from pathlib import Path
@@ -272,6 +273,157 @@ def write_csv(
                         else row[column]
                     )
                     for column in COLUMNS
+                }
+            )
+
+    return destination
+
+
+def summarise_repeats(
+    runs: Iterable[Iterable[dict[str, object]]],
+) -> list[dict[str, object]]:
+    """Repeat each measurement and report its spread.
+
+    One timing is not evidence: the noise of a shared laptop is on the same
+    order as some of the differences a reader might want to see. ``runs``
+    holds one row list per repetition, and each output row reports the
+    count, mean, sample standard deviation, minimum, median and maximum
+    seconds for one (sweep, parameter) point, plus the largest peak.
+
+    Every repetition must cover the same points, in any order; a missing or
+    extra point is an error rather than a silently shorter sample.
+    """
+
+    grouped: dict[tuple[object, object, object], dict[str, object]] = {}
+    order: list[tuple[object, object, object]] = []
+    repetitions = 0
+
+    for rows in runs:
+        repetitions += 1
+        seen: set[tuple[object, object, object]] = set()
+
+        for row in rows:
+            key = (
+                row["sweep"],
+                row["coordinates"],
+                row["parameter"],
+            )
+
+            if key in seen:
+                raise ValueError(
+                    f"Duplicate measurement point in one repetition: {key!r}."
+                )
+
+            seen.add(key)
+
+            if key not in grouped:
+                grouped[key] = {
+                    "sweep": row["sweep"],
+                    "coordinates": row["coordinates"],
+                    "horizon": row["horizon"],
+                    "parameter": row["parameter"],
+                    "seconds": [],
+                    "peak_bytes": 0,
+                    "result": row["result"],
+                }
+                order.append(key)
+
+            entry = grouped[key]
+            entry["seconds"].append(float(row["seconds"]))
+            entry["peak_bytes"] = max(
+                int(entry["peak_bytes"]),
+                int(row["peak_bytes"]),
+            )
+
+    if repetitions == 0 or not order:
+        raise ValueError("At least one repetition with rows is required.")
+
+    for key, entry in grouped.items():
+        samples = entry["seconds"]
+
+        if len(samples) != repetitions:
+            raise ValueError(
+                "Every repetition must cover the same points; "
+                f"{key!r} appeared {len(samples)} times in "
+                f"{repetitions} repetitions."
+            )
+
+    summaries = []
+
+    for key in order:
+        entry = grouped[key]
+        samples = sorted(entry["seconds"])
+        mean = statistics.fmean(samples)
+        stdev = statistics.stdev(samples) if len(samples) > 1 else 0.0
+        middle = len(samples) // 2
+
+        if len(samples) % 2:
+            median = samples[middle]
+        else:
+            median = (samples[middle - 1] + samples[middle]) / 2
+
+        summaries.append(
+            {
+                "sweep": entry["sweep"],
+                "coordinates": entry["coordinates"],
+                "horizon": entry["horizon"],
+                "parameter": entry["parameter"],
+                "repetitions": repetitions,
+                "seconds_mean": mean,
+                "seconds_stdev": stdev,
+                "seconds_min": samples[0],
+                "seconds_median": median,
+                "seconds_max": samples[-1],
+                "peak_bytes": entry["peak_bytes"],
+                "result": entry["result"],
+            }
+        )
+
+    return summaries
+
+
+REPEAT_COLUMNS = (
+    "sweep",
+    "coordinates",
+    "horizon",
+    "parameter",
+    "repetitions",
+    "seconds_mean",
+    "seconds_stdev",
+    "seconds_min",
+    "seconds_median",
+    "seconds_max",
+    "peak_bytes",
+    "result",
+)
+
+
+def write_repeat_csv(
+    rows: Iterable[dict[str, object]],
+    path: str | Path,
+    provenance: Iterable[str] = (),
+) -> Path:
+    """Write the repeated-measurement summary as CSV."""
+
+    destination = Path(path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+
+    with destination.open("w", encoding="utf-8", newline="") as handle:
+        for line in provenance:
+            handle.write(f"# {line}\n")
+
+        writer = csv.DictWriter(handle, fieldnames=REPEAT_COLUMNS)
+        writer.writeheader()
+
+        for row in rows:
+            writer.writerow(
+                {
+                    column: (
+                        f"{row[column]:.6f}"
+                        if column.startswith("seconds")
+                        else row[column]
+                    )
+                    for column in REPEAT_COLUMNS
                 }
             )
 
