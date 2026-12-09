@@ -22,8 +22,16 @@ from pathlib import Path
 from typing import Any, Mapping
 from urllib.parse import parse_qs, urlparse
 
+from rbco.command_center.scenarios import (
+    available_families,
+    scenario_payload,
+)
 from rbco.experiments.runner import MANIFEST_NAME, RESULTS_NAME, read_results
 from rbco.experiments.statistics import summarize_methods
+from rbco.scenarios.generators import (
+    SCENARIO_FAMILIES,
+    build_scenario,
+)
 
 API_PREFIX = "/api"
 
@@ -141,6 +149,51 @@ def handle(store: RunStore, method: str, target: str) -> tuple[int, Any]:
 
         if path == f"{API_PREFIX}/runs":
             return 200, {"runs": store.runs()}
+
+        if path == f"{API_PREFIX}/scenarios":
+            return 200, {"families": available_families()}
+
+        scenario_prefix = f"{API_PREFIX}/scenarios/"
+
+        if path.startswith(scenario_prefix):
+            family = path[len(scenario_prefix):]
+
+            if family not in SCENARIO_FAMILIES:
+                raise ApiError(404, f"Unknown scenario family: {family!r}.")
+
+            arguments = {}
+
+            for name, values in query.items():
+                if name == "seed":
+                    continue
+
+                try:
+                    arguments[name] = int(values[0])
+                except (TypeError, ValueError) as exc:
+                    raise ApiError(
+                        400,
+                        f"Parameter {name!r} must be an integer.",
+                    ) from exc
+
+            try:
+                seed_text = query.get("seed", ["0"])[0]
+                seed = int(seed_text)
+            except (TypeError, ValueError) as exc:
+                raise ApiError(400, "seed must be an integer.") from exc
+
+            try:
+                scenario = build_scenario(
+                    family,
+                    seed=seed,
+                    **arguments,
+                )
+            except (TypeError, ValueError) as exc:
+                raise ApiError(
+                    400,
+                    f"Cannot build scenario: {exc}",
+                ) from exc
+
+            return 200, scenario_payload(scenario)
 
         parts = path.split("/")
 
