@@ -57,11 +57,19 @@ user's local `MachineLearningCVE` CSVs, which stay out of git.
 | EB-06 | RBCO-102 | Scaling curves for graph size, agent count and horizon | the script writes timing and memory rows from a real run; the table in the report is generated from them | 2 | done (622c4b9) |
 | EB-07 | RBCO-103 | Sensitivity and ablation sweeps with statistics | multiple seeds produce a mean, a confidence interval and an effect size per grid cell, all from stored results | 2 | done (59f524a) |
 | EB-08 | RBCO-104 | Dataset adapter and checksummed local cache | an edge-list CSV loads through an adapter, the cache records a SHA-256 and byte count, and the total is checked against the 120 GB ceiling | 2 | next |
-| EB-09 | RBCO-113 | Certificate binding for the outer schedule search | a schedule certificate re-verifies, and a forged schedule is rejected | 2 | todo |
-| EB-10 | RBCO-115 | Command-center backend over stored runs | a local HTTP server returns runs, allocations and certificates as JSON; no new dependency | 2 | todo |
-| EB-11 | RBCO-117 | Command-center frontend for replay and comparison | a static page renders the graph, replays propagation, shows a risk heatmap, and compares baselines | 3 | todo |
-| EB-12 | RBCO-120 | Figure and table generators from stored results | vector figures and LaTeX tables are written from result files only, in a black-and-white-safe style | 2 | todo |
-| EB-13 | RBCO-122 | One-command reproduction | one script (scripts/reproduce_all.py, written by this item) regenerates every figure and table from a clean checkout and fails if a stored result is missing | 2 | todo |
+| EB-09 | RBCO-105 | Certificate binding for the outer schedule search | a schedule certificate re-verifies, and a forged schedule is rejected | 2 | done (a63440e) |
+| EB-10 | RBCO-106 | Command-center backend over stored runs | a local HTTP server returns runs, allocations and certificates as JSON; no new dependency | 2 | done (7e601ee) |
+| EB-11 | RBCO-107, RBCO-108 | Command-center frontend for replay and comparison | a static page renders the graph, replays propagation, shows a risk heatmap, and compares baselines | 3 | done, split into data model (64b8171) and page (95eac64) |
+| EB-12 | RBCO-109, RBCO-110, RBCO-111 | Figure and table generators from stored results | vector figures and LaTeX tables are written from result files only, in a black-and-white-safe style | 2 | done, split into SVG (013fb08), LaTeX (2c11239) and drivers (1f52d61) |
+| EB-13 | RBCO-112 | One-command reproduction | one script (scripts/reproduce_all.py, written by this item) regenerates every figure and table from a clean checkout and fails if a stored result is missing | 2 | done (f8eca02) |
+| EB-14 | RBCO-113 | Repeated scaling measurements with spread | each timing point is measured several times and the report gives the mean, sample standard deviation and range | 2 | done (80d6228) |
+
+## Backlog status (2026-12-09)
+
+Every item above is done. There is no queued work left in this file. The next
+milestone must come from a fresh repository audit or from the conditional list
+below, and each conditional item needs its dependency decision recorded in
+`docs/_decisions.md` first.
 
 Milestone IDs after EB-02 are placeholders in the numbering, not a promise:
 the ledger assigns the real ID when the item is committed, and the mapping is

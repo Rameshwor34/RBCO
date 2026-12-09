@@ -81,6 +81,16 @@ programme covered RBCO-001 through RBCO-060. Cumulative target: 150.
 | 38 | 14 | Batched numpy Monte Carlo estimator | 8231e8a | feat: add a batched numpy Monte Carlo estimator with CPU-only batching | src/rbco/risk/vectorized.py, tests/test_risk/test_vectorized_estimator.py, pyproject.toml | 17 new fixtures: exact 7/16 agreement within the Hoeffding radius including the both-paths overlap, five seeds, endpoint probabilities, blocked schedule, batch-size invariance, tensor override, rejections; numpy pinned as a declared dependency; full suite 964 OK | committed, published (origin/main includes 8231e8a) |
 | 39 | 14 | Measured scaling curves and report | 622c4b9 | docs: record the measured scaling curves for the exact, search and sampling stages | src/rbco/benchmarks/scaling.py, scripts/scaling_benchmark.py, tests/test_benchmarks/test_scaling.py, docs/development/RBCO_SCALING_REPORT.md | 11 harness fixtures; measured table from a real run: exact 0.001 s at N=4 to 0.860 s at N=12, search 43 to 115 nodes on N=3..5, batched estimator about 90 ns per trial with 0.189864 against an exact 0.1898540843 at radius 0.001358; full suite 964 OK | committed, published (origin/main includes 622c4b9) |
 | 40 | 15 | Mean, interval and paired effect-size statistics over stored runs | 59f524a | feat: add mean, interval and paired effect-size statistics over stored runs | src/rbco/experiments/statistics.py, tests/test_experiments/test_statistics.py | 20 new fixtures: exact rational parsing, inverse normal CDF values and symmetry, hand-computed two-value interval, paired 1/2 and 1/4 differences giving d_z = 0.375/(0.25/sqrt 2), win/loss/tie accounting, method skipping, magnitude labels, and an end-to-end summarization of a stored run; full suite 984 OK | committed, published (origin/main includes 59f524a) |
+| 41 | 15 | Edge-list loader and checksummed data cache | f5c8a9d | feat: load edge-list CSVs into scenarios and account for a local data cache | src/rbco/datasets/, tests/test_datasets/ | 25 fixtures: derived nodes, structure, grants, model validity, row-order independence, digest against hashlib, nested totals, ceiling and warning bands; full suite 1009 OK | committed, published |
+| 42 | 15 | Verifiable certificate for the chosen schedule | a63440e | feat: add a verifiable certificate for the chosen capability schedule | src/rbco/reallocation/certificate.py, tests/test_reallocation/test_certificate.py | 12 fixtures: fresh certificate verifies, digest stability, foreign candidate set, out-of-product schedule, tampered bound, better competitor, false optimality claim, tampered robust certificate; full suite 1021 OK | committed, published |
+| 43 | 15 | Local JSON API over stored runs | 7e601ee | feat: serve stored runs, results and summaries over a local JSON API | src/rbco/command_center/, tests/test_command_center/ | 17 fixtures: discovery, routes, summaries, unknown path and run, traversal attempts, method refusal, loopback-only binding; full suite 1038 OK | committed, published |
+| 44 | 16 | Scenario data model and routes | 64b8171 | feat: describe a scenario as JSON and route it from the command-centre API | src/rbco/command_center/scenarios.py, tests/test_command_center/test_scenarios.py | 15 fixtures: node types, declared endpoints, stored probabilities, grants, JSON round trip, family list, seeded request, 404 and 400 paths; full suite 1053 OK | committed, published |
+| 45 | 16 | Offline command-centre page | 95eac64 | feat: serve an offline command-centre page with a seeded replay and comparison table | src/rbco/command_center/frontend.py, tests/test_command_center/test_frontend.py | 8 fixtures: content types, drawing surfaces, script balance, own routes only, no network references, alias, unknown asset; full suite 1061 OK | committed, published |
+| 46 | 16 | SVG baseline and budget figures | 013fb08 | feat: draw the baseline comparison and the budget curve as vector SVG | src/rbco/figures/svg.py, tests/test_figures/test_svg.py | 17 fixtures parsing the XML: one bar and hatch per method, width order, interval marks, ink palette, escaped labels, monotone axes, rejections; full suite 1078 OK | committed, published |
+| 47 | 17 | LaTeX comparison table | 2c11239 | feat: write the comparison table as LaTeX from stored summary rows | src/rbco/figures/tables.py, tests/test_figures/test_tables.py | 8 fixtures: every special character escaped, booktabs rules, row count, caption and label escaping, digit control, rejections; full suite 1086 OK | committed, published |
+| 48 | 17 | Budget curve from real certificates and run assets | 1f52d61 | feat: compute the budget curve from real certificates and write run assets | src/rbco/figures/evidence.py, tests/test_figures/test_evidence.py | 9 fixtures: one point per budget, zero-budget witness equals the exact nominal risk, monotone bounds, unique and range checks, figure marks, assets from a real run, missing-file failure; full suite 1095 OK | committed, published |
+| 49 | 17 | One-command reproduction | f8eca02 | feat: rebuild every stored figure and table with one command | src/rbco/figures/reproduction.py, scripts/reproduce_all.py, tests/test_figures/test_reproduction.py | 8 fixtures: run discovery, three assets written and parsed, five budget marks, each missing input, script exit statuses 2 and 0; full suite 1103 OK | committed, published |
+| 50 | 18 | Repeated scaling measurements with spread | 80d6228 | feat: repeat the scaling measurements and report their spread | src/rbco/benchmarks/scaling.py, scripts/scaling_benchmark.py, tests/test_benchmarks/test_repeats.py, docs/development/RBCO_SCALING_REPORT.md | 8 fixtures on hand-computed spreads; measured five repetitions show about 50% relative spread and 0.88 s to 4.30 s at twelve coordinates, recorded in the report; full suite 1112 OK | committed, published |
 
 ## 5. Phase completion log
 
@@ -301,14 +311,50 @@ Phase 14 (RBCO-100 through RBCO-102): completed and published.
 - Full suite: 964 tests, OK. Repository checks: 7 passed, 0 failed.
 - Remote: origin/main contains c8f110f, 8231e8a, 622c4b9.
 
+Phase 15 (RBCO-104 through RBCO-106): completed and published.
+- RBCO-104: `rbco.datasets` loads an edge-list CSV into a validated scenario
+  and checksums a local data directory against the 120 GB ceiling.
+- RBCO-105: `rbco.reallocation.certificate` binds the chosen schedule and its
+  robust certificate into a verifiable, forgery-resistant object.
+- RBCO-106: `rbco.command_center.api` serves runs, results and summaries as
+  JSON over loopback with no new dependency.
+- Full suite: 1038 tests, OK. Repository checks: 7 passed, 0 failed.
+- Remote: origin/main contains f5c8a9d, a63440e, 7e601ee.
+
+Phase 16 (RBCO-107 through RBCO-109): completed and published.
+- RBCO-107: a scenario is described as JSON and routed from the API, with 404
+  and 400 for a bad family and a bad parameter.
+- RBCO-108: an offline command-centre page draws the scenario, steps the
+  horizon with a seeded replay and fills the comparison table.
+- RBCO-109: `rbco.figures` writes SVG baseline and budget figures by hand, with
+  hatching for black-and-white safety.
+- Full suite: 1078 tests, OK. Repository checks: 7 passed, 0 failed.
+- Remote: origin/main contains 64b8171, 95eac64, 013fb08.
+
+Phase 17 (RBCO-110 through RBCO-112): completed and published.
+- RBCO-110: LaTeX comparison tables with escaping.
+- RBCO-111: the budget curve is computed from real certificates and a stored
+  run's assets are written in one step.
+- RBCO-112: `scripts/reproduce_all.py` rebuilds every asset from stored results
+  and fails with status 2 when an input is missing.
+- Full suite: 1103 tests, OK. Repository checks: 7 passed, 0 failed.
+- Remote: origin/main contains 2c11239, 1f52d61, f8eca02.
+
+Phase 18 started (RBCO-113): repeated scaling measurements with spread.
+- RBCO-113: `summarise_repeats` and `--repeats`; the report records a measured
+  five-repetition table and states that the spread is about 50% relative.
+- Full suite: 1112 tests, OK. Repository checks: 7 passed, 0 failed.
+- Remote: origin/main contains 80d6228.
+
 ## 6. Cumulative counts
 
 - First programme completed: 60 commits.
-- This programme: 40 of 90 committed (40 milestones + recording and handoff
+- This programme: 50 of 90 committed (50 milestones + recording and handoff
   commits).
-- Cumulative: 100 of 150 committed.
-- Phase 15 is in progress: RBCO-103 is published; RBCO-104 (dataset adapter and
-  checksummed cache) and RBCO-105 (schedule certificate binding) are next.
+- Cumulative: 110 of 150 committed.
+- Every item in `docs/EXPANSION_BACKLOG.md` is now done. The next milestones
+  must be chosen from the conditional list or from a fresh audit; the backlog
+  is no longer a queue with remaining entries.
 - Phase 12 published two code milestones and one audit posture. The audit was
   also the last pass over the originally recorded candidate list, so the
   remaining 57 milestones of this programme come from
@@ -852,6 +898,25 @@ Phase 14 (RBCO-100 through RBCO-102): pushed to origin/main.
 - Repository checks 7 passed, 0 failed before each push; full suite 936, 964,
   then 964 tests, OK.
 
+Phase 15 (RBCO-104 through RBCO-106): pushed to origin/main.
+- Push range b2a773f..f5c8a9d, f5c8a9d..a63440e, and a63440e..7e601ee.
+- Repository checks 7 passed, 0 failed before each push; full suite 1009, 1021,
+  then 1038 tests, OK.
+
+Phase 16 (RBCO-107 through RBCO-109): pushed to origin/main.
+- Push range 7e601ee..64b8171, 64b8171..95eac64, and 95eac64..013fb08.
+- Repository checks 7 passed, 0 failed before each push; full suite 1053, 1061,
+  then 1078 tests, OK.
+
+Phase 17 (RBCO-110 through RBCO-112): pushed to origin/main.
+- Push range 013fb08..2c11239, 2c11239..1f52d61, and 1f52d61..f8eca02.
+- Repository checks 7 passed, 0 failed before each push; full suite 1086, 1095,
+  then 1103 tests, OK.
+
+Phase 18 (RBCO-113): pushed to origin/main.
+- Push range f8eca02..80d6228.
+- Repository checks 7 passed, 0 failed; full suite 1112 tests, OK.
+
 Phase 12 (RBCO-094, RBCO-095, with RBCO-096 recorded as an audit posture):
 pushed to origin/main.
 - Push range 50632ef..c98b83e and c98b83e..5b39c38 (main -> main).
@@ -1295,3 +1360,31 @@ generators), and EB-13 (one-command reproduction).
 is published as `59f524a`; row 40, the counts (40 of 90, 100 of 150), and the
 backlog status were recorded in the docs commit that follows it. Phase 15
 continues with EB-08 (RBCO-104) and EB-09 (RBCO-105).
+
+## 17. Session handoff (2026-12-09, end of Phase 18 start)
+
+**State carried forward.** Last completed milestone: RBCO-113. Milestones
+committed: 50 of 90. Cumulative: 110 of 150. Full suite 1112 tests, OK.
+Repository checks 7 passed, 0 failed. Local `main` equals `origin/main` after
+the RBCO-113 push (`80d6228`).
+
+**What Phases 15 to 18 added.** An edge-list dataset adapter with a checksummed
+size-accounted cache; a verifiable outer schedule certificate; a dependency-free
+JSON API over stored runs, a scenario data model, and an offline command-centre
+page; SVG figures and LaTeX tables written from stored results; a budget curve
+computed from real certificates; one-command reproduction; and repeated scaling
+measurements whose measured spread is now in the report.
+
+**Backlog state.** Every item in `docs/EXPANSION_BACKLOG.md` is done. There is no
+remaining queued item, so the next milestone must come from a fresh audit of the
+repository or from the conditional list (GPU backend, second uncertainty family,
+relaxation for larger coordinate counts). Those conditional items each need a
+dependency decision, and the GPU one needs a measured benefit before it may be
+added; do not start one without recording that decision in `docs/_decisions.md`.
+
+**Measured numbers that matter.** The repeated scaling runs show about 50%
+relative spread, so only order-of-magnitude claims are supported: exact
+evaluation is exponential in the coordinate count, the certified search is
+sub-second at three to five coordinates, and the batched estimator costs tens to
+hundreds of nanoseconds per trial with a peak set by the batch size.
+
