@@ -308,8 +308,14 @@ def validate_model_domain(
                 )
             )
 
-    # Probability agreement.
+    # Probability agreement. A coordinate reported as missing above has no
+    # entry to compare, so it is skipped here; otherwise the report would
+    # stop with a KeyError part-way through the violation list, which is
+    # the opposite of what a one-pass reporting layer promises.
     for coordinate in expected:
+        if coordinate not in uncertainty_set.nominal_probabilities:
+            continue
+
         nominal = uncertainty_set.nominal_probabilities[coordinate]
         graph_probability = (
             graph_sequence.transition_snapshots[coordinate.time_index]
