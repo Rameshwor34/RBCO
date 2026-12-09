@@ -4,6 +4,12 @@ The figures are SVG text: deterministic, diffable, and testable by parsing.
 Hatching keeps them readable in black and white.
 """
 
+from rbco.figures.evidence import (
+    budget_curve,
+    scenario_budget_figure,
+    write_budget_figure,
+    write_run_assets,
+)
 from rbco.figures.tables import (
     comparison_table,
     latex_escape,
@@ -28,4 +34,8 @@ __all__ = [
     "comparison_table",
     "latex_escape",
     "write_table",
+    "budget_curve",
+    "scenario_budget_figure",
+    "write_budget_figure",
+    "write_run_assets",
 ]
