@@ -1,12 +1,119 @@
-This is a roadmap. Every reading and every figure here is checked against the
-code, the RNG, and the provenance lines that the code writes. Where the file
-claims a number, the same number can be reproduced from a committed hash. The
-checkpoint assumes the files in this archive are the ground truth; if a value
-looks wrong, the code is the source of the correction, not the other way
-around.
+# RBCO 90-milestone programme: status report
 
-## Position (2026-12-09)
+This is a roadmap and a report. Every reading and every figure here is
+checked against the code, the RNG, and the provenance lines that the code
+writes. Where the file claims a number, the same number can be reproduced
+from a committed hash. The checkpoint assumes the files in this archive are
+the ground truth; if a value looks wrong, the code is the source of the
+correction, not the other way around.
 
-The ledger records 50 milestones of 90, and the push from this session records
-RBCO-104 through RBCO-113 plus the backlog close. The expansion backlog has
-EB-01 to EB-23 done, and EB-24 is the only remaining queued check.
+## 1. Position (2026-12-09)
+
+The ledger records **60 of the 90 planned milestones**. The expansion
+backlog (`docs/EXPANSION_BACKLOG.md`) is **empty**: EB-01 to EB-24 are done,
+each with a check that failed before its change and passes after it. The
+remaining 30 milestones are not scheduled yet; they need a new audit, not a
+new promise.
+
+Counts read from the repository at commit `b8ab7c7`:
+
+| Reading | Value | How to reproduce |
+|---|---|---|
+| Milestones recorded | 60 of 90 | milestone rows in sections 3 and 4 |
+| Commits that name an `RBCO-NNN` milestone | 41 | `git log --grep='RBCO-[0-9]' --format=%H \| wc -l` |
+| Commits in the repository | 159 | `git rev-list --count HEAD` |
+| Test cases | 1213 | `python -m unittest discover -s tests` |
+| Repository checks | 9, all passing | `python scripts/check_repository.py` |
+
+The milestone count is a count of scheduled work items, not a count of
+commit hashes. Milestone IDs after EB-02 are placeholders in the numbering,
+so the IDs have gaps: RBCO-068, RBCO-071, RBCO-073 to RBCO-078, RBCO-080 and
+RBCO-085 to RBCO-093 were never assigned.
+
+## 2. What this session delivered
+
+Ten milestones, one commit each, each with its tests in the same commit and
+each pushed only after the full suite and the repository checks passed.
+
+| Milestone | Commit | What it added | Acceptance check that failed before it |
+|---|---|---|---|
+| RBCO-114 | `c406f8c` | Installed `rbco` command with `info` and `run` | an unknown command exits 2; a failed grid exits non-zero with one error line |
+| RBCO-115 | `55b375c` | `rbco replay` recomputes a stored cell and compares it | an edited risk value is named by cell and field, exit status 3 |
+| RBCO-116 | `c888933` | Results-schema validation for stored runs | a wrong header, a bad fraction, a bad status and a duplicate row are each rejected with the row number |
+| RBCO-117 | `7275ddf` | Worst-case attribution to edge-time coordinates | the parts sum to the worst-case risk; on the bilinear fixture each marginal is 0 and the interaction is 1/4 |
+| RBCO-118 | `32df7f3` | Exact deviation plan from a global budget | the plan sums to the budget, every deviation is in [0, 1], a budget above the coordinate count is rejected |
+| RBCO-119 | `c98c940` | Seeded percentile bootstrap interval | same seed gives the same interval; it holds the mean on a skewed fixture and narrows as the sample grows |
+| RBCO-120 | `1d0cb69` | Scaling curves as vector SVG from stored rows | one polyline per sweep with increasing abscissa; decade ticks; empty, duplicate or negative input rejected |
+| RBCO-121 | `88e854e` | Markdown run report from stored results | every method, the cell count and the commit; a pipe in a label is escaped; a missing file is an error |
+| RBCO-122 | `858eda6` | Cross-run comparison route in the API | two stored runs return aligned rows; fewer than two names give 400; an unknown run gives 404 |
+| RBCO-123 | `b8ab7c7` | Documentation consistency enforced by a check | the README dependency sentence matches `pyproject.toml` and all 14 modules in its structure section import; a doctored copy fails |
+
+The ten commits that closed the backlog before this session (RBCO-104 to
+RBCO-113) added the figure pipeline, the LaTeX table, the budget curve, the
+repeated scaling measurements, and the one-command rebuild.
+
+## 3. What the repository can now do
+
+Each statement names the level of evidence, as defined in
+`docs/research/evidence_classification.md`.
+
+- **Exact robust risk on small instances.** Fixed-tensor evaluation, Möbius
+  polynomial construction, Bernstein box bounds, branch and bound, a
+  certificate with rational bounds and a partition, and four independent
+  verification layers. Evidence: exact computation plus unit and adversarial
+  tests.
+- **Independent references.** Vertex enumeration, an exact bilinear
+  optimizer, a separate propagation simulator, a separate Möbius transform
+  and a membership-test feasibility model agree with the production code on
+  the tested cases. Evidence: computed agreement, not a proof.
+- **Stored-run integrity.** `rbco replay` recomputes a stored cell and names
+  every field that differs; `rbco validate` rejects a malformed header, a
+  non-rational fraction, an unknown status and a duplicate row.
+- **Reporting.** Bars, budget curve, scaling curves as SVG, a LaTeX table,
+  and a Markdown run report, all rebuilt from stored rows by one command.
+- **Uncertainty handling.** Exact budget arithmetic, canonical
+  serialization, coordinate identity, worst-case attribution and an exact
+  deviation plan.
+- **Statistics.** A normal interval and a seeded percentile bootstrap
+  interval.
+- **Read-only access.** A command-center API that lists stored runs and
+  compares two or more of them side by side.
+- **Repository discipline.** Nine structural checks over tracked files:
+  no cache or dataset artefacts, file size, compilation, credentials,
+  Markdown paths, README dependencies, README structure imports, and
+  `.gitignore` coverage.
+
+## 4. Reproduction
+
+```bash
+python -m venv .venv
+.venv/Scripts/python -m pip install -e .
+.venv/Scripts/python -m unittest discover -s tests
+.venv/Scripts/python scripts/check_repository.py
+```
+
+The suite takes about 80 seconds on the development desktop and ends with
+`Ran 1213 tests` and `OK`. The check script ends with
+`INFO 9 passed, 0 failed` and exits 0.
+
+## 5. What is not done
+
+- **30 of the 90 milestones.** No queue exists for them. The next step is an
+  audit of the tree, then a new backlog with acceptance tests.
+- **The outer optimization problem.** The capability schedule is an input.
+  Choosing the schedule that minimizes the worst-case risk is not
+  implemented.
+- **Calibration.** `p̂`, `p̄` and `Γ_U` are modelling inputs. The code does
+  not estimate them from data.
+- **Scale.** Branch and bound is exact and exponential in the coordinate
+  count; the default caps are 8 coordinates and 4096 nodes.
+- **Formal verification.** The argument is mathematical reasoning plus exact
+  computation on finite cases, not a machine-checked proof.
+
+## 6. How to continue
+
+Take the next audit, write new backlog items with one acceptance test each,
+and keep the rule that a milestone is done only when its check failed before
+the change and passes after it, in code that ran here. One commit per
+milestone, `RBCO-NNN` in the body, full suite and repository checks before
+each push.

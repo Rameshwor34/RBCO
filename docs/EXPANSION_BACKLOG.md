@@ -43,15 +43,19 @@ after it.
 | EB-18 | RBCO-117 | Attribution of the worst case to edge-time coordinates | the reported decomposition sums exactly to the worst-case risk; on the bilinear fixture each single-coordinate marginal is 0 and the interaction term is 1/4 | 2 | done (7275ddf) |
 | EB-19 | RBCO-118 | Turn a global budget into an exact deviation plan | the plan sums exactly to the budget, every deviation is in [0, 1], the order is deterministic, and a budget above the coordinate count is rejected | 1 | done (32df7f3) |
 | EB-20 | RBCO-119 | Seeded percentile bootstrap interval | the same seed gives the same interval, the interval contains the sample mean on a skewed fixture, and its width shrinks as the sample grows | 2 | done (c98c940) |
-| EB-21 | RBCO-120 | Scaling curve as vector SVG from stored rows | one polyline per sweep with increasing abscissa, tick labels matching the data order of magnitude, and a rejection of empty or negative input | 2 | queued |
-| EB-22 | RBCO-121 | Markdown run report from stored results | the report lists every method, the cell count and the commit; a pipe in a label is escaped; a missing results file is an error | 2 | queued |
+| EB-21 | RBCO-120 | Scaling curve as vector SVG from stored rows | one polyline per sweep with increasing abscissa, tick labels matching the data order of magnitude, and a rejection of empty or negative input | 2 | done (1d0cb69) |
+| EB-22 | RBCO-121 | Markdown run report from stored results | the report lists every method, the cell count and the commit; a pipe in a label is escaped; a missing results file is an error | 2 | done (88e854e) |
 | EB-23 | RBCO-122 | Cross-run comparison route in the API | two stored runs return aligned rows over a real request; fewer than two run names give 400; an unknown run gives 404 | 2 | done (858eda6) |
-| EB-24 | RBCO-123 | Documentation consistency enforced by a check | the README dependency sentence matches `pyproject.toml` and every module named in its structure section imports; the check fails on a doctored copy and passes on the repository | 2 | queued |
+| EB-24 | RBCO-123 | Documentation consistency enforced by a check | the README dependency sentence matches `pyproject.toml` and every module named in its structure section imports; the check fails on a doctored copy and passes on the repository | 2 | done (b8ab7c7) |
 
 ## Backlog status (2026-12-09)
 
-Items EB-01 to EB-23 are done. Item EB-24 is queued from the second
-audit and each has a check that fails before the change.
+Items EB-01 to EB-24 are done. The queue is empty. Every item landed with a
+check that failed before its change; each hash above is the commit that
+carries the item.
+
+A further audit is needed before more milestones can be queued: the ledger
+records 60 of the 90 planned milestones, so 30 remain unscheduled.
 
 Milestone IDs after EB-02 are placeholders in the numbering, not a promise:
 the ledger assigns the real ID when the item is committed, and the mapping is
