@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 from urllib.parse import parse_qs, urlparse
 
 from rbco.command_center.frontend import ASSETS
@@ -131,6 +131,7 @@ def run_summary(store: RunStore, run_id: str) -> dict[str, Any]:
 def compare_runs(
     store: RunStore,
     run_ids: Sequence[str],
+    only_common_cells: bool = False,
 ) -> dict[str, Any]:
     """Align two or more stored runs by method for side-by-side reading.
 
@@ -139,7 +140,15 @@ def compare_runs(
     list is the union in first-seen order, and a method that a run does not
     hold reports ``None`` rather than a zero, which would look like a
     measured risk of zero.
+
+    ``only_common_cells`` restricts every mean to the cells that all runs
+    share, so one run with an extra cell cannot shift the comparison. Each
+    run then also reports ``cells_used``, the number of cells behind its
+    mean, and the payload reports the flag.
     """
+
+    if not isinstance(only_common_cells, bool):
+        raise TypeError("only_common_cells must be a bool.")
 
     if len(run_ids) < 2:
         raise ApiError(400, "At least two runs are required to compare.")
@@ -147,25 +156,37 @@ def compare_runs(
     if len(set(run_ids)) != len(run_ids):
         raise ApiError(400, "A run cannot be compared with itself.")
 
+    rows_by_run = {run_id: store.results(run_id) for run_id in run_ids}
+    cell_sets = [
+        {row["cell_fingerprint"] for row in rows_by_run[run_id]}
+        for run_id in run_ids
+    ]
+    common = set.intersection(*cell_sets) if cell_sets else set()
+
     summaries = []
     per_run: dict[str, dict[str, float]] = {}
-    cell_sets: list[set[str]] = []
 
     for run_id in run_ids:
-        rows = store.results(run_id)
+        rows = rows_by_run[run_id]
         manifest = store.manifest(run_id)
-        methods = summarize_methods(rows)
+        used = [
+            row
+            for row in rows
+            if not only_common_cells or row["cell_fingerprint"] in common
+        ]
+        methods = summarize_methods(used)
         per_run[run_id] = {
             str(entry["method"]): float(entry["mean"])
             for entry in methods
         }
-        cell_sets.append({row["cell_fingerprint"] for row in rows})
         summaries.append(
             {
                 "run_id": run_id,
                 "commit": manifest.get("commit", "unknown"),
-                "cells": len(cell_sets[-1]),
+                "cells": len({row["cell_fingerprint"] for row in rows}),
                 "rows": len(rows),
+                "cells_used": len({row["cell_fingerprint"] for row in used}),
+                "rows_used": len(used),
             }
         )
 
@@ -176,11 +197,10 @@ def compare_runs(
             if name not in order:
                 order.append(name)
 
-    common = set.intersection(*cell_sets) if cell_sets else set()
-
     return {
         "runs": summaries,
         "common_cells": len(common),
+        "only_common_cells": only_common_cells,
         "methods": [
             {
                 "method": name,
@@ -238,8 +258,16 @@ def handle(store: RunStore, method: str, target: str) -> tuple[int, Any]:
             run_ids = [
                 name.strip() for name in text.split(",") if name.strip()
             ]
+            common = fixtures_query(query, "common")
 
-            return 200, compare_runs(store, run_ids)
+            if common not in (None, "0", "1"):
+                raise ApiError(400, "common must be 0 or 1.")
+
+            return 200, compare_runs(
+                store,
+                run_ids,
+                only_common_cells=common == "1",
+            )
 
         if path == f"{API_PREFIX}/scenarios":
             return 200, {"families": available_families()}

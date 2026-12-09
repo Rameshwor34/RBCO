@@ -191,7 +191,11 @@ def _compare(arguments: argparse.Namespace) -> int:
         return 2
 
     try:
-        payload = compare_runs(RunStore(Path(arguments.root)), names)
+        payload = compare_runs(
+            RunStore(Path(arguments.root)),
+            names,
+            only_common_cells=arguments.common_only,
+        )
     except (FileNotFoundError, ApiError) as error:
         message = getattr(error, "message", None) or str(error)
         print(f"ERROR {message}", file=sys.stderr)
@@ -200,10 +204,15 @@ def _compare(arguments: argparse.Namespace) -> int:
     for summary in payload["runs"]:
         print(
             f"run {summary['run_id']} commit {summary['commit']} "
-            f"cells {summary['cells']} rows {summary['rows']}"
+            f"cells {summary['cells']} rows {summary['rows']} "
+            f"cells used {summary['cells_used']}"
         )
 
     print(f"common cells {payload['common_cells']}")
+    print(
+        "restricted to common cells "
+        + ("yes" if payload["only_common_cells"] else "no")
+    )
 
     run_ids = [summary["run_id"] for summary in payload["runs"]]
     width = max(
@@ -443,6 +452,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--runs",
         required=True,
         help="comma-separated run names, at least two",
+    )
+    compare.add_argument(
+        "--common-only",
+        action="store_true",
+        help="restrict every mean to the cells that all runs share",
     )
     compare.set_defaults(handler=_compare)
 
