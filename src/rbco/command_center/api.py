@@ -25,6 +25,7 @@ from urllib.parse import parse_qs, urlparse
 from rbco.command_center.frontend import ASSETS
 from rbco.command_center.scenarios import (
     available_families,
+    diagnostics_payload,
     scenario_payload,
 )
 from rbco.experiments.runner import MANIFEST_NAME, RESULTS_NAME, read_results
@@ -275,10 +276,13 @@ def handle(store: RunStore, method: str, target: str) -> tuple[int, Any]:
         scenario_prefix = f"{API_PREFIX}/scenarios/"
 
         if path.startswith(scenario_prefix):
-            family = path[len(scenario_prefix):]
+            family, _, action = path[len(scenario_prefix):].partition("/")
 
             if family not in SCENARIO_FAMILIES:
                 raise ApiError(404, f"Unknown scenario family: {family!r}.")
+
+            if action not in ("", "diagnostics"):
+                raise ApiError(404, f"No route for {path!r}.")
 
             arguments = {}
 
@@ -311,6 +315,9 @@ def handle(store: RunStore, method: str, target: str) -> tuple[int, Any]:
                     400,
                     f"Cannot build scenario: {exc}",
                 ) from exc
+
+            if action == "diagnostics":
+                return 200, diagnostics_payload(scenario)
 
             return 200, scenario_payload(scenario)
 

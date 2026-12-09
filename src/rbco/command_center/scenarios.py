@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from rbco.graphs.types import GraphSequence, PropagationEdge
+
 from rbco.scenarios.generators import Scenario
 
 
@@ -90,6 +91,23 @@ def scenario_payload(scenario: Scenario) -> dict[str, Any]:
         ),
         "nodes": nodes,
         "transitions": transitions,
+    }
+
+
+def diagnostics_payload(scenario: Scenario) -> dict[str, Any]:
+    """Return the temporal diagnostics of one scenario as JSON data."""
+
+    if not isinstance(scenario, Scenario):
+        raise TypeError("scenario must be a Scenario.")
+
+    from rbco.graphs.diagnostics import summarize_temporal_graph
+
+    diagnostics = summarize_temporal_graph(scenario.graph)
+
+    return {
+        "family": scenario.family,
+        "seed": scenario.seed,
+        "diagnostics": diagnostics.as_dict(),
     }
 
 

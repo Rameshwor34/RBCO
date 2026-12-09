@@ -6,6 +6,7 @@ stdlib wrapper. Nothing binds to anything except loopback.
 
 from rbco.command_center.scenarios import (
     available_families,
+    diagnostics_payload,
     scenario_payload,
 )
 from rbco.command_center.api import (
@@ -29,5 +30,6 @@ __all__ = [
     "run_summary",
     "serve",
     "available_families",
+    "diagnostics_payload",
     "scenario_payload",
 ]
