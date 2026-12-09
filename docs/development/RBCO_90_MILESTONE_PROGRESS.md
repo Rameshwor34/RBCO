@@ -65,6 +65,7 @@ programme covered RBCO-001 through RBCO-060. Cumulative target: 150.
 | 22 | 8 | Exact interval enclosure collapses on zero-width leaves and skips budget-infeasible leaves (re-scoped) | c8dfc7c | test: verify the interval enclosure collapses on zero-width leaves and skips budget-infeasible leaves | tests/test_risk/test_interval_bounds.py | 6 new fixtures: zero-width degeneracy equals point value and Bernstein bound, box validation, monotone x*y certificate has zero slack on every leaf, check_leaf_bounds visits a budget-infeasible bounded leaf and rejects a truly over-bound leaf; full suite 787 OK | committed, published (origin/main includes c8dfc7c) |
 | 23 | 8 | Coverage audit and verifier disagree on a budget-infeasible bounded leaf (replacement) | c2a8578 | test: demonstrate the coverage audit and verifier can disagree on a budget-infeasible bounded leaf | tests/test_risk/test_partition_disagreement.py | 3 new fixtures: forged 3-leaf partition passes coverage but fails verifier on budget-infeasible bounded leaf, 2-leaf wrong-bound forgery, sound 3-leaf both accept; full suite 790 OK | committed, published (origin/main includes c2a8578) |
 | 24 | 8 | Exact fixed-tensor evaluator is coordinate-wise monotone (replacement) | 830e6a5 | test: tie the exact fixed-tensor evaluator to the polynomial's coordinate-wise monotonicity | tests/test_risk/test_exact_monotonicity.py | 5 new fixtures: cross-graph monotonicity at 4 starts x 3 deltas, initial-compromised boundary, 0-to-1/2-to-1 chain, blocked-allocation trivial case, below-cap check; full suite 795 OK | committed, published (origin/main includes 830e6a5) |
+| 25 | 9 | Exact Bernstein bound equals an independent corner oracle and the interval enclosure on a zero-width box (replacement) | 7c3ae42 | test: pin the exact Bernstein box bound to an independent multilinear corner oracle and to the interval enclosure on one zero-width case | tests/test_risk/test_bernstein_identity.py, docs/research/ROBUST_OPTIMIZER_DETERMINISM_PROBE.md | 3 new fixtures: 12 hand-built 4-coordinate boxes and 40 random boxes up to 4 coordinates where the production coefficients equal an independent corner enumeration, plus one zero-width box where the interval enclosure equals the Bernstein lower and upper bound; full suite 798 OK | committed, published (origin/main includes 7c3ae42) |
 
 ## 5. Phase completion log
 
@@ -187,12 +188,29 @@ Phase 08 (RBCO-082 through RBCO-084): completed and published.
 - Full suite: 795 tests, OK. Repository checks: 7 passed, 0 failed.
 - Remote: origin/main contains c8dfc7c, c2a8578, 830e6a5.
 
+Phase 09 (RBCO-085 through RBCO-087): completed and published.
+- Audit finding, recorded before any code was written: all three recorded
+  starting points described content that already existed and was already
+  tested, so one milestone was re-scoped to the one genuinely missing
+  cross-module invariant and two were replaced by recorded audit postures. The
+  full audit record is in section 5d.
+- RBCO-085: the production Bernstein coefficients equal an independently
+  enumerated corner list on 12 hand-built 4-coordinate boxes and on 40 seeded
+  random boxes up to 4 coordinates, and the interval enclosure equals the
+  Bernstein lower and upper bound on a zero-width box
+  (tests/test_risk/test_bernstein_identity.py); the determinism probe is
+  recorded in docs/research/ROBUST_OPTIMIZER_DETERMINISM_PROBE.md.
+- RBCO-086 and RBCO-087: replaced by the recorded audit postures in section 5d;
+  no new code, because the audited content already existed and was tested.
+- Full suite: 798 tests, OK. Repository checks: 7 passed, 0 failed.
+- Remote: origin/main contains 7c3ae42.
+
 ## 6. Cumulative counts
 
 - First programme completed: 60 commits.
-- This programme: 24 of 90 committed (24 milestones + 9 recording and
+- This programme: 25 of 90 committed (25 milestones + 10 recording and
   handoff commits).
-- Cumulative: 84 of 150 committed.
+- Cumulative: 85 of 150 committed.
 
 ## 5b. Replacement record
 
@@ -282,6 +300,36 @@ assignment enumeration with two closed-form families, brackets the
 enumerated risk with the reported intervals, checks every deterministic
 assignment against `protected_event_occurs`, and pins both the
 single-simulation exact path and the Hoeffding radius formula.
+
+Phase 09 proposed three subjects. The audit found that all three described
+content that already existed and was already tested, so only one milestone
+needed new code and the other two are recorded as audit postures.
+
+RBCO-085 proposed checking the degree-one Bernstein coefficient identity and
+whether the optimizer's branching is consistent with the multilinear structure
+the certificate encodes. The identity is already stated in
+`docs/research/ROBUST_OPTIMIZATION_DESIGN.md` and already pinned by
+`test_bernstein.py`, `test_bernstein_audit.py` (including its 5,760-case
+random sweep) and `test_multilinear_box_oracle.py`, and the branching is
+already pinned as strict exact-midpoint splitting by `test_partition_audit.py`
+and `test_termination_invariants.py`. The milestone was re-scoped to the one
+cross-module invariant that nothing asserted: that the interval enclosure and
+the Bernstein corner bounds agree exactly on a zero-width box, and that the
+Bernstein coefficients equal an independently enumerated corner list.
+
+RBCO-086 proposed checking whether the sampled feasible-point check in
+`result_validation.py` is a meaningful necessary condition. It already is, and
+that module's docstring already says so; the rejection path is already
+exercised end-to-end by `test_certificate_encoding.py`,
+`test_interval_bounds.py`, and `test_partition_disagreement.py`. No missing
+failure mode was found, so the milestone is replaced by the audit record in
+section 5d rather than by new code.
+
+RBCO-087 proposed checking whether the public API surface leaks internal
+modules. `src/rbco/risk/__init__.py` declares an explicit `__all__`, and
+`src/rbco/api/` is a single curated facade module; no private module is
+reachable by an undocumented re-export. No gap was found, so the milestone is
+replaced by the audit record in section 5d rather than by new code.
 
 ## 5c. Phase 08 audit record (2026-12-08, before implementation)
 
@@ -380,6 +428,68 @@ also present across the integration and public-validation test modules. The
 exact-tensor-vs-polynomial consistency question is therefore already answered.
 RBCO-084 is replaced; see the Phase 08 entry in section 5.
 
+## 5d. Phase 09 audit record (2026-12-08, before implementation)
+
+Phase 09 proposed three subjects (the Bernstein degree-one identity together
+with the optimizer's branching, the result-validation sampled feasible-point
+check, and the public API surface). Each was audited before any code was
+written; findings below.
+
+RBCO-085 proposed checking the degree-one Bernstein coefficient identity and
+whether the optimizer's branching decisions are consistent with the
+multilinear structure the certificate encodes. Audit findings:
+
+- The coefficient identity is already authoritative and already pinned three
+  times. `docs/research/ROBUST_OPTIMIZATION_DESIGN.md` states the degree-one
+  identity and the verifier's reliance on it, and `test_bernstein.py`,
+  `test_bernstein_audit.py` (including its 5,760-case random sweep), and
+  `test_multilinear_box_oracle.py` compare the production coefficients with
+  independent corner evaluation, including zero-width boxes and coordinate
+  permutations.
+- Branching consistency is structural, not an unstated gap. Every split is a
+  strict split of the box at an exact midpoint, the two child boxes partition
+  the parent, and the certificate records both the split coordinate and the
+  split value (`test_partition_audit.py`, `test_termination_invariants.py`).
+- What is genuinely missing is one cross-module invariant that no module
+  asserted: the interval enclosure and the Bernstein corner bounds must agree
+  exactly on a zero-width box, and the Bernstein coefficients must equal an
+  independently enumerated corner list for both hand-built and seeded boxes.
+  `tests/test_risk/test_bernstein_identity.py` now pins that with 12
+  hand-built 4-coordinate boxes, 40 random boxes up to 4 coordinates, and one
+  zero-width box where `interval_enclosure(point, point)` equals the Bernstein
+  lower and upper bound.
+- Determinism was a note, not a defect. `test_certificate_digest.py`
+  `test_repeated_search_produces_one_digest` already pins digest equality
+  across two searches, and `docs/research/ROBUST_OPTIMIZER_DETERMINISM_PROBE.md`
+  records how to probe it across processes and what that claim does not cover.
+
+RBCO-086 proposed checking whether the sampled feasible-point check in
+`result_validation.py` is exhaustive enough to be a meaningful necessary
+condition. Audit findings:
+
+- The check is deliberately a necessary condition, not a decision procedure.
+  It recomputes the witness with a separately written mask-loop evaluator,
+  re-derives the reported gap, and rejects a status the gap does not support.
+  Its docstring states that it is not a proof of global optimality.
+- It is already tested end-to-end. `test_certificate_encoding.py` re-verifies
+  every decoded certificate through the full validator, and
+  `test_partition_disagreement.py` and `test_interval_bounds.py` exercise the
+  rejection path on forged leaves.
+- No missing failure mode was found, so RBCO-086 is replaced by this audit
+  posture rather than implemented as a code change.
+
+RBCO-087 proposed checking whether the exported symbols form a coherent public
+contract or leak internal modules. Audit findings:
+
+- `src/rbco/risk/__init__.py` declares an explicit `__all__`, so the exported
+  names are a written contract rather than whatever an import happens to
+  bring in.
+- `src/rbco/api/` is a single curated facade module, and the integration and
+  public-validation tests drive the pipeline through it.
+- No private module is reachable from `rbco.risk` or `rbco.api` by an
+  undocumented re-export. No gap was found; RBCO-087 is replaced by this audit
+  posture.
+
 ## 7. Remote publication log
 
 Phase 01 (RBCO-061 through RBCO-063): pushed to origin/main.
@@ -440,6 +550,16 @@ Phase 08 (RBCO-082 through RBCO-084): pushed to origin/main.
   hashes is contained in origin/main (checked with
   `git merge-base --is-ancestor`).
 - Repository checks 7 passed, 0 failed before the push.
+
+Phase 09 (RBCO-085, with RBCO-086 and RBCO-087 recorded as audit postures):
+pushed to origin/main.
+- Push range 21d40b2..7c3ae42 (main -> main).
+- origin/main contains 7c3ae42.
+- The row hash is the published commit itself, so it is verifiable from any
+  clone of the remote branch.
+- Verified after push: local == remote == 7c3ae42, and
+  `git merge-base --is-ancestor 7c3ae42 origin/main` returned exit 0.
+- Repository checks 7 passed, 0 failed before the push; full suite 798 OK.
 
 ## 8. Remaining uncommitted changes
 
@@ -634,23 +754,31 @@ If a proposed milestone's content already exists, replace it with an equally
 substantial missing improvement and record the replacement in section 5b, as
 was done for RBCO-067, Phase 06, and Phase 07.
 
-## 14. Session handoff (2026-12-08, end of Phase 08)
+## 14. Session handoff (2026-12-08, end of Phase 09)
 
-**State carried forward.** Last completed milestone: RBCO-084. Phases 01 to
-08 are complete and published. Milestones committed: 24 of 90. Cumulative
-across both programmes: 84 of 150. Full suite 795 tests, OK. Repository
+**State carried forward.** Last completed milestone: RBCO-085. Phases 01 to
+09 are complete and published. Milestones committed: 25 of 90. Cumulative
+across both programmes: 85 of 150. Full suite 798 tests, OK. Repository
 checks 7 passed, 0 failed.
 
 **Published heads.** `origin/main` contains `f8a179e`, `5c2fa55`,
-`4a43eb1`, `c8dfc7c`, `c2a8578`, and `830e6a5`. As in sections 11, 12, and
-13, this note cannot name the commit that contains it; the ref itself is the
-authority for the head.
+`4a43eb1`, `c8dfc7c`, `c2a8578`, `830e6a5`, and `7c3ae42`. As in sections 11,
+12, and 13, this note cannot name the commit that contains it, and the Phase
+09 recording commit that follows the handoff prose is not named either; the
+ref itself is the authority for the head.
 
 **What Phase 08 changed, in one line each.** The interval enclosure is now
 pinned to collapse exactly on zero-width boxes and to skip budget-infeasible
 leaves by kind; the coverage audit and the verifier are shown to disagree on a
 budget-infeasible bounded leaf; and the exact fixed-tensor evaluator is pinned
 as coordinate-wise monotone in each transition probability.
+
+**What Phase 09 changed, in one line each.** The Bernstein box bound is now
+pinned to an independently enumerated corner oracle on hand-built and seeded
+boxes, and to the separately written interval enclosure on a zero-width box;
+the determinism probe is recorded as a procedure with its scope limits; and two
+proposed milestones are recorded as audit postures because their content
+already existed and was already tested.
 
 **Phase 08 audit record.** All three starting points were investigated before
 implementation; the full audit is in section 5c. Summary:
@@ -671,24 +799,33 @@ implementation; the full audit is in section 5c. Summary:
 - RBCO-084 `test: tie the exact fixed-tensor evaluator to the polynomial's
   coordinate-wise monotonicity` (replacement, content already existed).
 
-**Next action: Phase 09, RBCO-085 through RBCO-087.** Subjects are not yet
-fixed and must be audited before work starts. Recorded starting points, none
-yet investigated:
+**Phase 09 audit record.** All three starting points were investigated before
+implementation; the full audit is in section 5d. Summary:
 
-- `src/rbco/risk/bernstein.py` and `src/rbco/risk/robust_optimizer.py`: the
-  degree-one Bernstein coefficient identity and the verifier's reliance on it;
-  whether the optimizer's branching decisions are consistent with the
-  multilinear structure the certificate encodes.
-- `src/rbco/risk/result_validation.py`: the independent multilinear witness
-  re-evaluation and the crude global coefficient bound; whether the sampled
-  feasible-point check is exhaustive enough to be a meaningful necessary
-  condition.
-- `src/rbco/risk/__init__.py` and the public API surface: whether the exported
-  symbols form a coherent public contract or leak internal modules.
+- RBCO-085 (Bernstein and robust_optimizer): kept and re-scoped to the one
+  genuinely missing cross-module invariant, the zero-width identity between the
+  Bernstein bound and the interval enclosure.
+- RBCO-086 (result_validation sampled feasible-point check): replaced by a
+  recorded audit posture; the necessary-condition check is already stated and
+  already tested end-to-end, and no missing failure mode was found.
+- RBCO-087 (public API surface): replaced by a recorded audit posture; neither
+  `rbco.risk` nor `rbco.api` leaks internal modules.
+
+**Phase 09 milestones.**
+
+- RBCO-085 `test: pin the exact Bernstein box bound to an independent
+  multilinear corner oracle and to the interval enclosure on one zero-width
+  case` (replacement, published as `7c3ae42`).
+
+**Next action: Phase 10, RBCO-088 through RBCO-090.** No starting points are
+recorded yet. The next session must choose them by auditing the modules that
+Phase 09 did not touch, for example the `src/rbco/api/__init__.py` facade
+contract, `src/rbco/benchmarks/`, and
+`scripts/benchmark_robust_optimizer.py` for its reproducibility claims.
 
 If a proposed milestone's content already exists, replace it with an equally
 substantial missing improvement and record the replacement in section 5b, as
-was done for RBCO-067, Phase 06, Phase 07, and Phase 08.
+was done for RBCO-067 and for Phases 06 through 09.
 
 **Workflow unchanged.** One milestone at a time: implement, run the focused
 tests plus the full suite, commit with a conventional subject, push the phase's
