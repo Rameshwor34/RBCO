@@ -66,6 +66,9 @@ programme covered RBCO-001 through RBCO-060. Cumulative target: 150.
 | 23 | 8 | Coverage audit and verifier disagree on a budget-infeasible bounded leaf (replacement) | c2a8578 | test: demonstrate the coverage audit and verifier can disagree on a budget-infeasible bounded leaf | tests/test_risk/test_partition_disagreement.py | 3 new fixtures: forged 3-leaf partition passes coverage but fails verifier on budget-infeasible bounded leaf, 2-leaf wrong-bound forgery, sound 3-leaf both accept; full suite 790 OK | committed, published (origin/main includes c2a8578) |
 | 24 | 8 | Exact fixed-tensor evaluator is coordinate-wise monotone (replacement) | 830e6a5 | test: tie the exact fixed-tensor evaluator to the polynomial's coordinate-wise monotonicity | tests/test_risk/test_exact_monotonicity.py | 5 new fixtures: cross-graph monotonicity at 4 starts x 3 deltas, initial-compromised boundary, 0-to-1/2-to-1 chain, blocked-allocation trivial case, below-cap check; full suite 795 OK | committed, published (origin/main includes 830e6a5) |
 | 25 | 9 | Exact Bernstein bound equals an independent corner oracle and the interval enclosure on a zero-width box (replacement) | 7c3ae42 | test: pin the exact Bernstein box bound to an independent multilinear corner oracle and to the interval enclosure on one zero-width case | tests/test_risk/test_bernstein_identity.py, docs/research/ROBUST_OPTIMIZER_DETERMINISM_PROBE.md | 3 new fixtures: 12 hand-built 4-coordinate boxes and 40 random boxes up to 4 coordinates where the production coefficients equal an independent corner enumeration, plus one zero-width box where the interval enclosure equals the Bernstein lower and upper bound; full suite 798 OK | committed, published (origin/main includes 7c3ae42) |
+| 26 | 10 | Benchmark audit sweep pinned to its verified certificates and analytical optima | 339479c | test: pin the benchmark audit sweep and run the skipped benchmark tests | tests/test_benchmarks/test_audit_sweep.py, tests/test_benchmarks/__init__.py | 5 new fixtures: the five documented cases, every certificate verified with its analytical optimum enclosed, the mixed interior optimum at 1/2, the single node-limited case as resource_limit with a gap above the tolerance, and summary aggregates matching the rows. The package marker also makes eight previously skipped benchmark schema tests run; full suite 811 OK | committed, published (origin/main includes 339479c) |
+| 27 | 10 | Benchmark memory report and process RSS helper contract (re-scoped) | 91853ce | test: pin the benchmark memory report and the process RSS helper contract | tests/test_benchmarks/test_memory_report.py | 7 new fixtures: tracing limited to N in {2, 3}, a positive tracemalloc peak on every row, RSS as a positive count or `unavailable` and never zero, every row still verified, the measure-memory and audit-sweep combination, and the helper returning a positive byte count or None; full suite 818 OK | committed, published (origin/main includes 91853ce) |
+| 28 | 10 | Curated facade exports the certificate encoding and digest (re-scoped) | 5a606f0 | feat: export the certificate encoding and digest from the curated facade and pin the facade contract | src/rbco/api/__init__.py, tests/test_public_api_contract.py | 6 new fixtures: no module is exported, every exported class or function is defined outside the facade, the risk package exports only its own definitions, the facade re-exports the same objects, the certificate lifecycle is exported, and a facade-only encode/decode/digest/verify round trip; full suite 825 OK | committed, published (origin/main includes 5a606f0) |
 
 ## 5. Phase completion log
 
@@ -205,12 +208,29 @@ Phase 09 (RBCO-085 through RBCO-087): completed and published.
 - Full suite: 798 tests, OK. Repository checks: 7 passed, 0 failed.
 - Remote: origin/main contains 7c3ae42.
 
+Phase 10 (RBCO-088 through RBCO-090): completed and published.
+- Audit finding, recorded before any code was written: all three starting
+  points were kept. The audit found a repository defect (the benchmark test
+  package had no `__init__.py`, so eight tests never ran), an unpinned audit
+  sweep, an unpinned memory report, and an incomplete facade export set. The
+  full audit record is in section 5e.
+- RBCO-088: the five audit-sweep cases are pinned to their verified
+  certificates and their analytical optima, and the benchmark test package is
+  discoverable again (tests/test_benchmarks/test_audit_sweep.py).
+- RBCO-089: the memory report and the process RSS helper contract are pinned
+  (tests/test_benchmarks/test_memory_report.py).
+- RBCO-090: the curated facade exports the certificate encoding and digest,
+  and its contract is pinned including a facade-only round trip
+  (src/rbco/api/__init__.py, tests/test_public_api_contract.py).
+- Full suite: 825 tests, OK. Repository checks: 7 passed, 0 failed.
+- Remote: origin/main contains 339479c, 91853ce, 5a606f0.
+
 ## 6. Cumulative counts
 
 - First programme completed: 60 commits.
-- This programme: 25 of 90 committed (25 milestones + 10 recording and
+- This programme: 28 of 90 committed (28 milestones + 11 recording and
   handoff commits).
-- Cumulative: 85 of 150 committed.
+- Cumulative: 88 of 150 committed.
 
 ## 5b. Replacement record
 
@@ -330,6 +350,33 @@ modules. `src/rbco/risk/__init__.py` declares an explicit `__all__`, and
 `src/rbco/api/` is a single curated facade module; no private module is
 reachable by an undocumented re-export. No gap was found, so the milestone is
 replaced by the audit record in section 5d rather than by new code.
+
+Phase 10 proposed three subjects, and the audit kept all three. Two were
+re-scoped to the observable contract that was actually missing, and one
+repository defect had to be fixed before any of the new tests could run.
+
+RBCO-088 proposed pinning the benchmark script's reproducibility claims. The
+script is correct: the audit sweep reproduces section 3 of
+`docs/development/RBCO_BENCHMARK_REPORT.md` exactly, including the mixed
+fixture at `1/2` and the 64-node chain case at `9/256..1`. The audit found two
+defects instead. `tests/test_benchmarks/` had no `__init__.py`, so
+`unittest discover` skipped the whole directory and eight existing schema
+tests had never run. And no test ran `--audit-sweep` at all, so the report's
+section 3 claims were unpinned. Both are fixed by RBCO-088.
+
+RBCO-089 proposed pinning `src/rbco/benchmarks/`. The helper is small and its
+docstring is accurate, but nothing tested its contract, and the
+`--measure-memory` path behind section 4 of the report was unpinned too. The
+milestone was re-scoped to that path plus the helper's return contract.
+
+RBCO-090 proposed checking whether the exported symbols form a coherent
+public contract. The facade was coherent but incomplete: it did not export
+`certificate_to_dict`, `certificate_from_dict`, `certificate_to_json`,
+`certificate_from_json`, or `certificate_sha256`. A caller using only
+`rbco.api` could obtain and verify a certificate but could not store,
+reload, or fingerprint one, which contradicts the portability added by
+RBCO-077 and RBCO-080. The milestone was re-scoped to closing that gap and
+pinning the contract.
 
 ## 5c. Phase 08 audit record (2026-12-08, before implementation)
 
@@ -490,6 +537,56 @@ contract or leak internal modules. Audit findings:
   undocumented re-export. No gap was found; RBCO-087 is replaced by this audit
   posture.
 
+## 5e. Phase 10 audit record (2026-12-08, before implementation)
+
+Phase 10 proposed three subjects (the curated facade contract, the benchmark
+memory helpers, and the benchmark script's reproducibility claims). Each was
+audited before any code was written; findings below.
+
+RBCO-088 proposed pinning the benchmark script's reproducibility claims.
+Audit findings:
+
+- Running the script by hand reproduced section 3 of
+  `docs/development/RBCO_BENCHMARK_REPORT.md` exactly: chain-n2 gives
+  `1/4..32897/131072`, parallel-n2 with `1/2` gives
+  `29/64..476163/1048576`, the mixed fixture gives `1/2` as its certified
+  lower bound, the 64-node chain case gives `9/256..1` as `resource_limit`,
+  and the one-node parallel case gives `1/1` as `exact_optimum`.
+- A repository defect was found: `tests/test_benchmarks/` contained no
+  `__init__.py`. `python -m unittest discover -s tests` therefore skipped the
+  whole directory, so the eight schema tests in
+  `tests/test_benchmarks/test_output_schema.py` had never run in the suite and
+  the recorded count of 798 did not include them. Every other test package in
+  `tests/` has a marker module.
+- A coverage gap was found: no test ran `--audit-sweep`, so the five-case
+  table and the summary aggregates in section 3 were unpinned.
+
+RBCO-089 proposed pinning `src/rbco/benchmarks/`. Audit findings:
+
+- `process_rss_bytes` has a documented contract: a positive byte count, or
+  `None` when the platform has no supported measurement, and never zero.
+  Nothing tested it.
+- The `--measure-memory` path that section 4 of the report documents was also
+  unpinned: no test checked the `tracemalloc` header, the coordinate-count
+  restriction to `(2, 3)`, the positive peak on every row, or the RSS column
+  format.
+- The genuine gap is therefore the observable contract of the memory report
+  and of the helper, not new measurement code.
+
+RBCO-090 proposed checking whether the exported symbols form a coherent
+public contract. Audit findings:
+
+- `rbco.api.__all__` is explicit, unique, and contains no module, and every
+  exported class or function is defined in a subpackage rather than in the
+  facade.
+- The export set was incomplete in one concrete way: `rbco.api` did not
+  export `certificate_to_dict`, `certificate_from_dict`,
+  `certificate_to_json`, `certificate_from_json`, or `certificate_sha256`.
+  A caller who follows the facade docstring can optimize and verify a proof,
+  but cannot store it, load it back, or fingerprint it, which defeats the
+  portability added by RBCO-077 and RBCO-080.
+- The genuine gap is that export set plus a contract test that pins it.
+
 ## 7. Remote publication log
 
 Phase 01 (RBCO-061 through RBCO-063): pushed to origin/main.
@@ -560,6 +657,16 @@ pushed to origin/main.
 - Verified after push: local == remote == 7c3ae42, and
   `git merge-base --is-ancestor 7c3ae42 origin/main` returned exit 0.
 - Repository checks 7 passed, 0 failed before the push; full suite 798 OK.
+
+Phase 10 (RBCO-088 through RBCO-090): pushed to origin/main.
+- Push ranges de43758..339479c, 339479c..91853ce, and 91853ce..5a606f0.
+- origin/main contains 339479c, 91853ce, and 5a606f0.
+- Row hashes are the published commits themselves, so they are verifiable
+  from any clone of the remote branch.
+- Verified after push: each of the three hashes is contained in origin/main
+  (checked with `git merge-base --is-ancestor`).
+- Repository checks 7 passed, 0 failed before each push; full suite 811, then
+  818, then 825 tests, OK.
 
 ## 8. Remaining uncommitted changes
 
@@ -754,18 +861,19 @@ If a proposed milestone's content already exists, replace it with an equally
 substantial missing improvement and record the replacement in section 5b, as
 was done for RBCO-067, Phase 06, and Phase 07.
 
-## 14. Session handoff (2026-12-08, end of Phase 09)
+## 14. Session handoff (2026-12-08, end of Phase 10)
 
-**State carried forward.** Last completed milestone: RBCO-085. Phases 01 to
-09 are complete and published. Milestones committed: 25 of 90. Cumulative
-across both programmes: 85 of 150. Full suite 798 tests, OK. Repository
+**State carried forward.** Last completed milestone: RBCO-090. Phases 01 to
+10 are complete and published. Milestones committed: 28 of 90. Cumulative
+across both programmes: 88 of 150. Full suite 825 tests, OK. Repository
 checks 7 passed, 0 failed.
 
 **Published heads.** `origin/main` contains `f8a179e`, `5c2fa55`,
-`4a43eb1`, `c8dfc7c`, `c2a8578`, `830e6a5`, and `7c3ae42`. As in sections 11,
-12, and 13, this note cannot name the commit that contains it, and the Phase
-09 recording commit that follows the handoff prose is not named either; the
-ref itself is the authority for the head.
+`4a43eb1`, `c8dfc7c`, `c2a8578`, `830e6a5`, `7c3ae42`, `339479c`,
+`91853ce`, and `5a606f0`. As in sections 11, 12, and 13, this note cannot
+name the commit that contains it, and the Phase 10 recording commit that
+follows the handoff prose is not named either; the ref itself is the
+authority for the head.
 
 **What Phase 08 changed, in one line each.** The interval enclosure is now
 pinned to collapse exactly on zero-width boxes and to skip budget-infeasible
@@ -779,6 +887,13 @@ boxes, and to the separately written interval enclosure on a zero-width box;
 the determinism probe is recorded as a procedure with its scope limits; and two
 proposed milestones are recorded as audit postures because their content
 already existed and was already tested.
+
+**What Phase 10 changed, in one line each.** The benchmark test package is
+discoverable again, so eight schema tests that had never run now run; the
+five-case audit sweep is pinned to its verified certificates and analytical
+optima; the memory report and the process RSS helper contract are pinned; and
+the curated facade now exports the certificate encoding and digest, with a
+contract test and a facade-only round trip.
 
 **Phase 08 audit record.** All three starting points were investigated before
 implementation; the full audit is in section 5c. Summary:
@@ -817,15 +932,37 @@ implementation; the full audit is in section 5d. Summary:
   multilinear corner oracle and to the interval enclosure on one zero-width
   case` (replacement, published as `7c3ae42`).
 
-**Next action: Phase 10, RBCO-088 through RBCO-090.** No starting points are
+**Phase 10 audit record.** All three starting points were investigated before
+implementation; the full audit is in section 5e. Summary:
+
+- RBCO-088 (benchmark script): kept, and found a real defect first. The
+  benchmark test package had no `__init__.py`, so eight tests were skipped by
+  discovery, and `--audit-sweep` was not tested at all.
+- RBCO-089 (memory helpers): kept and re-scoped to the memory report path and
+  the helper's documented return contract.
+- RBCO-090 (facade contract): kept and re-scoped; the facade was coherent but
+  did not export the certificate encoding or digest.
+
+**Phase 10 milestones.**
+
+- RBCO-088 `test: pin the benchmark audit sweep and run the skipped benchmark
+  tests` (kept, published as `339479c`).
+- RBCO-089 `test: pin the benchmark memory report and the process RSS helper
+  contract` (kept, re-scoped, published as `91853ce`).
+- RBCO-090 `feat: export the certificate encoding and digest from the curated
+  facade and pin the facade contract` (kept, re-scoped, published as
+  `5a606f0`).
+
+**Next action: Phase 11, RBCO-091 through RBCO-093.** No starting points are
 recorded yet. The next session must choose them by auditing the modules that
-Phase 09 did not touch, for example the `src/rbco/api/__init__.py` facade
-contract, `src/rbco/benchmarks/`, and
-`scripts/benchmark_robust_optimizer.py` for its reproducibility claims.
+Phase 10 did not touch, for example `src/rbco/propagation/engine.py` and its
+sampling path, `src/rbco/uncertainty/serialization.py` for canonical schema
+compatibility, `src/rbco/graphs/diagnostics.py`, and `src/rbco/risk/estimator.py`
+for the boundary between the exact and sampled paths.
 
 If a proposed milestone's content already exists, replace it with an equally
 substantial missing improvement and record the replacement in section 5b, as
-was done for RBCO-067 and for Phases 06 through 09.
+was done for RBCO-067 and for Phases 06 through 10.
 
 **Workflow unchanged.** One milestone at a time: implement, run the focused
 tests plus the full suite, commit with a conventional subject, push the phase's
