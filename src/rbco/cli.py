@@ -1,12 +1,13 @@
 """The installed command line: ``rbco``.
 
-Five commands, each a thin layer over a module that already has tests:
+Six commands, each a thin layer over a module that already has tests:
 
 - ``info``    report the version, the commit and the numeric backend;
 - ``run``     run a resumable experiment grid and print where it wrote;
 - ``replay``  recompute one stored cell and compare it to the stored row;
 - ``validate``check the manifest and the rows of a stored run;
-- ``compare`` align two or more stored runs by method side by side.
+- ``compare`` align two or more stored runs by method side by side;
+- ``verify``  replay every stored cell and report what reproduces.
 
 The command does no arithmetic of its own. It parses arguments, calls the
 library, prints one line per fact, and exits with a status that a script can
@@ -224,7 +225,37 @@ def _compare(arguments: argparse.Namespace) -> int:
     return 0
 
 
-COMMANDS = ("info", "run", "replay", "validate", "compare")
+def _verify(arguments: argparse.Namespace) -> int:
+    from rbco.experiments import verify_run
+
+    try:
+        report = verify_run(arguments.run)
+    except (FileNotFoundError, ValueError, TypeError) as error:
+        print(f"ERROR {error}", file=sys.stderr)
+        return 2
+
+    print(
+        f"run {report.directory} recorded commit {report.recorded_commit} "
+        f"current commit {report.current_commit}"
+    )
+
+    total = len(report.cells)
+    failed = report.mismatched_cells
+    print(f"cells total={total} verified={total - len(failed)} mismatched={len(failed)}")
+
+    for cell in failed:
+        for mismatch in cell.mismatches:
+            print(
+                f"MISMATCH cell={cell.fingerprint} family={cell.family} "
+                f"seed={cell.seed} method={mismatch.method} "
+                f"field={mismatch.field} stored={mismatch.stored} "
+                f"recomputed={mismatch.recomputed}"
+            )
+
+    return 0 if report.matches else 3
+
+
+COMMANDS = ("info", "run", "replay", "validate", "compare", "verify")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -323,6 +354,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="comma-separated run names, at least two",
     )
     compare.set_defaults(handler=_compare)
+
+    verify = subparsers.add_parser(
+        "verify",
+        help="replay every stored cell and report what reproduces",
+    )
+    verify.add_argument(
+        "--run",
+        required=True,
+        help="run directory holding manifest.json and results.csv",
+    )
+    verify.set_defaults(handler=_verify)
 
     return parser
 

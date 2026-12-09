@@ -23,6 +23,7 @@ from rbco.experiments.runner import (
     MANIFEST_NAME,
     RESULTS_NAME,
     Cell,
+    git_commit,
     problem_for_scenario,
     read_results,
 )
@@ -101,10 +102,26 @@ def _tolerance(manifest: Mapping[str, Any]) -> Fraction:
     return Fraction(numerator, denominator)
 
 
-def _cell(
-    manifest: Mapping[str, Any],
-    fingerprint: str | None,
-) -> Cell:
+@dataclass(frozen=True, slots=True)
+class RunVerification:
+    """The outcome of replaying every cell of one stored run."""
+
+    directory: Path
+    recorded_commit: str
+    current_commit: str
+    cells: tuple[ReplayReport, ...]
+
+    @property
+    def matches(self) -> bool:
+        return all(report.matches for report in self.cells)
+
+    @property
+    def mismatched_cells(self) -> tuple[ReplayReport, ...]:
+        return tuple(report for report in self.cells if not report.matches)
+
+
+
+def _cells(manifest: Mapping[str, Any]) -> list[Cell]:
     entries = manifest.get("cells")
 
     if not isinstance(entries, list) or not entries:
@@ -123,6 +140,15 @@ def _cell(
             )
 
         cells.append(Cell(family, seed, dict(parameters)))
+
+    return cells
+
+
+def _cell(
+    manifest: Mapping[str, Any],
+    fingerprint: str | None,
+) -> Cell:
+    cells = _cells(manifest)
 
     if fingerprint is None:
         return cells[0]
@@ -206,4 +232,28 @@ def replay_cell(
         seed=cell.seed,
         methods=tuple(methods),
         mismatches=tuple(mismatches),
+    )
+
+
+def verify_run(run_directory: str | Path) -> RunVerification:
+    """Replay every cell of a stored run and report what reproduces.
+
+    One cell at a time is not enough to answer "is this run honest?". This
+    walks the manifest's cell list in order, so the count of verified cells
+    is the count the manifest declares, not the count the results file
+    happens to hold.
+    """
+
+    directory = Path(run_directory)
+    manifest = _manifest(directory)
+    cells = _cells(manifest)
+    recorded = manifest.get("commit", "unknown")
+
+    return RunVerification(
+        directory=directory,
+        recorded_commit=recorded if isinstance(recorded, str) else "unknown",
+        current_commit=git_commit(),
+        cells=tuple(
+            replay_cell(directory, cell.fingerprint) for cell in cells
+        ),
     )

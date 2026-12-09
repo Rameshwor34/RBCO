@@ -25,7 +25,9 @@ from rbco.experiments.validation import (
 from rbco.experiments.replay import (
     FieldMismatch,
     ReplayReport,
+    RunVerification,
     replay_cell,
+    verify_run,
 )
 from rbco.experiments.runner import (
     CSV_FIELDS,
@@ -57,7 +59,9 @@ __all__ = [
     "read_results",
     "FieldMismatch",
     "ReplayReport",
+    "RunVerification",
     "replay_cell",
+    "verify_run",
     "CERTIFICATE_STATUSES",
     "MANIFEST_REQUIRED_FIELDS",
     "ValidationIssue",
