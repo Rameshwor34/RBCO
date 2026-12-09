@@ -69,6 +69,9 @@ programme covered RBCO-001 through RBCO-060. Cumulative target: 150.
 | 26 | 10 | Benchmark audit sweep pinned to its verified certificates and analytical optima | 339479c | test: pin the benchmark audit sweep and run the skipped benchmark tests | tests/test_benchmarks/test_audit_sweep.py, tests/test_benchmarks/__init__.py | 5 new fixtures: the five documented cases, every certificate verified with its analytical optimum enclosed, the mixed interior optimum at 1/2, the single node-limited case as resource_limit with a gap above the tolerance, and summary aggregates matching the rows. The package marker also makes eight previously skipped benchmark schema tests run; full suite 811 OK | committed, published (origin/main includes 339479c) |
 | 27 | 10 | Benchmark memory report and process RSS helper contract (re-scoped) | 91853ce | test: pin the benchmark memory report and the process RSS helper contract | tests/test_benchmarks/test_memory_report.py | 7 new fixtures: tracing limited to N in {2, 3}, a positive tracemalloc peak on every row, RSS as a positive count or `unavailable` and never zero, every row still verified, the measure-memory and audit-sweep combination, and the helper returning a positive byte count or None; full suite 818 OK | committed, published (origin/main includes 91853ce) |
 | 28 | 10 | Curated facade exports the certificate encoding and digest (re-scoped) | 5a606f0 | feat: export the certificate encoding and digest from the curated facade and pin the facade contract | src/rbco/api/__init__.py, tests/test_public_api_contract.py | 6 new fixtures: no module is exported, every exported class or function is defined outside the facade, the risk package exports only its own definitions, the facade re-exports the same objects, the certificate lifecycle is exported, and a facade-only encode/decode/digest/verify round trip; full suite 825 OK | committed, published (origin/main includes 5a606f0) |
+| 29 | 11 | Bernoulli sampler consumption contract | 6808b94 | test: pin the Bernoulli sampler to one draw per edge in identifier order | tests/test_propagation/test_sampler_contract.py | 5 new fixtures: the result is read-only, the draw sequence equals one manual draw per edge in identifier order at five seeds, declaration order does not change the outcomes, 200 seeds at endpoint probabilities never flip, and a snapshot without probabilities is rejected; full suite 830 OK | committed, published (origin/main includes 6808b94) |
+| 30 | 11 | v1 schema compatibility with a foreign writer (re-scoped) | 2629466 | test: pin cross-writer compatibility for the v1 uncertainty schema | tests/test_uncertainty/test_schema_compatibility.py | 5 new fixtures: a non-canonical payload with whitespace, unreduced rational pairs and a non-ASCII identifier decodes, re-encodes to the same bytes and digest, coordinate lists may arrive in another order, surrounding whitespace is not part of the schema, and an unknown schema is still rejected; full suite 835 OK | committed, published (origin/main includes 2629466) |
+| 31 | 11 | Diagnostics count agrees with the polynomial domain (re-scoped) | a85dc34 | test: tie the graph diagnostics coordinate count to the polynomial domain | tests/test_propagation/test_diagnostics_domain.py | 4 new fixtures: a reused-identifier chain, an empty middle transition, a transition with no edges, and a terminal edge that must stay out of the domain; each compares the diagnostic count with the uncertainty size and the polynomial coordinates; full suite 839 OK | committed, published (origin/main includes a85dc34) |
 
 ## 5. Phase completion log
 
@@ -225,12 +228,31 @@ Phase 10 (RBCO-088 through RBCO-090): completed and published.
 - Full suite: 825 tests, OK. Repository checks: 7 passed, 0 failed.
 - Remote: origin/main contains 339479c, 91853ce, 5a606f0.
 
+Phase 11 (RBCO-091 through RBCO-093): completed and published.
+- Audit finding, recorded before any code was written: all three starting
+  points were kept. The audit found that `estimator.py` is already covered
+  end-to-end and is recorded as an audit posture, and that the three audited
+  modules each had one genuinely missing contract. The full audit record is
+  in section 5f.
+- RBCO-091: the sampler is pinned to one draw per edge in identifier order,
+  a read-only result, declaration-order independence, endpoint stability, and
+  rejection of a snapshot without probabilities
+  (tests/test_propagation/test_sampler_contract.py).
+- RBCO-092: a v1 payload written by a different writer decodes to the same
+  set and re-encodes to the same bytes and digest
+  (tests/test_uncertainty/test_schema_compatibility.py).
+- RBCO-093: the diagnostics coordinate count and reuse flags are tied to the
+  uncertainty set and the polynomial built from the same sequence
+  (tests/test_propagation/test_diagnostics_domain.py).
+- Full suite: 839 tests, OK. Repository checks: 7 passed, 0 failed.
+- Remote: origin/main contains 6808b94, 2629466, a85dc34.
+
 ## 6. Cumulative counts
 
 - First programme completed: 60 commits.
-- This programme: 28 of 90 committed (28 milestones + 11 recording and
+- This programme: 31 of 90 committed (31 milestones + 12 recording and
   handoff commits).
-- Cumulative: 88 of 150 committed.
+- Cumulative: 91 of 150 committed.
 
 ## 5b. Replacement record
 
@@ -377,6 +399,33 @@ public contract. The facade was coherent but incomplete: it did not export
 reload, or fingerprint one, which contradicts the portability added by
 RBCO-077 and RBCO-080. The milestone was re-scoped to closing that gap and
 pinning the contract.
+
+Phase 11 proposed three subjects, and the audit kept all three. Each module
+had one genuinely missing contract. `src/rbco/risk/estimator.py`, also named
+in the handoff, was audited and found already covered, so it is recorded as an
+audit posture rather than given a milestone.
+
+RBCO-091 proposed the sampling path in `src/rbco/propagation/engine.py`.
+Seeded replay of `simulate_horizon`, the H+1 state count, terminal exclusion,
+and the sampler at endpoint probabilities were already pinned. What was not
+pinned is the contract that makes seeded replay portable: the sampler returns
+a read-only mapping, consumes exactly one draw per edge in identifier order,
+and therefore returns the same outcomes whatever order the edges are declared
+in. The milestone was re-scoped to that contract.
+
+RBCO-092 proposed canonical schema compatibility in
+`src/rbco/uncertainty/serialization.py`. Round trips, unknown-schema
+rejection, key sets, malformed pairs, duplicates, list lengths, ranges, and
+the budget domain were already pinned, but every test decoded this writer's
+own output. The milestone was re-scoped to a payload written by a different
+writer: other key order, whitespace, unreduced rational pairs, another
+coordinate order, and a non-ASCII identifier.
+
+RBCO-093 proposed `src/rbco/graphs/diagnostics.py`. Counts, review flags,
+`as_dict`, the frozen result, and the count against `expected_coordinates`
+were already pinned. What was not pinned is that the diagnostics agree with
+the uncertainty set and the polynomial built from the same sequence. The
+milestone was re-scoped to that cross-module identity.
 
 ## 5c. Phase 08 audit record (2026-12-08, before implementation)
 
@@ -587,6 +636,59 @@ public contract. Audit findings:
   portability added by RBCO-077 and RBCO-080.
 - The genuine gap is that export set plus a contract test that pins it.
 
+## 5f. Phase 11 audit record (2026-12-09, before implementation)
+
+Phase 11 proposed four modules (the propagation sampling path, the canonical
+uncertainty schema, the graph diagnostics, and the estimator boundary). Each
+was audited before any code was written; findings below.
+
+RBCO-091 (sampling path, `src/rbco/propagation/engine.py`). Audit findings:
+
+- `tests/test_propagation/test_engine.py` already pins seeded replay of
+  `simulate_horizon`, the H+1 state count, terminal-snapshot exclusion,
+  disappearance and reappearance, the two-transition chain, the exact
+  outcome-key contract, boolean outcome rejection, and the sampler at the
+  probabilities 0.0 and 1.0.
+- Three parts of the sampler contract were untested: the result is a
+  `MappingProxyType`, so a caller cannot mutate sampled outcomes; the sampler
+  consumes one `random()` draw per edge in identifier order; and the outcomes
+  are therefore independent of edge declaration order. Seed replay is only
+  portable because of those three facts, and none of them was stated by a
+  test.
+- A snapshot with `propagation_probabilities=None` is rejected by the
+  sampler, but no test covered that path.
+
+RBCO-092 (canonical schema, `src/rbco/uncertainty/serialization.py`). Audit
+findings:
+
+- `test_serialization.py` and `test_deserialization.py` already pin canonical
+  order, exact binary rationals, exact budget preservation, deterministic
+  ASCII JSON, digest stability, every rejection path, empty sets, and round
+  trips.
+- Every one of those tests decodes JSON produced by this writer. Nothing
+  checks the promise that a `rbco.uncertainty.budgeted.v1` payload written by
+  another implementation decodes to the same set: different key order,
+  whitespace, unreduced rational pairs such as `2/4`, another coordinate
+  order, or a non-ASCII identifier.
+
+RBCO-093 (diagnostics, `src/rbco/graphs/diagnostics.py`). Audit findings:
+
+- `test_temporal_diagnostics.py` already pins every count, every review flag,
+  the frozen result, `as_dict`, type rejection, and
+  `coordinate_count == len(expected_coordinates(sequence))`.
+- Nothing ties the diagnostic counts to the two objects the risk pipeline
+  actually builds from the same sequence: the uncertainty set and the robust
+  risk polynomial. The module docstring claims the coordinate count is the
+  size N of the uncertainty domain; that claim was not checked against the
+  domain.
+
+Estimator (`src/rbco/risk/estimator.py`). Audit finding: already covered by
+`test_estimator.py` (exact paths, seeded replay, rejections),
+`test_estimator_reference.py` (enumeration reference, deterministic
+configurations, trial counting), and `test_certificate_digest.py`. No missing
+contract was found, so no milestone was written for it; it is recorded here
+as an audit posture.
+
 ## 7. Remote publication log
 
 Phase 01 (RBCO-061 through RBCO-063): pushed to origin/main.
@@ -667,6 +769,16 @@ Phase 10 (RBCO-088 through RBCO-090): pushed to origin/main.
   (checked with `git merge-base --is-ancestor`).
 - Repository checks 7 passed, 0 failed before each push; full suite 811, then
   818, then 825 tests, OK.
+
+Phase 11 (RBCO-091 through RBCO-093): pushed to origin/main.
+- Push ranges 4370254..6808b94, 6808b94..2629466, and 2629466..a85dc34.
+- origin/main contains 6808b94, 2629466, and a85dc34.
+- Row hashes are the published commits themselves, so they are verifiable
+  from any clone of the remote branch.
+- Verified after push: each of the three hashes is contained in origin/main
+  (checked with `git merge-base --is-ancestor`).
+- Repository checks 7 passed, 0 failed before each push; full suite 830, then
+  835, then 839 tests, OK.
 
 ## 8. Remaining uncommitted changes
 
@@ -861,19 +973,19 @@ If a proposed milestone's content already exists, replace it with an equally
 substantial missing improvement and record the replacement in section 5b, as
 was done for RBCO-067, Phase 06, and Phase 07.
 
-## 14. Session handoff (2026-12-08, end of Phase 10)
+## 14. Session handoff (2026-12-09, end of Phase 11)
 
-**State carried forward.** Last completed milestone: RBCO-090. Phases 01 to
-10 are complete and published. Milestones committed: 28 of 90. Cumulative
-across both programmes: 88 of 150. Full suite 825 tests, OK. Repository
+**State carried forward.** Last completed milestone: RBCO-093. Phases 01 to
+11 are complete and published. Milestones committed: 31 of 90. Cumulative
+across both programmes: 91 of 150. Full suite 839 tests, OK. Repository
 checks 7 passed, 0 failed.
 
 **Published heads.** `origin/main` contains `f8a179e`, `5c2fa55`,
 `4a43eb1`, `c8dfc7c`, `c2a8578`, `830e6a5`, `7c3ae42`, `339479c`,
-`91853ce`, and `5a606f0`. As in sections 11, 12, and 13, this note cannot
-name the commit that contains it, and the Phase 10 recording commit that
-follows the handoff prose is not named either; the ref itself is the
-authority for the head.
+`91853ce`, `5a606f0`, `6808b94`, `2629466`, and `a85dc34`. As in sections
+11, 12, and 13, this note cannot name the commit that contains it, and the
+Phase 11 recording commit that follows the handoff prose is not named
+either; the ref itself is the authority for the head.
 
 **What Phase 08 changed, in one line each.** The interval enclosure is now
 pinned to collapse exactly on zero-width boxes and to skip budget-infeasible
@@ -894,6 +1006,12 @@ five-case audit sweep is pinned to its verified certificates and analytical
 optima; the memory report and the process RSS helper contract are pinned; and
 the curated facade now exports the certificate encoding and digest, with a
 contract test and a facade-only round trip.
+
+**What Phase 11 changed, in one line each.** The Bernoulli sampler is pinned
+to one draw per edge in identifier order, with a read-only result; a v1
+uncertainty payload written by another implementation decodes to the same set
+and re-encodes to the same digest; and the diagnostics coordinate count is
+tied to the uncertainty set and the polynomial built from the same sequence.
 
 **Phase 08 audit record.** All three starting points were investigated before
 implementation; the full audit is in section 5c. Summary:
@@ -953,16 +1071,37 @@ implementation; the full audit is in section 5e. Summary:
   facade and pin the facade contract` (kept, re-scoped, published as
   `5a606f0`).
 
-**Next action: Phase 11, RBCO-091 through RBCO-093.** No starting points are
+**Phase 11 audit record.** All four recorded modules were investigated before
+implementation; the full audit is in section 5f. Summary:
+
+- RBCO-091 (propagation sampling): kept and re-scoped to the draw-consumption
+  contract.
+- RBCO-092 (canonical schema): kept and re-scoped to a foreign writer's
+  payload.
+- RBCO-093 (graph diagnostics): kept and re-scoped to the identity with the
+  uncertainty set and the polynomial.
+- `estimator.py`: audited and already covered; recorded as an audit posture
+  with no milestone.
+
+**Phase 11 milestones.**
+
+- RBCO-091 `test: pin the Bernoulli sampler to one draw per edge in identifier
+  order` (kept, re-scoped, published as `6808b94`).
+- RBCO-092 `test: pin cross-writer compatibility for the v1 uncertainty
+  schema` (kept, re-scoped, published as `2629466`).
+- RBCO-093 `test: tie the graph diagnostics coordinate count to the polynomial
+  domain` (kept, re-scoped, published as `a85dc34`).
+
+**Next action: Phase 12, RBCO-094 through RBCO-096.** No starting points are
 recorded yet. The next session must choose them by auditing the modules that
-Phase 10 did not touch, for example `src/rbco/propagation/engine.py` and its
-sampling path, `src/rbco/uncertainty/serialization.py` for canonical schema
-compatibility, `src/rbco/graphs/diagnostics.py`, and `src/rbco/risk/estimator.py`
-for the boundary between the exact and sampled paths.
+Phase 11 did not touch, for example `src/rbco/risk/protected_event.py` and
+`iter_compromised_states`, the verifier limits and traversal in
+`src/rbco/risk/robust_certificate.py`, and the allocation rules in
+`src/rbco/allocations/types.py`.
 
 If a proposed milestone's content already exists, replace it with an equally
 substantial missing improvement and record the replacement in section 5b, as
-was done for RBCO-067 and for Phases 06 through 10.
+was done for RBCO-067 and for Phases 06 through 11.
 
 **Workflow unchanged.** One milestone at a time: implement, run the focused
 tests plus the full suite, commit with a conventional subject, push the phase's
