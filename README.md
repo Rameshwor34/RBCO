@@ -89,7 +89,8 @@ Set ───────────┘                                        
 
 ```
 src/rbco/
-  cli.py              installed command line: info, run, replay, validate
+  cli.py              installed command line: info, run, replay, validate,
+                      compare
   exact.py            one numeric conversion rule (rational preserved,
                       other reals exact as binary floats)
   graphs/             node/edge/snapshot/sequence types and validation

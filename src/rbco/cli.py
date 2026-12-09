@@ -1,11 +1,12 @@
 """The installed command line: ``rbco``.
 
-Four commands, each a thin layer over a module that already has tests:
+Five commands, each a thin layer over a module that already has tests:
 
 - ``info``    report the version, the commit and the numeric backend;
 - ``run``     run a resumable experiment grid and print where it wrote;
 - ``replay``  recompute one stored cell and compare it to the stored row;
-- ``validate``check the schema and the values of a stored results file.
+- ``validate``check the manifest and the rows of a stored run;
+- ``compare`` align two or more stored runs by method side by side.
 
 The command does no arithmetic of its own. It parses arguments, calls the
 library, prints one line per fact, and exits with a status that a script can
@@ -177,7 +178,53 @@ def _validate(arguments: argparse.Namespace) -> int:
     return 4
 
 
-COMMANDS = ("info", "run", "replay", "validate")
+def _compare(arguments: argparse.Namespace) -> int:
+    from rbco.command_center import ApiError, RunStore
+    from rbco.command_center.api import compare_runs
+
+    names = [name.strip() for name in arguments.runs.split(",") if name.strip()]
+
+    if len(names) < 2:
+        print("ERROR at least two run names are required.", file=sys.stderr)
+        return 2
+
+    try:
+        payload = compare_runs(RunStore(Path(arguments.root)), names)
+    except (FileNotFoundError, ApiError) as error:
+        message = getattr(error, "message", None) or str(error)
+        print(f"ERROR {message}", file=sys.stderr)
+        return 2
+
+    for summary in payload["runs"]:
+        print(
+            f"run {summary['run_id']} commit {summary['commit']} "
+            f"cells {summary['cells']} rows {summary['rows']}"
+        )
+
+    print(f"common cells {payload['common_cells']}")
+
+    run_ids = [summary["run_id"] for summary in payload["runs"]]
+    width = max(
+        [len("method")] + [len(name) for name in run_ids]
+    )
+
+    print("  ".join(["method".ljust(width)] + [name.ljust(width) for name in run_ids]))
+
+    for entry in payload["methods"]:
+        values = []
+
+        for name in run_ids:
+            mean = entry["mean_upper_bound"].get(name)
+            values.append("-" if mean is None else f"{mean:.6f}")
+
+        print(
+            "  ".join([entry["method"].ljust(width)] + [value.ljust(width) for value in values])
+        )
+
+    return 0
+
+
+COMMANDS = ("info", "run", "replay", "validate", "compare")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -260,6 +307,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="run directory holding results.csv",
     )
     validate.set_defaults(handler=_validate)
+
+    compare = subparsers.add_parser(
+        "compare",
+        help="align two or more stored runs by method",
+    )
+    compare.add_argument(
+        "--root",
+        default="experiments/results",
+        help="directory that holds the run directories",
+    )
+    compare.add_argument(
+        "--runs",
+        required=True,
+        help="comma-separated run names, at least two",
+    )
+    compare.set_defaults(handler=_compare)
 
     return parser
 
