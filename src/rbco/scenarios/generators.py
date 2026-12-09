@@ -1,0 +1,514 @@
+"""Seeded, validated evaluation scenarios.
+
+A scenario is one complete input to the evaluation pipeline: a graph
+sequence, an allocation schedule, a budgeted uncertainty set, a protected
+set, and the initial compromise state. Scenarios are generated from a
+documented family and a seed, so an experiment can name its inputs by
+``(family, seed, parameters)`` and reproduce them exactly.
+
+Every generator is deterministic: the same arguments produce an equal
+``Scenario``, including the stored probabilities and the exact budget.
+Randomness comes from one ``random.Random(seed)`` per scenario and is drawn
+in a fixed order, so changing the number of draws changes the outcome but
+never the reproducibility of a fixed request.
+
+The families are deliberately small. The exact evaluator enumerates
+``2**N`` assignments over the N edge-time coordinates, so a scenario that
+exceeds the exact-evaluator limit is rejected here rather than failing deep
+inside the risk code.
+"""
+
+from __future__ import annotations
+
+import random
+from dataclasses import dataclass, field
+from fractions import Fraction
+from types import MappingProxyType
+from typing import Any, Mapping
+
+from rbco.allocations.types import (
+    CapabilityAllocation,
+    CapabilityAllocationSchedule,
+)
+from rbco.graphs.types import (
+    GraphSequence,
+    GraphSnapshot,
+    NetworkNode,
+    NodeType,
+    PropagationEdge,
+)
+from rbco.model_validation import ValidationResult, validate_model_domain
+from rbco.risk.exact import DEFAULT_MAX_EXACT_COORDINATES
+from rbco.uncertainty.types import (
+    BudgetedProbabilityUncertaintySet,
+    EdgeTimeCoordinate,
+)
+
+CAPABILITY_ID = "invoke"
+
+SCENARIO_FAMILIES = ("chain", "fanout", "layered", "mesh")
+
+
+@dataclass(frozen=True, slots=True)
+class Scenario:
+    """One complete, validated evaluation input.
+
+    ``parameters`` records what the generator was asked for, so a stored
+    result can be traced back to its inputs without reading the graph.
+    """
+
+    family: str
+    seed: int
+    parameters: Mapping[str, int]
+    graph: GraphSequence
+    schedule: CapabilityAllocationSchedule
+    uncertainty: BudgetedProbabilityUncertaintySet
+    protected_node_ids: frozenset[str]
+    initial_compromised_node_ids: frozenset[str]
+
+    def __post_init__(self) -> None:
+        if self.family not in SCENARIO_FAMILIES:
+            raise ValueError(
+                f"Unknown scenario family: {self.family!r}."
+            )
+
+        if isinstance(self.seed, bool) or not isinstance(self.seed, int):
+            raise TypeError("seed must be an integer and cannot be Boolean.")
+
+        if not isinstance(self.graph, GraphSequence):
+            raise TypeError("graph must be a GraphSequence.")
+
+        if not isinstance(
+            self.schedule,
+            CapabilityAllocationSchedule,
+        ):
+            raise TypeError(
+                "schedule must be a CapabilityAllocationSchedule."
+            )
+
+        if self.schedule.horizon != self.graph.horizon:
+            raise ValueError(
+                "schedule horizon must equal the graph sequence horizon."
+            )
+
+        if not isinstance(
+            self.uncertainty,
+            BudgetedProbabilityUncertaintySet,
+        ):
+            raise TypeError(
+                "uncertainty must be a BudgetedProbabilityUncertaintySet."
+            )
+
+        object.__setattr__(
+            self,
+            "parameters",
+            MappingProxyType(dict(self.parameters)),
+        )
+        object.__setattr__(
+            self,
+            "protected_node_ids",
+            frozenset(self.protected_node_ids),
+        )
+        object.__setattr__(
+            self,
+            "initial_compromised_node_ids",
+            frozenset(self.initial_compromised_node_ids),
+        )
+
+    @property
+    def coordinate_count(self) -> int:
+        return len(self.uncertainty.coordinates)
+
+    @property
+    def horizon(self) -> int:
+        return self.graph.horizon
+
+    def validate(self) -> ValidationResult:
+        """Return the model-domain report for this scenario."""
+
+        return validate_model_domain(
+            self.graph,
+            self.schedule,
+            self.uncertainty,
+            self.protected_node_ids,
+            max_coordinates=DEFAULT_MAX_EXACT_COORDINATES,
+        )
+
+    def provenance(self) -> dict[str, Any]:
+        """Return a JSON-ready description of the inputs and their counts.
+
+        The probabilities themselves are omitted deliberately: they are
+        stored in the graph and in the uncertainty set, and duplicating
+        them here would create a second copy that can drift.
+        """
+
+        return {
+            "family": self.family,
+            "seed": self.seed,
+            "parameters": dict(sorted(self.parameters.items())),
+            "horizon": self.horizon,
+            "coordinate_count": self.coordinate_count,
+            "gamma_u": [
+                self.uncertainty.exact_gamma_u.numerator,
+                self.uncertainty.exact_gamma_u.denominator,
+            ],
+            "protected_node_ids": sorted(self.protected_node_ids),
+            "initial_compromised_node_ids": sorted(
+                self.initial_compromised_node_ids
+            ),
+        }
+
+
+def _validate_positive(name: str, value: object, minimum: int) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an integer and cannot be Boolean.")
+
+    if value < minimum:
+        raise ValueError(f"{name} must be at least {minimum}.")
+
+    return value
+
+
+def _agent(node_id: str) -> NetworkNode:
+    return NetworkNode(
+        node_id,
+        NodeType.AGENT,
+        True,
+        frozenset({CAPABILITY_ID}),
+    )
+
+
+def _tool(node_id: str) -> NetworkNode:
+    return NetworkNode(node_id, NodeType.TOOL, True)
+
+
+def _vault() -> NetworkNode:
+    return NetworkNode("vault", NodeType.PROTECTED_RESOURCE, True)
+
+
+@dataclass(frozen=True, slots=True)
+class _Shape:
+    """The nodes and the per-transition edges of one generated family."""
+
+    nodes: tuple[NetworkNode, ...]
+    transition_edges: tuple[tuple[PropagationEdge, ...], ...] = field(
+        default=()
+    )
+
+
+def _chain_shape(length: int) -> _Shape:
+    agents = tuple(_agent(f"agent-{index}") for index in range(length))
+    nodes = agents + (_vault(),)
+    transitions = []
+
+    for time_index in range(length):
+        target = (
+            f"agent-{time_index + 1}"
+            if time_index + 1 < length
+            else "vault"
+        )
+        transitions.append(
+            (
+                PropagationEdge(
+                    f"e{time_index}",
+                    f"agent-{time_index}",
+                    target,
+                    CAPABILITY_ID,
+                    f"agent-{time_index}",
+                ),
+            )
+        )
+
+    return _Shape(nodes, tuple(transitions))
+
+
+def _fanout_shape(width: int) -> _Shape:
+    owner = _agent("agent-0")
+    tools = tuple(_tool(f"tool-{index}") for index in range(width))
+    nodes = (owner,) + tools + (_vault(),)
+
+    first = tuple(
+        PropagationEdge(
+            f"e0-{index}",
+            "agent-0",
+            f"tool-{index}",
+            CAPABILITY_ID,
+            "agent-0",
+        )
+        for index in range(width)
+    )
+    second = tuple(
+        PropagationEdge(
+            f"e1-{index}",
+            f"tool-{index}",
+            "vault",
+            CAPABILITY_ID,
+            "agent-0",
+        )
+        for index in range(width)
+    )
+
+    return _Shape(nodes, (first, second))
+
+
+def _layered_shape(width: int, layers: int) -> _Shape:
+    owner = _agent("agent-0")
+    tool_layers = tuple(
+        tuple(_tool(f"tool-{layer}-{index}") for index in range(width))
+        for layer in range(1, layers + 1)
+    )
+    nodes = (owner,) + tuple(
+        node for layer in tool_layers for node in layer
+    ) + (_vault(),)
+
+    transitions = []
+
+    first = tuple(
+        PropagationEdge(
+            f"e0-{index}",
+            "agent-0",
+            f"tool-1-{index}",
+            CAPABILITY_ID,
+            "agent-0",
+        )
+        for index in range(width)
+    )
+    transitions.append(first)
+
+    for layer in range(1, layers):
+        transitions.append(
+            tuple(
+                PropagationEdge(
+                    f"e{layer}-{source_index}-{target_index}",
+                    f"tool-{layer}-{source_index}",
+                    f"tool-{layer + 1}-{target_index}",
+                    CAPABILITY_ID,
+                    "agent-0",
+                )
+                for source_index in range(width)
+                for target_index in range(width)
+            )
+        )
+
+    transitions.append(
+        tuple(
+            PropagationEdge(
+                f"e{layers}-{index}",
+                f"tool-{layers}-{index}",
+                "vault",
+                CAPABILITY_ID,
+                "agent-0",
+            )
+            for index in range(width)
+        )
+    )
+
+    return _Shape(nodes, tuple(transitions))
+
+
+def _mesh_shape(agents: int, horizon: int) -> _Shape:
+    nodes = tuple(_agent(f"agent-{index}") for index in range(agents)) + (
+        _vault(),
+    )
+    transitions = []
+
+    for time_index in range(horizon - 1):
+        transitions.append(
+            tuple(
+                PropagationEdge(
+                    f"e{time_index}-{source}-{target}",
+                    f"agent-{source}",
+                    f"agent-{target}",
+                    CAPABILITY_ID,
+                    f"agent-{source}",
+                )
+                for source in range(agents)
+                for target in range(agents)
+                if source != target
+            )
+        )
+
+    transitions.append(
+        tuple(
+            PropagationEdge(
+                f"e{horizon - 1}-{index}",
+                f"agent-{index}",
+                "vault",
+                CAPABILITY_ID,
+                f"agent-{index}",
+            )
+            for index in range(agents)
+        )
+    )
+
+    return _Shape(nodes, tuple(transitions))
+
+
+def _build(
+    family: str,
+    seed: int,
+    parameters: Mapping[str, int],
+    shape: _Shape,
+) -> Scenario:
+    """Attach seeded probabilities, a schedule and a budget to one shape."""
+
+    coordinate_count = sum(
+        len(edges) for edges in shape.transition_edges
+    )
+
+    if coordinate_count > DEFAULT_MAX_EXACT_COORDINATES:
+        raise ValueError(
+            f"Scenario has {coordinate_count} coordinates, which exceeds "
+            f"the exact-evaluator limit of {DEFAULT_MAX_EXACT_COORDINATES}."
+        )
+
+    rng = random.Random(seed)
+
+    snapshots = []
+    nominal: dict[EdgeTimeCoordinate, float] = {}
+    upper: dict[EdgeTimeCoordinate, float] = {}
+    allocations = []
+
+    for time_index, edges in enumerate(shape.transition_edges):
+        probabilities = {}
+        grants = set()
+
+        for edge in edges:
+            probability = rng.randrange(1, 40) / 100
+            headroom = rng.randrange(10, 50) / 100
+            probabilities[edge.edge_id] = probability
+            coordinate = EdgeTimeCoordinate(edge.edge_id, time_index)
+            nominal[coordinate] = probability
+            upper[coordinate] = min(1.0, probability + headroom)
+            grants.add((edge.capability_owner_id, edge.capability_id))
+
+        snapshots.append(
+            GraphSnapshot(
+                time_index,
+                shape.nodes,
+                edges,
+                probabilities,
+            )
+        )
+        allocations.append(CapabilityAllocation(frozenset(grants)))
+
+    snapshots.append(
+        GraphSnapshot(len(shape.transition_edges), shape.nodes, (), None)
+    )
+
+    gamma_u = Fraction(max(1, coordinate_count // 4), 1)
+
+    return Scenario(
+        family=family,
+        seed=seed,
+        parameters=parameters,
+        graph=GraphSequence(tuple(snapshots)),
+        schedule=CapabilityAllocationSchedule(tuple(allocations)),
+        uncertainty=BudgetedProbabilityUncertaintySet(
+            nominal,
+            upper,
+            gamma_u,
+        ),
+        protected_node_ids=frozenset({"vault"}),
+        initial_compromised_node_ids=frozenset({"agent-0"}),
+    )
+
+
+def chain_scenario(*, length: int = 4, seed: int = 0) -> Scenario:
+    """One agent capability per transition along a chain to the vault."""
+
+    length = _validate_positive("length", length, 2)
+    return _build(
+        "chain",
+        _validate_positive("seed", seed, 0),
+        {"length": length},
+        _chain_shape(length),
+    )
+
+
+def fanout_scenario(*, width: int = 3, seed: int = 0) -> Scenario:
+    """One agent reaching every tool, and every tool reaching the vault."""
+
+    width = _validate_positive("width", width, 1)
+    return _build(
+        "fanout",
+        _validate_positive("seed", seed, 0),
+        {"width": width},
+        _fanout_shape(width),
+    )
+
+
+def layered_scenario(
+    *,
+    width: int = 2,
+    layers: int = 2,
+    seed: int = 0,
+) -> Scenario:
+    """Full bipartite tool layers under one owning agent."""
+
+    width = _validate_positive("width", width, 1)
+    layers = _validate_positive("layers", layers, 1)
+    return _build(
+        "layered",
+        _validate_positive("seed", seed, 0),
+        {"width": width, "layers": layers},
+        _layered_shape(width, layers),
+    )
+
+
+def mesh_scenario(
+    *,
+    agents: int = 3,
+    horizon: int = 2,
+    seed: int = 0,
+) -> Scenario:
+    """Fully connected agents, with the vault reachable at the last step."""
+
+    agents = _validate_positive("agents", agents, 2)
+    horizon = _validate_positive("horizon", horizon, 2)
+    return _build(
+        "mesh",
+        _validate_positive("seed", seed, 0),
+        {"agents": agents, "horizon": horizon},
+        _mesh_shape(agents, horizon),
+    )
+
+
+def build_scenario(family: str, seed: int = 0, **parameters: int) -> Scenario:
+    """Build a scenario by family name, forwarding the family parameters."""
+
+    if not isinstance(family, str):
+        raise TypeError("family must be a string.")
+
+    builders = {
+        "chain": chain_scenario,
+        "fanout": fanout_scenario,
+        "layered": layered_scenario,
+        "mesh": mesh_scenario,
+    }
+
+    try:
+        builder = builders[family]
+    except KeyError as exc:
+        raise ValueError(
+            f"Unknown scenario family: {family!r}. "
+            f"Known families: {sorted(builders)!r}."
+        ) from exc
+
+    return builder(seed=seed, **parameters)
+
+
+def default_scenarios() -> tuple[Scenario, ...]:
+    """Return one small scenario per family at seed zero.
+
+    This is the fixed evaluation grid named by the paper's experiment plan
+    for the smallest instances; larger grids are built by
+    `build_scenario` with explicit parameters.
+    """
+
+    return (
+        chain_scenario(),
+        fanout_scenario(),
+        layered_scenario(),
+        mesh_scenario(),
+    )
