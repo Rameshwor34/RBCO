@@ -112,7 +112,40 @@ def _run(arguments: argparse.Namespace) -> int:
     return 0
 
 
-COMMANDS = ("info", "run")
+def _replay(arguments: argparse.Namespace) -> int:
+    from rbco.experiments import replay_cell
+
+    try:
+        report = replay_cell(arguments.run, arguments.cell)
+    except (FileNotFoundError, ValueError, TypeError) as error:
+        print(f"ERROR {error}", file=sys.stderr)
+        return 2
+
+    checked = len(report.methods)
+
+    if report.matches:
+        print(
+            f"cell {report.fingerprint} family={report.family} "
+            f"seed={report.seed} methods={checked} matches"
+        )
+        return 0
+
+    print(
+        f"cell {report.fingerprint} family={report.family} "
+        f"seed={report.seed} methods={checked} "
+        f"mismatches={len(report.mismatches)}"
+    )
+
+    for mismatch in report.mismatches:
+        print(
+            f"MISMATCH method={mismatch.method} field={mismatch.field} "
+            f"stored={mismatch.stored} recomputed={mismatch.recomputed}"
+        )
+
+    return 3
+
+
+COMMANDS = ("info", "run", "replay")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -168,6 +201,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="output directory for manifest.json and results.csv",
     )
     run.set_defaults(handler=_run)
+
+    replay = subparsers.add_parser(
+        "replay",
+        help="recompute a stored cell and compare it to the stored rows",
+    )
+    replay.add_argument(
+        "--run",
+        required=True,
+        help="run directory holding manifest.json and results.csv",
+    )
+    replay.add_argument(
+        "--cell",
+        default=None,
+        help="cell fingerprint (default: the first cell)",
+    )
+    replay.set_defaults(handler=_replay)
 
     return parser
 

@@ -235,6 +235,17 @@ def _read_completed(
     return {row["cell_fingerprint"] for row in rows}, rows
 
 
+def problem_for_scenario(scenario: Scenario) -> ReallocationProblem:
+    """Return the unrestricted outer problem for one scenario.
+
+    Public so that a replay can rebuild exactly the problem a run used,
+    instead of copying the candidate construction and letting the two
+    drift apart.
+    """
+
+    return _problem_for(scenario)
+
+
 def _problem_for(scenario: Scenario) -> ReallocationProblem:
     """Offer every subset of grants at every transition as a candidate.
 

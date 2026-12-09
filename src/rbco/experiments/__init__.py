@@ -12,6 +12,11 @@ from rbco.experiments.statistics import (
     summarize_methods,
     summarize_run,
 )
+from rbco.experiments.replay import (
+    FieldMismatch,
+    ReplayReport,
+    replay_cell,
+)
 from rbco.experiments.runner import (
     CSV_FIELDS,
     MANIFEST_NAME,
@@ -23,6 +28,7 @@ from rbco.experiments.runner import (
     cell_requests,
     execute,
     git_commit,
+    problem_for_scenario,
     read_results,
 )
 
@@ -37,7 +43,11 @@ __all__ = [
     "cell_requests",
     "execute",
     "git_commit",
+    "problem_for_scenario",
     "read_results",
+    "FieldMismatch",
+    "ReplayReport",
+    "replay_cell",
     "METRICS",
     "PairedComparison",
     "Summary",
