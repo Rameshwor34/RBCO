@@ -1092,12 +1092,28 @@ implementation; the full audit is in section 5f. Summary:
 - RBCO-093 `test: tie the graph diagnostics coordinate count to the polynomial
   domain` (kept, re-scoped, published as `a85dc34`).
 
-**Next action: Phase 12, RBCO-094 through RBCO-096.** No starting points are
-recorded yet. The next session must choose them by auditing the modules that
-Phase 11 did not touch, for example `src/rbco/risk/protected_event.py` and
-`iter_compromised_states`, the verifier limits and traversal in
-`src/rbco/risk/robust_certificate.py`, and the allocation rules in
-`src/rbco/allocations/types.py`.
+**Next action: Phase 12, RBCO-094 through RBCO-096.** The first audit pass at
+the end of Phase 11 checked three candidate modules and found two already
+covered, which is recorded here so the next session does not repeat it:
+
+- `src/rbco/risk/protected_event.py`: `iter_compromised_states` is already
+  pinned against the simulator transition for every assignment on a small
+  graph, including the initial state and the terminal edge, by
+  `tests/test_risk/test_protected_event_reference.py` (RBCO-074).
+- `src/rbco/allocations/types.py`: 52 fixtures across
+  `tests/test_allocations/` already cover grant shapes, identifier rules,
+  duplicate grants, ownership, horizon boundaries, horizon mismatch in both
+  directions, per-transition capability checks, and reachability.
+- The verifier side of `src/rbco/risk/robust_certificate.py` already has
+  traversal, cycle, shared-subtree, deep-partition, node-limit, forgery
+  corpus, and re-verification coverage in `tests/test_risk/`.
+
+So Phase 12 must be chosen by a fresh audit of modules that genuinely lack a
+contract, not by re-testing the above. Remaining candidates worth auditing
+first: `src/rbco/risk/protected_event.py`'s agreement with
+`evaluate_fixed_tensor_risk_exact` on the same assignment for a graph with no
+protected node, `src/rbco/graphs/types.py` snapshot metadata stability, and
+`src/rbco/model_validation.py` issue ordering.
 
 If a proposed milestone's content already exists, replace it with an equally
 substantial missing improvement and record the replacement in section 5b, as
