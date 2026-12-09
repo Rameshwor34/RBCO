@@ -255,7 +255,42 @@ def _verify(arguments: argparse.Namespace) -> int:
     return 0 if report.matches else 3
 
 
-COMMANDS = ("info", "run", "replay", "validate", "compare", "verify")
+def _validate_uncertainty(arguments: argparse.Namespace) -> int:
+    from rbco.uncertainty import validate_canonical_json
+
+    path = Path(arguments.file)
+
+    if not path.is_file():
+        print(f"ERROR No uncertainty file at {path}.", file=sys.stderr)
+        return 2
+
+    report = validate_canonical_json(
+        path.read_text(encoding="utf-8", errors="replace")
+    )
+
+    if report.ok:
+        print(f"coordinates {report.coordinate_count} valid")
+        return 0
+
+    print(
+        f"coordinates {report.coordinate_count} issues={len(report.issues)}"
+    )
+
+    for issue in report.issues:
+        print(f"ISSUE {issue}")
+
+    return 4
+
+
+COMMANDS = (
+    "info",
+    "run",
+    "replay",
+    "validate",
+    "validate-uncertainty",
+    "compare",
+    "verify",
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -365,6 +400,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="run directory holding manifest.json and results.csv",
     )
     verify.set_defaults(handler=_verify)
+
+    uncertainty = subparsers.add_parser(
+        "validate-uncertainty",
+        help="report every defect in a canonical uncertainty file",
+    )
+    uncertainty.add_argument(
+        "--file",
+        required=True,
+        help="canonical JSON file holding one uncertainty set",
+    )
+    uncertainty.set_defaults(handler=_validate_uncertainty)
 
     return parser
 

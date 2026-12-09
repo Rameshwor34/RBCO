@@ -26,6 +26,7 @@ decimal formatting is involved and no precision is lost.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from fractions import Fraction
 import hashlib
 import json
@@ -206,6 +207,245 @@ def _parse_probabilities(
             )
 
     return probabilities
+
+
+@dataclass(frozen=True, slots=True)
+class SerializationIssue:
+    """One defect in a serialized uncertainty set."""
+
+    location: str
+    field: str
+    message: str
+
+    def as_dict(self) -> dict[str, str]:
+        return {
+            "location": self.location,
+            "field": self.field,
+            "message": self.message,
+        }
+
+    def __str__(self) -> str:
+        return f"{self.location}: {self.field}: {self.message}"
+
+
+@dataclass(frozen=True, slots=True)
+class SerializationReport:
+    """Every defect found in one serialized uncertainty set."""
+
+    coordinate_count: int
+    issues: tuple[SerializationIssue, ...]
+
+    @property
+    def ok(self) -> bool:
+        return not self.issues
+
+
+def _fraction_issues(
+    value: Any,
+    location: str,
+    issues: list[SerializationIssue],
+) -> Fraction | None:
+    if not isinstance(value, Mapping):
+        issues.append(
+            SerializationIssue(location, "fraction", "must be an object")
+        )
+        return None
+
+    if frozenset(value) != _FRACTION_KEYS:
+        issues.append(
+            SerializationIssue(
+                location,
+                "fraction",
+                "must hold exactly a numerator and a denominator",
+            )
+        )
+        return None
+
+    numerator = value["numerator"]
+    denominator = value["denominator"]
+
+    for name, item in (("numerator", numerator), ("denominator", denominator)):
+        if isinstance(item, bool) or not isinstance(item, int):
+            issues.append(
+                SerializationIssue(location, name, "must be an integer")
+            )
+            return None
+
+    if denominator <= 0:
+        issues.append(
+            SerializationIssue(location, "denominator", "must be positive")
+        )
+        return None
+
+    return Fraction(numerator, denominator)
+
+
+def _probability_issues(
+    value: Any,
+    location: str,
+    expected: int,
+    issues: list[SerializationIssue],
+) -> None:
+    if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
+        issues.append(
+            SerializationIssue(location, "probabilities", "must be a list")
+        )
+        return
+
+    if len(value) != expected:
+        issues.append(
+            SerializationIssue(
+                location,
+                "probabilities",
+                f"must hold one entry per coordinate: {len(value)} != {expected}",
+            )
+        )
+
+    for index, entry in enumerate(value):
+        probability = _fraction_issues(
+            entry,
+            f"{location}[{index}]",
+            issues,
+        )
+
+        if probability is not None and not 0 <= probability <= 1:
+            issues.append(
+                SerializationIssue(
+                    f"{location}[{index}]",
+                    "probability",
+                    "must lie in [0, 1]",
+                )
+            )
+
+
+def validate_canonical_json(text: Any) -> SerializationReport:
+    """Report every defect in canonical uncertainty JSON in one pass.
+
+    ``from_canonical_json`` raises on the first defect, which is right for a
+    reader that must stop and wrong for a reviewer who wants the whole list.
+    This function never raises on bad data; it returns the issues with their
+    locations.
+    """
+
+    if not isinstance(text, str):
+        raise TypeError("text must be a string.")
+
+    issues: list[SerializationIssue] = []
+
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError as error:
+        return SerializationReport(
+            0,
+            (SerializationIssue("document", "json", str(error)),),
+        )
+
+    if not isinstance(payload, Mapping):
+        return SerializationReport(
+            0,
+            (SerializationIssue("document", "json", "must be an object"),),
+        )
+
+    missing = sorted(_REQUIRED_KEYS - set(payload))
+    unexpected = sorted(set(payload) - _REQUIRED_KEYS)
+
+    for name in missing:
+        issues.append(
+            SerializationIssue("document", name, "missing field")
+        )
+
+    for name in unexpected:
+        issues.append(
+            SerializationIssue("document", name, "unexpected field")
+        )
+
+    if "schema" in payload and payload["schema"] != SCHEMA_VERSION:
+        issues.append(
+            SerializationIssue(
+                "document",
+                "schema",
+                f"expected {SCHEMA_VERSION!r}, found {payload['schema']!r}",
+            )
+        )
+
+    if "gamma_u" in payload:
+        _fraction_issues(payload["gamma_u"], "gamma_u", issues)
+
+    entries = payload.get("coordinates")
+    coordinates: list[EdgeTimeCoordinate] = []
+
+    if "coordinates" in payload:
+        if isinstance(entries, (str, bytes)) or not isinstance(entries, Sequence):
+            issues.append(
+                SerializationIssue("coordinates", "coordinates", "must be a list")
+            )
+            entries = []
+
+        for index, entry in enumerate(entries):
+            location = f"coordinates[{index}]"
+
+            if not isinstance(entry, Mapping):
+                issues.append(
+                    SerializationIssue(location, "coordinate", "must be an object")
+                )
+                continue
+
+            if frozenset(entry) != _COORDINATE_KEYS:
+                issues.append(
+                    SerializationIssue(
+                        location,
+                        "coordinate",
+                        "must hold exactly an edge_id and a time_index",
+                    )
+                )
+                continue
+
+            edge_id = entry["edge_id"]
+            time_index = entry["time_index"]
+
+            if not isinstance(edge_id, str):
+                issues.append(
+                    SerializationIssue(location, "edge_id", "must be a string")
+                )
+
+            if isinstance(time_index, bool) or not isinstance(time_index, int):
+                issues.append(
+                    SerializationIssue(location, "time_index", "must be an integer")
+                )
+
+            if isinstance(edge_id, str) and type(time_index) is int:
+                try:
+                    coordinates.append(EdgeTimeCoordinate(edge_id, time_index))
+                except (TypeError, ValueError) as error:
+                    issues.append(
+                        SerializationIssue(location, "coordinate", str(error))
+                    )
+
+    seen: set[EdgeTimeCoordinate] = set()
+
+    for coordinate in coordinates:
+        if coordinate in seen:
+            issues.append(
+                SerializationIssue(
+                    "coordinates",
+                    "coordinate",
+                    f"duplicate coordinate ({coordinate.edge_id}, "
+                    f"{coordinate.time_index})",
+                )
+            )
+            break
+
+        seen.add(coordinate)
+
+    count = len(entries) if isinstance(entries, Sequence) and not isinstance(
+        entries, (str, bytes)
+    ) else 0
+
+    for name in ("nominal_probabilities", "upper_probabilities"):
+        if name in payload:
+            _probability_issues(payload[name], name, count, issues)
+
+    return SerializationReport(count, tuple(issues))
 
 
 def from_canonical_dict(
