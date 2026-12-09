@@ -16,8 +16,10 @@ from rbco.experiments.statistics import (
 )
 from rbco.experiments.validation import (
     CERTIFICATE_STATUSES,
+    MANIFEST_REQUIRED_FIELDS,
     ValidationIssue,
     ValidationReport,
+    validate_manifest,
     validate_results,
 )
 from rbco.experiments.replay import (
@@ -57,8 +59,10 @@ __all__ = [
     "ReplayReport",
     "replay_cell",
     "CERTIFICATE_STATUSES",
+    "MANIFEST_REQUIRED_FIELDS",
     "ValidationIssue",
     "ValidationReport",
+    "validate_manifest",
     "validate_results",
     "METRICS",
     "BootstrapInterval",

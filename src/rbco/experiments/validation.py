@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 
-from rbco.experiments.runner import CSV_FIELDS
+from rbco.experiments.runner import CSV_FIELDS, SCHEMA_VERSION, GridConfig
 
 CERTIFICATE_STATUSES = (
     "exact_optimum",
@@ -31,23 +31,28 @@ RISK_FIELDS = ("nominal_risk", "lower_bound", "upper_bound")
 
 @dataclass(frozen=True, slots=True)
 class ValidationIssue:
-    """One problem in a results file."""
+    """One problem in a results or manifest file."""
 
     row: int | None
     field: str
     message: str
+    location: str = ""
 
     def as_dict(self) -> dict[str, object]:
         return {
             "row": self.row,
             "field": self.field,
             "message": self.message,
+            "location": self.location,
         }
 
     def __str__(self) -> str:
-        location = "header" if self.row is None else f"row {self.row}"
+        if self.location:
+            label = self.location
+        else:
+            label = "header" if self.row is None else f"row {self.row}"
 
-        return f"{location}: {self.field}: {self.message}"
+        return f"{label}: {self.field}: {self.message}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,6 +110,177 @@ def _parameters_issue(value: str) -> str | None:
             return f"not a mapping of names to integers: {value!r}"
 
     return None
+
+
+MANIFEST_REQUIRED_FIELDS = (
+    "schema_version",
+    "config",
+    "cells",
+    "cell_count",
+    "commit",
+    "package_version",
+    "python",
+    "platform",
+    "created_at",
+    "results_path",
+    "manifest_path",
+)
+
+
+def _manifest_issue(field: str, message: str) -> ValidationIssue:
+    return ValidationIssue(None, field, message, location="manifest")
+
+
+def _cell_issue(index: int, field: str, message: str) -> ValidationIssue:
+    return ValidationIssue(
+        index,
+        field,
+        message,
+        location=f"manifest cell {index}",
+    )
+
+
+def _validate_manifest_cells(cells: object) -> list[ValidationIssue]:
+    if not isinstance(cells, list):
+        return [_manifest_issue("cells", "must be a list of cell requests")]
+
+    issues = []
+
+    for index, cell in enumerate(cells, start=1):
+        if not isinstance(cell, dict):
+            issues.append(_cell_issue(index, "cell", "must be an object"))
+            continue
+
+        family = cell.get("family")
+        if not isinstance(family, str) or not family:
+            issues.append(_cell_issue(index, "family", "must be a nonempty string"))
+
+        seed = cell.get("seed")
+        if isinstance(seed, bool) or not isinstance(seed, int):
+            issues.append(_cell_issue(index, "seed", "must be an integer"))
+
+        parameters = cell.get("parameters")
+        if not isinstance(parameters, dict):
+            issues.append(_cell_issue(index, "parameters", "must be an object"))
+            continue
+
+        for name, value in parameters.items():
+            if not isinstance(name, str) or type(value) is not int:
+                issues.append(
+                    _cell_issue(
+                        index,
+                        "parameters",
+                        "must map names to integers",
+                    )
+                )
+                break
+
+    return issues
+
+
+def _validate_manifest_config(
+    config: object,
+    cells: object,
+) -> list[ValidationIssue]:
+    if not isinstance(config, dict):
+        return [_manifest_issue("config", "must be an object")]
+
+    try:
+        grid = GridConfig(
+            families=tuple(config["families"]),
+            seeds=tuple(config["seeds"]),
+            family_parameters=config.get("family_parameters", {}),
+            absolute_tolerance=Fraction(*config["absolute_tolerance"]),
+        )
+    except (KeyError, TypeError, ValueError) as error:
+        return [_manifest_issue("config", f"cannot be read: {error}")]
+
+    if not isinstance(cells, list):
+        return []
+
+    if [cell.request() for cell in grid.cells()] != cells:
+        return [
+            _manifest_issue(
+                "config",
+                "the declared config does not reproduce the declared cells",
+            )
+        ]
+
+    return []
+
+
+def validate_manifest(manifest_path: str | Path) -> ValidationReport:
+    """Return every problem in a run manifest, with its field name.
+
+    The manifest says what a run intended to do; the rows say what it did.
+    A manifest that disagrees with its own cell list, or one a reader cannot
+    rebuild the grid from, is reported here instead of during a replay.
+    """
+
+    path = Path(manifest_path)
+
+    if not path.is_file():
+        raise FileNotFoundError(f"No manifest file at {path}.")
+
+    text = path.read_text(encoding="utf-8", errors="replace")
+
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError as error:
+        return ValidationReport(
+            path,
+            0,
+            (_manifest_issue("json", f"invalid JSON: {error}"),),
+        )
+
+    if not isinstance(payload, dict):
+        return ValidationReport(
+            path,
+            0,
+            (_manifest_issue("json", "must be a JSON object"),),
+        )
+
+    issues: list[ValidationIssue] = []
+
+    for name in MANIFEST_REQUIRED_FIELDS:
+        if name not in payload:
+            issues.append(_manifest_issue(name, "missing field"))
+
+    if (
+        "schema_version" in payload
+        and payload["schema_version"] != SCHEMA_VERSION
+    ):
+        issues.append(
+            _manifest_issue(
+                "schema_version",
+                f"expected {SCHEMA_VERSION!r}, "
+                f"found {payload['schema_version']!r}",
+            )
+        )
+
+    cells = payload.get("cells")
+    issues.extend(_validate_manifest_cells(cells))
+    cell_rows = len(cells) if isinstance(cells, list) else 0
+
+    if "cell_count" in payload and payload["cell_count"] != cell_rows:
+        issues.append(
+            _manifest_issue(
+                "cell_count",
+                f"{payload['cell_count']!r} does not match {cell_rows} cells",
+            )
+        )
+
+    if "config" in payload:
+        issues.extend(_validate_manifest_config(payload["config"], cells))
+
+    commit = payload.get("commit")
+
+    if "commit" in payload and not (
+        isinstance(commit, str) and commit.strip()
+    ):
+        issues.append(_manifest_issue("commit", "must be a nonempty string"))
+
+    return ValidationReport(path, cell_rows, tuple(issues))
 
 
 def validate_results(results_path: str | Path) -> ValidationReport:

@@ -146,23 +146,32 @@ def _replay(arguments: argparse.Namespace) -> int:
 
 
 def _validate(arguments: argparse.Namespace) -> int:
-    from rbco.experiments import RESULTS_NAME, validate_results
+    from rbco.experiments import (
+        MANIFEST_NAME,
+        RESULTS_NAME,
+        validate_manifest,
+        validate_results,
+    )
 
-    path = Path(arguments.run) / RESULTS_NAME
+    directory = Path(arguments.run)
 
     try:
-        report = validate_results(path)
+        manifest_report = validate_manifest(directory / MANIFEST_NAME)
+        results_report = validate_results(directory / RESULTS_NAME)
     except FileNotFoundError as error:
         print(f"ERROR {error}", file=sys.stderr)
         return 2
 
-    if report.ok:
-        print(f"rows {report.rows} valid")
+    issues = manifest_report.issues + results_report.issues
+
+    if not issues:
+        print(f"rows {results_report.rows} valid")
+        print(f"manifest cells {manifest_report.rows} valid")
         return 0
 
-    print(f"rows {report.rows} issues={len(report.issues)}")
+    print(f"rows {results_report.rows} issues={len(issues)}")
 
-    for issue in report.issues:
+    for issue in issues:
         print(f"ISSUE {issue}")
 
     return 4
