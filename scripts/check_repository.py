@@ -12,9 +12,12 @@ a published dataset file, or a credential pasted into a source file.
 
 from __future__ import annotations
 
+import importlib
+import importlib.util
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 REPOSITORY = Path(__file__).resolve().parents[1]
@@ -206,6 +209,164 @@ def check_documentation_paths(files: list[str]) -> bool:
     )
 
 
+STRUCTURE_HEADING = "## 4. Repository structure"
+RUNTIME_DEPENDENCY_SENTENCE = re.compile(
+    r"[^.\n]*runtime dependenc[^.\n]*[.]", re.IGNORECASE
+)
+
+
+def _read_text(root: Path, relative: str) -> str:
+    path = root / relative
+    if not path.is_file():
+        return ""
+    return path.read_text(encoding="utf-8", errors="replace")
+
+
+def _project_dependencies(root: Path) -> list[str] | None:
+    text = _read_text(root, "pyproject.toml")
+    if not text:
+        return None
+
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        return None
+
+    dependencies = data.get("project", {}).get("dependencies", [])
+    return [str(item) for item in dependencies]
+
+
+def _distribution_name(requirement: str) -> str:
+    match = re.match(r"\s*([A-Za-z0-9_.-]+)", requirement)
+    return match.group(1) if match else requirement
+
+
+def check_readme_dependencies(root: Path = REPOSITORY) -> bool:
+    """The README dependency sentence must match ``pyproject.toml``."""
+
+    dependencies = _project_dependencies(root)
+    if dependencies is None:
+        return _report(False, "pyproject.toml declares a readable dependency list")
+
+    readme = _read_text(root, "README.md")
+    match = RUNTIME_DEPENDENCY_SENTENCE.search(readme)
+    if match is None:
+        return _report(False, "README.md states one runtime dependency sentence")
+
+    sentence = match.group(0).lower()
+    problems = []
+    claims_none = "no runtime dependencies" in sentence
+    if not dependencies and not claims_none:
+        problems.append("README.md claims dependencies that pyproject.toml does not")
+    if dependencies and claims_none:
+        problems.append("README.md says there are no runtime dependencies")
+    for requirement in dependencies:
+        name = _distribution_name(requirement)
+        if name.lower() not in sentence:
+            problems.append(f"README.md does not name {name}")
+
+    return _report(
+        not problems,
+        "the README runtime dependency sentence matches pyproject.toml"
+        + (f"; problems: {problems[:4]}" if problems else ""),
+    )
+
+
+def _structure_entries(readme: str) -> list[str]:
+    """Return the repository paths listed in the README structure block."""
+
+    start = readme.find(STRUCTURE_HEADING)
+    if start < 0:
+        return []
+
+    opening = readme.find("```", start)
+    if opening < 0:
+        return []
+
+    body_start = readme.find("\n", opening)
+    closing = readme.find("```", body_start)
+    if body_start < 0 or closing < 0:
+        return []
+
+    entries = []
+    prefix = ""
+    for line in readme[body_start + 1 : closing].splitlines():
+        if not line.strip():
+            continue
+
+        token = line.strip().split()[0]
+        if len(line) - len(line.lstrip()) == 0:
+            prefix = token
+            continue
+
+        entries.append(prefix + token)
+
+    return entries
+
+
+def _module_target(entry: str) -> tuple[str, str] | None:
+    if entry.startswith("src/rbco/") and entry.endswith(".py"):
+        return "module", entry[len("src/") : -len(".py")].replace("/", ".")
+    if entry.startswith("src/rbco/") and entry.endswith("/"):
+        return "module", entry[len("src/") : -1].replace("/", ".")
+    if entry.startswith("scripts/") and entry.endswith(".py"):
+        return "file", entry
+    return None
+
+
+def _import_target(kind: str, name: str, root: Path) -> None:
+    source_root = str(root / "src")
+    added = source_root not in sys.path and (root / "src").is_dir()
+    if added:
+        sys.path.insert(0, source_root)
+        importlib.invalidate_caches()
+
+    try:
+        if kind == "module":
+            importlib.import_module(name)
+            return
+
+        path = root / name
+        spec = importlib.util.spec_from_file_location(
+            f"_readme_check_{Path(name).stem}", path
+        )
+        if spec is None or spec.loader is None:
+            raise ImportError(f"cannot load {name}")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        try:
+            spec.loader.exec_module(module)
+        finally:
+            sys.modules.pop(spec.name, None)
+    finally:
+        if added:
+            sys.path.remove(source_root)
+
+
+def check_readme_structure_imports(root: Path = REPOSITORY) -> bool:
+    """Every module named in the README structure section must import."""
+
+    entries = _structure_entries(_read_text(root, "README.md"))
+    targets = [
+        target for target in (_module_target(entry) for entry in entries) if target
+    ]
+    if not targets:
+        return _report(False, "the README structure section names modules")
+
+    failures = []
+    for kind, name in targets:
+        try:
+            _import_target(kind, name, root)
+        except Exception as error:  # any failure at import time is a finding
+            failures.append(f"{name}: {type(error).__name__}")
+
+    return _report(
+        not failures,
+        f"all {len(targets)} modules named in the README structure section import"
+        + (f"; failures: {failures[:4]}" if failures else ""),
+    )
+
+
 def check_gitignore_covers_local_state() -> bool:
     path = REPOSITORY / ".gitignore"
     if not path.is_file():
@@ -237,6 +398,8 @@ def main() -> int:
         check_python_sources_compile(files),
         check_no_credentials(files),
         check_documentation_paths(files),
+        check_readme_dependencies(),
+        check_readme_structure_imports(),
         check_gitignore_covers_local_state(),
     ]
 

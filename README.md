@@ -89,16 +89,21 @@ Set ───────────┘                                        
 
 ```
 src/rbco/
+  cli.py              installed command line: info, run, replay, validate
   exact.py            one numeric conversion rule (rational preserved,
                       other reals exact as binary floats)
   graphs/             node/edge/snapshot/sequence types and validation
   allocations/        capability grants and per-transition schedules
   propagation/        synchronous transition, persistent state, sampling
   uncertainty/        budgeted set, exact budget arithmetic, canonical
-                      serialization, coordinate identity
+                      serialization, coordinate identity, deviation plans
   risk/               exact fixed-tensor evaluation, polynomial construction,
                       Bernstein bounds, branch and bound, certificate,
-                      result validation, partition audit, interval bounds
+                      result validation, partition audit, interval bounds,
+                      worst-case attribution
+  experiments/        stored-run replay, results validation, statistics
+  figures/            SVG bars, budget curve, scaling curves, run report
+  command_center/     read-only API over stored runs, including comparison
   benchmarks/         process memory measurement
   api/                curated public facade over the pipeline
 scripts/
@@ -112,7 +117,7 @@ docs/development/     milestone ledger, environment, scalability analysis
 
 ## 5. Installation
 
-Python 3.11+; no runtime dependencies.
+Python 3.11+; one runtime dependency, `numpy>=2.0,<3`, for the batched Monte Carlo estimator.
 
 ```bash
 python -m venv .venv
