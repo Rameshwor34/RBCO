@@ -17,7 +17,10 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Operating System :: OS Independent",
 ]
-dependencies = []
+# numpy is required by the batched Monte Carlo estimator
+# (rbco.risk.vectorized). It is pinned to the 2.x line because the module
+# uses the Generator API only introduced in numpy 2.
+dependencies = ["numpy>=2.0,<3"]
 
 [project.urls]
 Repository = "https://github.com/Rameshwor34/RBCO"
