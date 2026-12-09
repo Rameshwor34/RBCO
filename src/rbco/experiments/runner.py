@@ -1,0 +1,412 @@
+"""Resumable experiment grid over the scenario and baseline stack.
+
+An experiment is a grid of cells, one cell per (scenario family, seed,
+parameters) request. Each cell runs the baseline comparison and writes one
+CSV row per method. Two files describe a run:
+
+- ``manifest.json``: the configuration, the seed list, the repository
+  commit, the package version, the interpreter, the creation time, and the
+  output paths. It is written before the first cell runs, so a crashed run
+  still leaves an account of what it was trying to do.
+- ``results.csv``: the rows. Each row carries the cell fingerprint, so a
+  resumed run can skip cells that are already present.
+
+The fingerprint is a SHA-256 over the canonical cell request, not over the
+output. Resuming therefore completes the grid as configured; changing a
+parameter changes the fingerprint and the cell is run again rather than
+silently reused.
+
+Results are written outside git. Nothing here writes a dataset or a
+binary artifact.
+"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+import platform
+import subprocess
+import sys
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from fractions import Fraction
+from pathlib import Path
+from types import MappingProxyType
+from typing import Any, Iterable, Mapping
+
+from rbco.baselines.comparison import compare_baselines
+from rbco.reallocation.search import ReallocationProblem, allocation_supersets
+from rbco.scenarios.generators import Scenario, build_scenario
+
+SCHEMA_VERSION = "rbco-experiment-v1"
+MANIFEST_NAME = "manifest.json"
+RESULTS_NAME = "results.csv"
+
+CSV_FIELDS = (
+    "cell_fingerprint",
+    "family",
+    "seed",
+    "parameters",
+    "method",
+    "nominal_risk",
+    "lower_bound",
+    "upper_bound",
+    "status",
+    "grants_per_transition",
+    "commit",
+    "recorded_at",
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Cell:
+    """One (family, seed, parameters) request in the grid."""
+
+    family: str
+    seed: int
+    parameters: Mapping[str, int] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.family, str):
+            raise TypeError("family must be a string.")
+
+        if isinstance(self.seed, bool) or not isinstance(self.seed, int):
+            raise TypeError("seed must be an integer and cannot be Boolean.")
+
+        object.__setattr__(
+            self,
+            "parameters",
+            MappingProxyType(dict(self.parameters)),
+        )
+
+    def request(self) -> dict[str, Any]:
+        return {
+            "family": self.family,
+            "seed": self.seed,
+            "parameters": dict(sorted(self.parameters.items())),
+        }
+
+    @property
+    def fingerprint(self) -> str:
+        return hashlib.sha256(
+            json.dumps(
+                self.request(),
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8")
+        ).hexdigest()
+
+    def build(self) -> Scenario:
+        return build_scenario(
+            self.family,
+            seed=self.seed,
+            **dict(self.parameters),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class GridConfig:
+    """The declared grid: families, seeds, per-family parameters, tolerance."""
+
+    families: tuple[str, ...]
+    seeds: tuple[int, ...]
+    family_parameters: Mapping[str, Mapping[str, int]] = field(
+        default_factory=dict
+    )
+    absolute_tolerance: Fraction = Fraction(1, 64)
+
+    def __post_init__(self) -> None:
+        families = tuple(self.families)
+        seeds = tuple(self.seeds)
+
+        if not families:
+            raise ValueError("families must not be empty.")
+
+        if not seeds:
+            raise ValueError("seeds must not be empty.")
+
+        for name in families:
+            if not isinstance(name, str):
+                raise TypeError("Every family must be a string.")
+
+        for seed in seeds:
+            if isinstance(seed, bool) or not isinstance(seed, int):
+                raise TypeError(
+                    "Every seed must be an integer and cannot be Boolean."
+                )
+
+        parameters = {
+            name: MappingProxyType(dict(values))
+            for name, values in self.family_parameters.items()
+        }
+
+        unknown = set(parameters) - set(families)
+
+        if unknown:
+            raise ValueError(
+                "family_parameters names families that are not in the grid: "
+                f"{sorted(unknown)!r}."
+            )
+
+        if not isinstance(self.absolute_tolerance, Fraction):
+            raise TypeError("absolute_tolerance must be a Fraction.")
+
+        if self.absolute_tolerance <= 0:
+            raise ValueError("absolute_tolerance must be positive.")
+
+        object.__setattr__(self, "families", families)
+        object.__setattr__(self, "seeds", seeds)
+        object.__setattr__(self, "family_parameters", parameters)
+
+    def cells(self) -> tuple[Cell, ...]:
+        return tuple(
+            Cell(name, seed, self.family_parameters.get(name, {}))
+            for name in self.families
+            for seed in self.seeds
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "families": list(self.families),
+            "seeds": list(self.seeds),
+            "family_parameters": {
+                name: dict(values)
+                for name, values in sorted(self.family_parameters.items())
+            },
+            "absolute_tolerance": [
+                self.absolute_tolerance.numerator,
+                self.absolute_tolerance.denominator,
+            ],
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class RunSummary:
+    """What one call actually did."""
+
+    manifest: Mapping[str, Any]
+    manifest_path: Path
+    results_path: Path
+    cells_total: int
+    cells_run: int
+    cells_skipped: int
+    rows_written: int
+
+
+def git_commit() -> str:
+    """Return the current commit, or ``"unavailable"`` outside a repository."""
+
+    try:
+        completed = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return "unavailable"
+
+    return completed.stdout.strip() or "unavailable"
+
+
+def _fraction_pair(value: Fraction) -> str:
+    return f"{value.numerator}/{value.denominator}"
+
+
+def _read_completed(
+    results_path: Path,
+) -> tuple[set[str], list[dict[str, str]]]:
+    if not results_path.is_file():
+        return set(), []
+
+    with results_path.open("r", encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle)
+
+        if reader.fieldnames != list(CSV_FIELDS):
+            raise ValueError(
+                "The results file has an unexpected schema: "
+                f"{reader.fieldnames!r}."
+            )
+
+        rows = list(reader)
+
+    return {row["cell_fingerprint"] for row in rows}, rows
+
+
+def _problem_for(scenario: Scenario) -> ReallocationProblem:
+    """Offer every subset of grants at every transition as a candidate.
+
+    This is the unrestricted outer problem at the scenario's scale: no
+    capability is declared mandatory, so the search may drop any grant.
+    """
+
+    candidates = []
+
+    for snapshot in scenario.graph.transition_snapshots:
+        available = {
+            (edge.capability_owner_id, edge.capability_id)
+            for edge in snapshot.propagation_edges
+        }
+        candidates.append(allocation_supersets(available))
+
+    return ReallocationProblem(
+        graph=scenario.graph,
+        uncertainty=scenario.uncertainty,
+        protected_node_ids=scenario.protected_node_ids,
+        initial_compromised_node_ids=scenario.initial_compromised_node_ids,
+        candidates=tuple(candidates),
+    )
+
+
+def execute(
+    config: GridConfig,
+    output_directory: str | Path,
+) -> RunSummary:
+    """Run every unfinished cell of the grid and return what happened."""
+
+    if not isinstance(config, GridConfig):
+        raise TypeError("config must be a GridConfig.")
+
+    directory = Path(output_directory)
+    directory.mkdir(parents=True, exist_ok=True)
+
+    manifest_path = directory / MANIFEST_NAME
+    results_path = directory / RESULTS_NAME
+
+    completed, existing_rows = _read_completed(results_path)
+    created_at = datetime.now(timezone.utc).isoformat()
+    commit = git_commit()
+
+    manifest = {
+        "schema_version": SCHEMA_VERSION,
+        "config": config.as_dict(),
+        "cells": [cell.request() for cell in config.cells()],
+        "cell_count": len(config.cells()),
+        "commit": commit,
+        "package_version": _package_version(),
+        "python": sys.version.split()[0],
+        "platform": platform.platform(),
+        "created_at": created_at,
+        "results_path": str(results_path),
+        "manifest_path": str(manifest_path),
+    }
+
+    if manifest_path.is_file():
+        previous = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+        if previous.get("config") != manifest["config"]:
+            raise ValueError(
+                "The output directory already holds a manifest for a "
+                "different configuration. Use a new directory."
+            )
+
+        manifest["created_at"] = previous.get("created_at", created_at)
+    else:
+        manifest_path.write_text(
+            json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+
+    cells_run = 0
+    cells_skipped = 0
+    rows_written = 0
+
+    for cell in config.cells():
+        if cell.fingerprint in completed:
+            cells_skipped += 1
+            continue
+
+        scenario = cell.build()
+        problem = _problem_for(scenario)
+        comparison = compare_baselines(
+            problem,
+            config.absolute_tolerance,
+        )
+
+        recorded_at = datetime.now(timezone.utc).isoformat()
+
+        for result in comparison.results:
+            existing_rows.append(
+                {
+                    "cell_fingerprint": cell.fingerprint,
+                    "family": cell.family,
+                    "seed": str(cell.seed),
+                    "parameters": json.dumps(
+                        dict(sorted(cell.parameters.items())),
+                        sort_keys=True,
+                    ),
+                    "method": result.name,
+                    "nominal_risk": _fraction_pair(result.nominal_risk),
+                    "lower_bound": _fraction_pair(result.lower_bound),
+                    "upper_bound": _fraction_pair(result.upper_bound),
+                    "status": result.certificate.status,
+                    "grants_per_transition": json.dumps(
+                        [
+                            len(allocation.grants)
+                            for allocation in result.schedule.allocations
+                        ]
+                    ),
+                    "commit": commit,
+                    "recorded_at": recorded_at,
+                }
+            )
+            rows_written += 1
+
+        completed.add(cell.fingerprint)
+        cells_run += 1
+
+    if rows_written or not results_path.is_file():
+        with results_path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS)
+            writer.writeheader()
+            writer.writerows(existing_rows)
+
+    return RunSummary(
+        manifest=manifest,
+        manifest_path=manifest_path,
+        results_path=results_path,
+        cells_total=len(config.cells()),
+        cells_run=cells_run,
+        cells_skipped=cells_skipped,
+        rows_written=rows_written,
+    )
+
+
+def _package_version() -> str:
+    try:
+        from rbco import __version__
+    except ImportError:  # pragma: no cover - the package is installed
+        return "unknown"
+
+    return str(__version__)
+
+
+def read_results(results_path: str | Path) -> tuple[dict[str, str], ...]:
+    """Return the stored rows, validating the header."""
+
+    path = Path(results_path)
+
+    if not path.is_file():
+        raise FileNotFoundError(f"No results file at {path}.")
+
+    with path.open("r", encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle)
+
+        if reader.fieldnames != list(CSV_FIELDS):
+            raise ValueError(
+                "The results file has an unexpected schema: "
+                f"{reader.fieldnames!r}."
+            )
+
+        return tuple(reader)
+
+
+def cell_requests(config: GridConfig) -> Iterable[dict[str, Any]]:
+    """Return the declared requests, for a dry run."""
+
+    if not isinstance(config, GridConfig):
+        raise TypeError("config must be a GridConfig.")
+
+    return (cell.request() for cell in config.cells())
