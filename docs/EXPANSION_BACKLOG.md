@@ -45,12 +45,12 @@ after it.
 | EB-20 | RBCO-119 | Seeded percentile bootstrap interval | the same seed gives the same interval, the interval contains the sample mean on a skewed fixture, and its width shrinks as the sample grows | 2 | done (c98c940) |
 | EB-21 | RBCO-120 | Scaling curve as vector SVG from stored rows | one polyline per sweep with increasing abscissa, tick labels matching the data order of magnitude, and a rejection of empty or negative input | 2 | queued |
 | EB-22 | RBCO-121 | Markdown run report from stored results | the report lists every method, the cell count and the commit; a pipe in a label is escaped; a missing results file is an error | 2 | queued |
-| EB-23 | RBCO-122 | Cross-run comparison route in the API | two stored runs return aligned rows over a real request; fewer than two run names give 400; an unknown run gives 404 | 2 | queued |
+| EB-23 | RBCO-122 | Cross-run comparison route in the API | two stored runs return aligned rows over a real request; fewer than two run names give 400; an unknown run gives 404 | 2 | done (858eda6) |
 | EB-24 | RBCO-123 | Documentation consistency enforced by a check | the README dependency sentence matches `pyproject.toml` and every module named in its structure section imports; the check fails on a doctored copy and passes on the repository | 2 | queued |
 
 ## Backlog status (2026-12-09)
 
-Items EB-01 to EB-20 are done. Items EB-21 to EB-24 are queued from the second
+Items EB-01 to EB-23 are done. Item EB-24 is queued from the second
 audit and each has a check that fails before the change.
 
 Milestone IDs after EB-02 are placeholders in the numbering, not a promise:
