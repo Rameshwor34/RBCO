@@ -15,6 +15,12 @@ from rbco.figures.tables import (
     latex_escape,
     write_table,
 )
+from rbco.figures.scaling import (
+    ScaledPoint,
+    scaling_points,
+    scaling_svg,
+    write_scaling_figure,
+)
 from rbco.figures.svg import (
     Bar,
     BudgetPoint,
@@ -38,4 +44,8 @@ __all__ = [
     "scenario_budget_figure",
     "write_budget_figure",
     "write_run_assets",
+    "ScaledPoint",
+    "scaling_points",
+    "scaling_svg",
+    "write_scaling_figure",
 ]
