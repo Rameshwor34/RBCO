@@ -74,6 +74,12 @@ programme covered RBCO-001 through RBCO-060. Cumulative target: 150.
 | 31 | 11 | Diagnostics count agrees with the polynomial domain (re-scoped) | a85dc34 | test: tie the graph diagnostics coordinate count to the polynomial domain | tests/test_propagation/test_diagnostics_domain.py | 4 new fixtures: a reused-identifier chain, an empty middle transition, a transition with no edges, and a terminal edge that must stay out of the domain; each compares the diagnostic count with the uncertainty size and the polynomial coordinates; full suite 839 OK | committed, published (origin/main includes a85dc34) |
 | 32 | 12 | Empty protected set is exactly zero risk on every path | c98b83e | test: pin the empty protected set to exactly zero risk on every evaluation path | tests/test_risk/test_empty_protected_set.py | 10 new fixtures: the canonical walk never reports the event for either assignment while the same trajectory does reach the vault, the exact evaluator returns 0 against a 1/2 anchor for a named resource, the polynomial has all-zero coefficients and evaluates to 0 at three feasible deviations, branch and bound certifies an exact zero optimum that re-verifies and re-validates, and the estimator returns an exact zero-width result versus a positive sampled estimate for a named resource; full suite 857 OK | committed, published (origin/main includes c98b83e) |
 | 33 | 12 | Model-domain validator reports every violation when a coordinate is missing (defect fix) | 5b39c38 | fix: report every model-domain violation when a coordinate is missing | src/rbco/model_validation.py, tests/test_risk/test_validation_error_order.py | 8 new fixtures: the missing-coordinate KeyError path, canonical missing/unexpected order, horizon first and coordinate limit last, edge-declaration and caller-order independence, repeated-call determinism, protected issues in sorted order, and a valid domain reporting nothing under two declaration orders; full suite 857 OK | committed, published (origin/main includes 5b39c38) |
+| 34 | 13 | Seeded scenario generators for four graph families | a058fd0 | feat: add seeded scenario generators for four graph families | src/rbco/scenarios/, tests/test_scenarios/ | 23 new fixtures: chain/fanout/layered/mesh shapes, model-domain validity of every family, seeded equality and seed sensitivity, exact budget Fraction, coordinate count equal to the propagation edge count, request validation, provenance JSON, and one end-to-end polynomial plus certificate; full suite 880 OK | committed, published (origin/main includes a058fd0) |
+| 35 | 13 | Certified schedule search over an explicit candidate set | 9470a4d | feat: add a certified capability-schedule search over an explicit candidate set | src/rbco/reallocation/, tests/test_reallocation/ | 20 new fixtures: hand-computed 9/16 worst case for the granted schedule against a certified zero-risk optimum, tie handling, resource-limited ambiguity, capability floor, candidate validation, JSON summary; full suite 900 OK | committed, published (origin/main includes 9470a4d) |
+| 36 | 13 | Four baselines behind one like-for-like comparison | 1f5bd46 | feat: add four schedule baselines behind one like-for-like comparison | src/rbco/baselines/, tests/test_baselines/ | 15 new fixtures: static, greedy, random (seeded), and risk-agnostic rules; on the quiet-edge/loud-edge fixture the nominal-only rule certifies 1 and the proposed method certifies 0.4, with every other result at or above that bound; full suite 915 OK | committed, published (origin/main includes 1f5bd46) |
+| 37 | 14 | Resumable experiment runner with manifests and cell fingerprints | c8f110f | feat: add a resumable experiment runner with manifests and cell fingerprints | src/rbco/experiments/, scripts/run_experiments.py, tests/test_experiments/, .gitignore | 21 new fixtures: grid product, fingerprint sensitivity, manifest config/commit/paths, five-method rows, resume without duplicates, partial-grid completion, manifest guard, header schema; full suite 936 OK | committed, published (origin/main includes c8f110f) |
+| 38 | 14 | Batched numpy Monte Carlo estimator | 8231e8a | feat: add a batched numpy Monte Carlo estimator with CPU-only batching | src/rbco/risk/vectorized.py, tests/test_risk/test_vectorized_estimator.py, pyproject.toml | 17 new fixtures: exact 7/16 agreement within the Hoeffding radius including the both-paths overlap, five seeds, endpoint probabilities, blocked schedule, batch-size invariance, tensor override, rejections; numpy pinned as a declared dependency; full suite 964 OK | committed, published (origin/main includes 8231e8a) |
+| 39 | 14 | Measured scaling curves and report | 622c4b9 | docs: record the measured scaling curves for the exact, search and sampling stages | src/rbco/benchmarks/scaling.py, scripts/scaling_benchmark.py, tests/test_benchmarks/test_scaling.py, docs/development/RBCO_SCALING_REPORT.md | 11 harness fixtures; measured table from a real run: exact 0.001 s at N=4 to 0.860 s at N=12, search 43 to 115 nodes on N=3..5, batched estimator about 90 ns per trial with 0.189864 against an exact 0.1898540843 at radius 0.001358; full suite 964 OK | committed, published (origin/main includes 622c4b9) |
 
 ## 5. Phase completion log
 
@@ -268,12 +274,38 @@ Phase 12 (RBCO-094 through RBCO-096): completed and published.
 - Full suite: 857 tests, OK. Repository checks: 7 passed, 0 failed.
 - Remote: origin/main contains c98b83e and 5b39c38.
 
+Phase 13 (RBCO-097 through RBCO-099): completed and published. First phase
+drawn from `docs/EXPANSION_BACKLOG.md`.
+- RBCO-097: `rbco.scenarios` adds a validated `Scenario` and four seeded
+  families (chain, fanout, layered, mesh), each checked against the model
+  contract.
+- RBCO-098: `rbco.reallocation` evaluates every schedule in the Cartesian
+  product of the caller's candidate allocations, certifies each worst case
+  with the existing branch and bound, and reports `is_proven_optimal` only
+  when no competitor's lower bound can beat the chosen upper bound.
+- RBCO-099: static, greedy, random and risk-agnostic baselines plus the
+  proposed method, all evaluated by the same exact certificate.
+- Full suite: 915 tests, OK. Repository checks: 7 passed, 0 failed.
+- Remote: origin/main contains a058fd0, 9470a4d, 1f5bd46.
+
+Phase 14 (RBCO-100 through RBCO-102): completed and published.
+- RBCO-100: `rbco.experiments` runs a resumable grid and writes a manifest
+  (config, seeds, commit, paths) plus CSV rows keyed by cell fingerprint.
+- RBCO-101: `rbco.risk.vectorized` runs batched Monte Carlo with numpy and is
+  calibrated against the exact evaluator; `numpy` is now a declared runtime
+  dependency.
+- RBCO-102: the scaling harness and `RBCO_SCALING_REPORT.md` record measured
+  curves for the exact evaluator, the certified search, and the batched
+  estimator.
+- Full suite: 964 tests, OK. Repository checks: 7 passed, 0 failed.
+- Remote: origin/main contains c8f110f, 8231e8a, 622c4b9.
+
 ## 6. Cumulative counts
 
 - First programme completed: 60 commits.
-- This programme: 33 of 90 committed (33 milestones + 13 recording and
-  handoff commits).
-- Cumulative: 93 of 150 committed.
+- This programme: 39 of 90 committed (39 milestones + recording and handoff
+  commits).
+- Cumulative: 99 of 150 committed.
 - Phase 12 published two code milestones and one audit posture. The audit was
   also the last pass over the originally recorded candidate list, so the
   remaining 57 milestones of this programme come from
@@ -805,6 +837,18 @@ Phase 11 (RBCO-091 through RBCO-093): pushed to origin/main.
 - Repository checks 7 passed, 0 failed before each push; full suite 830, then
   835, then 839 tests, OK.
 
+Phase 13 (RBCO-097 through RBCO-099): pushed to origin/main.
+- Push range 435f714..a058fd0, a058fd0..9470a4d, and 9470a4d..1f5bd46.
+- origin/main contains a058fd0, 9470a4d, and 1f5bd46.
+- Repository checks 7 passed, 0 failed before each push; full suite 880, 900,
+  then 915 tests, OK.
+
+Phase 14 (RBCO-100 through RBCO-102): pushed to origin/main.
+- Push range 1f5bd46..c8f110f, c8f110f..8231e8a, and c8f110f..622c4b9.
+- origin/main contains c8f110f, 8231e8a, and 622c4b9.
+- Repository checks 7 passed, 0 failed before each push; full suite 936, 964,
+  then 964 tests, OK.
+
 Phase 12 (RBCO-094, RBCO-095, with RBCO-096 recorded as an audit posture):
 pushed to origin/main.
 - Push range 50632ef..c98b83e and c98b83e..5b39c38 (main -> main).
@@ -1217,3 +1261,29 @@ than implemented twice, and the removal is recorded here.
 **First action at the next session.** Read `docs/EXPANSION_BACKLOG.md`, take its
 first item that is not `done`, and run the per-item loop (audit, implement,
 test, commit, push, ledger).
+
+## 16. Session handoff (2026-12-09, end of Phase 14)
+
+**State carried forward.** Last completed milestone: RBCO-102. Phases 01 to 14
+are complete and published. Milestones committed: 39 of 90. Cumulative: 99 of
+150. Full suite 964 tests, OK. Repository checks 7 passed, 0 failed. Local
+`main` equals `origin/main` after the Phase 14 push (`622c4b9`).
+
+**What Phases 13 and 14 added.** A scenario layer (four seeded families), the
+outer schedule search with an explicit candidate set and a provable-optimality
+flag, four baselines evaluated like for like, a resumable experiment runner
+with manifests, a batched numpy Monte Carlo estimator calibrated against the
+exact evaluator, and a measured scaling report.
+
+**New dependency.** `numpy>=2.0,<3` is declared in `pyproject.toml` for
+`rbco.risk.vectorized`. It was already installed at 2.5.5; no download was
+needed and the storage budget stays unused. A CUDA `torch` backend was
+considered and rejected without a measured benefit; see `docs/_decisions.md`.
+
+**Next action: EB-07 (RBCO-103), the sensitivity and ablation sweep.** Build a
+statistics layer over stored experiment rows: per grid cell, a mean, a
+confidence interval and an effect size against the static baseline, computed
+from the CSV the runner wrote, with tests on a hand-computed table. Then EB-08
+(dataset adapter and checksummed cache), EB-09 (schedule certificate
+binding), EB-10 to EB-12 (command-centre backend, frontend, figure and table
+generators), and EB-13 (one-command reproduction).

@@ -49,13 +49,13 @@ user's local `MachineLearningCVE` CSVs, which stay out of git.
 
 | ID | Milestone | Goal (one line) | Acceptance test | Size | Status |
 |---|---|---|---|---|---|
-| EB-01 | RBCO-097 | Seeded scenario generators for four graph families | same seed gives the same graph, schedule and uncertainty set; coordinate count equals the propagation edge count; every family validates against the model contract | 2 | next |
-| EB-02 | RBCO-099 | Certified outer schedule search with a capability floor | for a small instance the search returns the proven-best schedule of its enumeration, and its robust risk is no worse than every baseline on the same scenario | 3 | todo |
-| EB-03 | RBCO-102 | Four baselines behind one interface | each baseline returns a valid schedule; static and greedy are deterministic; random is seeded; risk-agnostic differs from robust exactly on a fixture where nominal and worst case disagree | 2 | todo |
-| EB-04 | RBCO-104 | Experiment runner with manifests and resumable results | one command runs a grid, writes config, seed, commit hash and output path, and a second run resumes without repeating finished cells | 2 | todo |
-| EB-05 | RBCO-105 | Vectorised Monte Carlo estimator with CPU batching | estimate agrees with `evaluate_fixed_tensor_risk_exact` within a stated tolerance on small instances, and batches to a fixed memory ceiling | 2 | todo |
-| EB-06 | RBCO-107 | Scaling curves for graph size, agent count and horizon | the script writes timing and memory rows from a real run; the table in the report is generated from them | 2 | todo |
-| EB-07 | RBCO-109 | Sensitivity and ablation sweeps with statistics | multiple seeds produce a mean, a confidence interval and an effect size per grid cell, all from stored results | 2 | todo |
+| EB-01 | RBCO-097 | Seeded scenario generators for four graph families | same seed gives the same graph, schedule and uncertainty set; coordinate count equals the propagation edge count; every family validates against the model contract | 2 | done (a058fd0) |
+| EB-02 | RBCO-098 | Certified outer schedule search with a capability floor | for a small instance the search returns the proven-best schedule of its enumeration, and its robust risk is no worse than every baseline on the same scenario | 3 | done (9470a4d) |
+| EB-03 | RBCO-099 | Four baselines behind one interface | each baseline returns a valid schedule; static and greedy are deterministic; random is seeded; risk-agnostic differs from robust exactly on a fixture where nominal and worst case disagree | 2 | done (1f5bd46) |
+| EB-04 | RBCO-100 | Experiment runner with manifests and resumable results | one command runs a grid, writes config, seed, commit hash and output path, and a second run resumes without repeating finished cells | 2 | done (c8f110f) |
+| EB-05 | RBCO-101 | Vectorised Monte Carlo estimator with CPU batching | estimate agrees with `evaluate_fixed_tensor_risk_exact` within a stated tolerance on small instances, and batches to a fixed memory ceiling | 2 | done (8231e8a) |
+| EB-06 | RBCO-102 | Scaling curves for graph size, agent count and horizon | the script writes timing and memory rows from a real run; the table in the report is generated from them | 2 | done (622c4b9) |
+| EB-07 | RBCO-103 | Sensitivity and ablation sweeps with statistics | multiple seeds produce a mean, a confidence interval and an effect size per grid cell, all from stored results | 2 | next |
 | EB-08 | RBCO-111 | Dataset adapter and checksummed local cache | an edge-list CSV loads through an adapter, the cache records a SHA-256 and byte count, and the total is checked against the 120 GB ceiling | 2 | todo |
 | EB-09 | RBCO-113 | Certificate binding for the outer schedule search | a schedule certificate re-verifies, and a forged schedule is rejected | 2 | todo |
 | EB-10 | RBCO-115 | Command-center backend over stored runs | a local HTTP server returns runs, allocations and certificates as JSON; no new dependency | 2 | todo |
