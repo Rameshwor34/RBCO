@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, Mapping
 from urllib.parse import parse_qs, urlparse
 
+from rbco.command_center.frontend import ASSETS
 from rbco.command_center.scenarios import (
     available_families,
     scenario_payload,
@@ -144,6 +145,14 @@ def handle(store: RunStore, method: str, target: str) -> tuple[int, Any]:
         return 405, {"error": "Only GET is supported."}
 
     try:
+        if path in ASSETS:
+            content_type, text = ASSETS[path]
+            return 200, {"content_type": content_type, "text": text}
+
+        if path == "/index.html":
+            content_type, text = ASSETS["/"]
+            return 200, {"content_type": content_type, "text": text}
+
         if path == f"{API_PREFIX}/health":
             return 200, {"status": "ok", "runs": len(store.run_ids())}
 
@@ -224,6 +233,15 @@ def handle(store: RunStore, method: str, target: str) -> tuple[int, Any]:
         return 500, {"error": str(error)}
 
 
+def text_asset(path: str) -> tuple[str, str]:
+    """Return ``(content_type, text)`` for a served static asset."""
+
+    try:
+        return ASSETS[path]
+    except KeyError as exc:
+        raise ApiError(404, f"No static asset at {path!r}.") from exc
+
+
 def _make_handler(store: RunStore):
     from http.server import BaseHTTPRequestHandler
 
@@ -232,12 +250,23 @@ def _make_handler(store: RunStore):
 
         def do_GET(self) -> None:  # noqa: N802 - stdlib naming
             status, payload = handle(store, "GET", self.path)
-            body = json.dumps(payload, indent=2, sort_keys=True).encode(
-                "utf-8"
-            )
+
+            if (
+                status == 200
+                and isinstance(payload, dict)
+                and "content_type" in payload
+                and "text" in payload
+            ):
+                body = str(payload["text"]).encode("utf-8")
+                content_type = str(payload["content_type"])
+            else:
+                body = json.dumps(payload, indent=2, sort_keys=True).encode(
+                    "utf-8"
+                )
+                content_type = "application/json; charset=utf-8"
 
             self.send_response(status)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
