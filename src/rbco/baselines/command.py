@@ -1,13 +1,10 @@
 """`rbco baselines` command.
 
-It prints the brief baseline labels and verifies that every label maps to a
-stored method name. It is a thin read-only command over the existing registry
-in :mod:`rbco.baselines.centrality_hardening`.
+It prints the brief B1-B6 baseline labels and the proposed method, and
+verifies that every label maps to a stored method name.
 """
 
 from __future__ import annotations
-
-import sys
 
 from rbco.baselines.centrality_hardening import BRIEF_LABELS, BRIEF_TO_NAME
 
@@ -21,6 +18,16 @@ BRIEF_DESCRIPTION = {
     "robust-certified": "proposed method",
 }
 
+EXPECTED_METHOD_NAMES = {
+    "B1": "static",
+    "B2": "centrality-hardening",
+    "B3": "greedy",
+    "B4": "sample-average",
+    "B5": "static-robust",
+    "B6": "risk-agnostic",
+    "robust-certified": "robust-certified",
+}
+
 
 def baselines_main() -> int:
     print("baselines")
@@ -31,34 +38,27 @@ def baselines_main() -> int:
         name = BRIEF_TO_NAME[label]
         print(f"{label:10} {name:22} {BRIEF_DESCRIPTION[label]}")
 
-    proposed_name = BRIEF_TO_NAME["robust-certified"]
-    print(f"{'robust-certified':10} {proposed_name:22} {BRIEF_DESCRIPTION['robust-certified']}")
-
+    print(
+        f"{'robust-certified':10} {BRIEF_TO_NAME['robust-certified']:22} "
+        f"{BRIEF_DESCRIPTION['robust-certified']}"
+    )
     print("-" * 70)
 
-    expected = {
-        "B1": "static",
-        "B2": "centrality-hardening",
-        "B3": "greedy",
-        "B4": "sample-average",
-        "B5": "static-robust",
-        "B6": "risk-agnostic",
-        "robust-certified": "robust-certified",
-    }
-
-    missing = []
+    problems = []
     for label in BRIEF_LABELS:
         name = BRIEF_TO_NAME[label]
-        if name not in expected.values():
-            missing.append(label)
+        if name not in EXPECTED_METHOD_NAMES.values():
+            problems.append(label)
 
-    for label in sorted(expected):
+    for label in EXPECTED_METHOD_NAMES:
         if label not in BRIEF_TO_NAME:
-            missing.append(label)
+            problems.append(label)
 
-    if missing:
+    if problems:
+        import sys
+
         print("registry error: the following labels do not map cleanly", file=sys.stderr)
-        for label in missing:
+        for label in sorted(problems):
             print(f"  {label}", file=sys.stderr)
         return 2
 

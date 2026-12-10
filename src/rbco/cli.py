@@ -621,7 +621,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _baselines(arguments: argparse.Namespace) -> int:
-    from rbco.cli_baselines import main as baselines_main
+    from rbco.baselines.command import baselines_main
 
     return baselines_main()
 
