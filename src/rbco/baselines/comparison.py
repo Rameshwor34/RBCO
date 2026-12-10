@@ -86,22 +86,30 @@ class BaselineResult:
 
 @dataclass(frozen=True, slots=True)
 class BaselineComparison:
-    """Results for the four baselines and the proposed method."""
+    """Results for the four baselines, any extra baseline rows, and the proposed method."""
 
     problem: ReallocationProblem
     results: tuple[BaselineResult, ...]
 
     def __post_init__(self) -> None:
-        if len(self.results) != len(BASELINE_NAMES) + 1:
+        if len(self.results) < len(BASELINE_NAMES) + 1:
             raise ValueError(
-                "A comparison needs one result per baseline plus the "
+                "A comparison needs at least one result per core baseline plus the "
                 "proposed method."
             )
 
         names = tuple(result.name for result in self.results)
 
-        if names != RESULT_ORDER:
-            raise ValueError("Comparison results are in an unexpected order.")
+        if names[: len(BASELINE_NAMES)] != BASELINE_NAMES:
+            raise ValueError(
+                "Comparison results must start with the core baseline names in "
+                "the documented order."
+            )
+
+        if names[-1] != PROPOSED_METHOD:
+            raise ValueError(
+                f"Comparison results must end with the proposed method; got {names[-1]!r}."
+            )
 
     @property
     def proposed(self) -> BaselineResult:

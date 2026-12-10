@@ -16,6 +16,14 @@ from rbco.baselines.comparison import (
     risk_agnostic_schedule,
     static_schedule,
 )
+from rbco.baselines.centrality_hardening import (
+    BASELINE_NAME,
+    BRIEF_LABELS,
+    BRIEF_TO_NAME,
+    centrality_hardening_candidates,
+    centrality_hardening_schedule,
+    compare_with_hardening,
+)
 
 __all__ = [
     "BASELINE_NAMES",
@@ -27,4 +35,10 @@ __all__ = [
     "random_schedule",
     "risk_agnostic_schedule",
     "static_schedule",
+    "BASELINE_NAME",
+    "BRIEF_LABELS",
+    "BRIEF_TO_NAME",
+    "centrality_hardening_candidates",
+    "centrality_hardening_schedule",
+    "compare_with_hardening",
 ]
