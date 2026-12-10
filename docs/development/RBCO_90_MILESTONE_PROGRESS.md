@@ -7,22 +7,23 @@ from a committed hash. The checkpoint assumes the files in this archive are
 the ground truth; if a value looks wrong, the code is the source of the
 correction, not the other way around.
 
-## 1. Position (2026-12-09)
+## 1. Position (2026-12-10)
 
-The ledger records **74 of the 90 planned milestones**. The expansion
-backlog (`docs/EXPANSION_BACKLOG.md`) holds **16 queued items**, EB-39 to
-EB-54, after a fourth audit against the project brief. EB-35 to EB-38 added
-the random graph families, snapshot centrality and the attacker layer; each
-landed with a check that failed before its change.
+The ledger records **75 of the 90 planned milestones**. The expansion
+backlog (`docs/EXPANSION_BACKLOG.md`) holds **15 queued items**, EB-40 to
+EB-54, after a fourth audit against the project brief. EB-35 to EB-39 added
+the random graph families, snapshot centrality, the attacker layer and the
+attacker option on a run; each landed with a check that failed before its
+change.
 
-Counts read from the repository at commit `3b028c5`:
+Counts read from the repository at commit `e40c8d2`:
 
 | Reading | Value | How to reproduce |
 |---|---|---|
-| Milestones recorded | 74 of 90 | milestone rows in sections 3 and 4 |
-| Commits that name an `RBCO-NNN` milestone | 55 | `git log --grep='RBCO-[0-9]' --format=%H \| wc -l` |
-| Commits in the repository | 176 | `git rev-list --count HEAD` |
-| Test cases | 1333 | `python -m unittest discover -s tests` |
+| Milestones recorded | 75 of 90 | milestone rows in sections 3 and 4 |
+| Commits that name an `RBCO-NNN` milestone | 56 | `git log --grep='RBCO-[0-9]' --format=%H \| wc -l` |
+| Commits in the repository | 178 | `git rev-list --count HEAD` |
+| Test cases | 1346 | `python -m unittest discover -s tests` |
 | Repository checks | 9, all passing | `python scripts/check_repository.py` |
 
 The milestone count is a count of scheduled work items, not a count of
@@ -52,7 +53,7 @@ repository checks passed.
 | RBCO-132 | `022b1d0` | Paging on the results route | limit, offset, total, and 400 for a bad value |
 | RBCO-133 | `2b5ee77` | `rbco certificate` encoding check | a valid file prints its status and digest; a doctored witness exits 3 and names the check; non-JSON exits 2 |
 
-### Fourth audit: RBCO-134 to RBCO-137
+### Fourth audit: RBCO-134 to RBCO-138
 
 | Milestone | Commit | What it added | Acceptance check that failed before it |
 |---|---|---|---|
@@ -60,6 +61,7 @@ repository checks passed.
 | RBCO-135 | `6ad800b` | Watts-Strogatz and stochastic-block families | zero rewiring keeps the ring, rewiring keeps the edge count, one block is complete, and a zero-probability graph has only vault edges |
 | RBCO-136 | `c599496` | Degree, betweenness and PageRank for one snapshot | path and triangle fixtures match hand-computed values; betweenness is exact; dangling PageRank mass sums to one |
 | RBCO-137 | `3b028c5` | Random, centrality and worst-case foothold choice | the same seed repeats, the size is respected, and the worst case certifies at least as high as the central choice |
+| RBCO-138 | `e40c8d2` | `rbco run --attacker` with the choice in the manifest | the chosen set becomes the initial state and a stored bound moves on a two-wide fanout; the default writes no extra manifest keys and still replays; an unknown strategy exits 2 |
 
 ### Earlier batch: RBCO-114 to RBCO-123
 
@@ -123,14 +125,17 @@ python -m venv .venv
 .venv/Scripts/python scripts/check_repository.py
 ```
 
-The suite takes about 100 seconds on the development desktop and ends with
-`Ran 1287 tests` and `OK`. The check script ends with
+The suite takes about 150 seconds on the development desktop and ends with
+`Ran 1346 tests` and `OK`. The check script ends with
 `INFO 9 passed, 0 failed` and exits 0.
 
 ## 5. What is not done
 
-- **20 of the 90 milestones.** No queue exists for them. The next step is an
-  audit of the tree, then a new backlog with acceptance tests.
+- **15 of the 90 milestones.** They are queued as EB-40 to EB-54 at the end
+  of `docs/EXPANSION_BACKLOG.md`: the walk bound, the B2, B5 and B4
+  baselines, the baseline registry, the receding-horizon loop, the event
+  log, the run configuration file, the reporting commands and routes, the
+  3D explorer, the deployment files and the reproducibility bundle.
 - **Partition verification from a file.** `rbco certificate` checks the
   encoding only; a full certificate check needs the polynomial, which the
   file does not carry.
