@@ -44,6 +44,12 @@ from rbco.risk.robust_optimizer import (
     DEFAULT_MAX_BNB_NODES,
     maximize_robust_risk,
 )
+from rbco.risk.walk_bound import (
+    DEFAULT_WALK_LIMIT,
+    Walk,
+    WalkBound,
+    walk_union_bound,
+)
 
 __all__ = [
     "RiskEstimate",
@@ -71,4 +77,8 @@ __all__ = [
     "DEFAULT_MAX_BNB_COORDINATES",
     "DEFAULT_MAX_BNB_NODES",
     "maximize_robust_risk",
+    "DEFAULT_WALK_LIMIT",
+    "Walk",
+    "WalkBound",
+    "walk_union_bound",
 ]
