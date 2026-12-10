@@ -104,7 +104,7 @@ after it.
 | EB-37 | RBCO-136 | Centrality of the initial snapshot | degree, betweenness and PageRank match hand-computed fixtures; ties break by node id; a single node scores zero betweenness | 2 | done (c599496) |
 | EB-38 | RBCO-137 | Attacker strategies for the initial foothold | random, centrality and exhaustive worst-case pick a set of the requested size from eligible nodes; the same seed repeats; the worst case is never below the centrality choice | 2 | done (3b028c5) |
 | EB-39 | RBCO-138 | Choose the attacker from the command line | `rbco run --attacker centrality` stores the choice in the manifest and changes the initial set; an unknown attacker exits 2 | 2 | done (e40c8d2) |
-| EB-40 | RBCO-139 | Union bound over time-expanded walks | the bound is at least the exact risk on every fixture and equal on a single walk; a disabled edge removes its walks | 2 | queued |
+| EB-40 | RBCO-139 | Union bound over time-expanded walks | the bound is at least the exact risk on every fixture and equal on a single walk; a disabled edge removes its walks | 2 | done (d0e3775) |
 | EB-41 | RBCO-140 | B2 centrality-hardening baseline | the baseline revokes the grants that touch the top-k central nodes and its certified bound is reported like the others | 2 | queued |
 | EB-42 | RBCO-141 | B5 static-robust baseline | one schedule is certified once and reported as the no-receding-horizon variant; its result differs from the static row | 1 | queued |
 | EB-43 | RBCO-142 | B4 sample-average baseline | a seeded sample gives a CVaR value that is between the nominal and worst-case risks and repeats exactly | 2 | queued |
@@ -122,7 +122,7 @@ after it.
 
 ## Backlog status (2026-12-10)
 
-Items EB-01 to EB-39 are done. EB-40 to EB-54 are queued above; when they
+Items EB-01 to EB-40 are done. EB-41 to EB-54 are queued above; when they
 are done the ledger records 90 of 90 milestones. Every item still lands
 with a check that failed before its change. The queue is ordered so each
 item can use the layer below it.

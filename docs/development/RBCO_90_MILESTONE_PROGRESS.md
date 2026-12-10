@@ -9,21 +9,21 @@ correction, not the other way around.
 
 ## 1. Position (2026-12-10)
 
-The ledger records **75 of the 90 planned milestones**. The expansion
-backlog (`docs/EXPANSION_BACKLOG.md`) holds **15 queued items**, EB-40 to
-EB-54, after a fourth audit against the project brief. EB-35 to EB-39 added
-the random graph families, snapshot centrality, the attacker layer and the
-attacker option on a run; each landed with a check that failed before its
-change.
+The ledger records **76 of the 90 planned milestones**. The expansion
+backlog (`docs/EXPANSION_BACKLOG.md`) holds **14 queued items**, EB-41 to
+EB-54, after a fourth audit against the project brief. EB-35 to EB-40 added
+the random graph families, snapshot centrality, the attacker layer, the
+attacker option on a run and the walk union bound; each landed with a check
+that failed before its change.
 
-Counts read from the repository at commit `e40c8d2`:
+Counts read from the repository at commit `d0e3775`:
 
 | Reading | Value | How to reproduce |
 |---|---|---|
-| Milestones recorded | 75 of 90 | milestone rows in sections 3 and 4 |
-| Commits that name an `RBCO-NNN` milestone | 56 | `git log --grep='RBCO-[0-9]' --format=%H \| wc -l` |
-| Commits in the repository | 178 | `git rev-list --count HEAD` |
-| Test cases | 1346 | `python -m unittest discover -s tests` |
+| Milestones recorded | 76 of 90 | milestone rows in sections 3 and 4 |
+| Commits that name an `RBCO-NNN` milestone | 57 | `git log --grep='RBCO-[0-9]' --format=%H \| wc -l` |
+| Commits in the repository | 180 | `git rev-list --count HEAD` |
+| Test cases | 1355 | `python -m unittest discover -s tests` |
 | Repository checks | 9, all passing | `python scripts/check_repository.py` |
 
 The milestone count is a count of scheduled work items, not a count of
@@ -53,7 +53,7 @@ repository checks passed.
 | RBCO-132 | `022b1d0` | Paging on the results route | limit, offset, total, and 400 for a bad value |
 | RBCO-133 | `2b5ee77` | `rbco certificate` encoding check | a valid file prints its status and digest; a doctored witness exits 3 and names the check; non-JSON exits 2 |
 
-### Fourth audit: RBCO-134 to RBCO-138
+### Fourth audit: RBCO-134 to RBCO-139
 
 | Milestone | Commit | What it added | Acceptance check that failed before it |
 |---|---|---|---|
@@ -62,6 +62,7 @@ repository checks passed.
 | RBCO-136 | `c599496` | Degree, betweenness and PageRank for one snapshot | path and triangle fixtures match hand-computed values; betweenness is exact; dangling PageRank mass sums to one |
 | RBCO-137 | `3b028c5` | Random, centrality and worst-case foothold choice | the same seed repeats, the size is respected, and the worst case certifies at least as high as the central choice |
 | RBCO-138 | `e40c8d2` | `rbco run --attacker` with the choice in the manifest | the chosen set becomes the initial state and a stored bound moves on a two-wide fanout; the default writes no extra manifest keys and still replays; an unknown strategy exits 2 |
+| RBCO-139 | `d0e3775` | Walk union bound with its derivation | the bound dominates the exact nominal risk, the all-upper risk and the certified lower bound on five fixtures; it equals the risk on a single walk; a revoked grant removes the walk; a cycle stays finite |
 
 ### Earlier batch: RBCO-114 to RBCO-123
 
@@ -99,6 +100,12 @@ Each statement names the level of evidence, as defined in
 - **Stored-run integrity.** `rbco replay` recomputes a stored cell and names
   every field that differs; `rbco validate` rejects a malformed header, a
   non-rational fraction, an unknown status and a duplicate row.
+- **An analytical upper bound.** `walk_union_bound` sums the products of
+  the upper probabilities of every time-expanded walk, clamped to one, so
+  it bounds the robust risk for every budget. The derivation is in the
+  module docstring, and the tests compare it with exact risk on small
+  fixtures. Evidence: exact arithmetic and computed agreement, not a
+  machine-checked proof.
 - **Reporting.** Bars, budget curve, scaling curves as SVG, a LaTeX table,
   and a Markdown run report, all rebuilt from stored rows by one command.
 - **Uncertainty handling.** Exact budget arithmetic, canonical
@@ -125,17 +132,21 @@ python -m venv .venv
 .venv/Scripts/python scripts/check_repository.py
 ```
 
-The suite takes about 150 seconds on the development desktop and ends with
-`Ran 1346 tests` and `OK`. The check script ends with
+The suite takes about 180 seconds on the development desktop and ends with
+`Ran 1355 tests` and `OK`. The check script ends with
 `INFO 9 passed, 0 failed` and exits 0.
 
 ## 5. What is not done
 
-- **15 of the 90 milestones.** They are queued as EB-40 to EB-54 at the end
-  of `docs/EXPANSION_BACKLOG.md`: the walk bound, the B2, B5 and B4
-  baselines, the baseline registry, the receding-horizon loop, the event
-  log, the run configuration file, the reporting commands and routes, the
-  3D explorer, the deployment files and the reproducibility bundle.
+- **14 of the 90 milestones.** They are queued as EB-41 to EB-54 at the end
+  of `docs/EXPANSION_BACKLOG.md`: the B2, B5 and B4 baselines, the baseline
+  registry, the receding-horizon loop, the event log, the run configuration
+  file, the reporting commands and routes, the 3D explorer, the deployment
+  files and the reproducibility bundle.
+- **The bound is loose by design.** It ignores the budget Gamma_U and
+  double-counts overlapping walks, so on the small fixtures it sits far
+  above the certified maximum. A budget-aware refinement is not
+  implemented.
 - **Partition verification from a file.** `rbco certificate` checks the
   encoding only; a full certificate check needs the polynomial, which the
   file does not carry.
