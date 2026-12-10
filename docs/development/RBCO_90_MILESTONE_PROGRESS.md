@@ -9,21 +9,21 @@ correction, not the other way around.
 
 ## 1. Position (2026-12-10)
 
-The ledger records **76 of the 90 planned milestones**. The expansion
-backlog (`docs/EXPANSION_BACKLOG.md`) holds **14 queued items**, EB-41 to
+The ledger records **79 of the 90 planned milestones**. The expansion
+backlog (`docs/EXPANSION_BACKLOG.md`) holds **11 queued items**, EB-44 to
 EB-54, after a fourth audit against the project brief. EB-35 to EB-40 added
 the random graph families, snapshot centrality, the attacker layer, the
 attacker option on a run and the walk union bound; each landed with a check
 that failed before its change.
 
-Counts read from the repository at commit `d0e3775`:
+Counts read from the repository at commit `5450f3c`:
 
 | Reading | Value | How to reproduce |
 |---|---|---|
-| Milestones recorded | 76 of 90 | milestone rows in sections 3 and 4 |
-| Commits that name an `RBCO-NNN` milestone | 57 | `git log --grep='RBCO-[0-9]' --format=%H \| wc -l` |
-| Commits in the repository | 180 | `git rev-list --count HEAD` |
-| Test cases | 1355 | `python -m unittest discover -s tests` |
+| Milestones recorded | 79 of 90 | milestone rows in sections 3 and 4 |
+| Commits that name an `RBCO-NNN` milestone | 60 | `git log --grep='RBCO-[0-9]' --format=%H \| wc -l` |
+| Commits in the repository | 184 | `git rev-list --count HEAD` |
+| Test cases | 1386 | `python -m unittest discover -s tests` |
 | Repository checks | 9, all passing | `python scripts/check_repository.py` |
 
 The milestone count is a count of scheduled work items, not a count of
@@ -31,12 +31,27 @@ commit hashes. Milestone IDs after EB-02 are placeholders in the numbering,
 so the IDs have gaps: RBCO-068, RBCO-071, RBCO-073 to RBCO-078, RBCO-080 and
 RBCO-085 to RBCO-093 were never assigned.
 
-## 2. What the last two batches delivered
+## 2. What the last three batches delivered
 
 The 2026-12-09 batch (RBCO-114 to RBCO-123), then the third-audit batch
-(RBCO-124 to RBCO-133). Ten milestones each, one commit per milestone, its
-tests in the same commit, and a push only after the full suite and the
-repository checks passed.
+(RBCO-124 to RBCO-133), then the fourth-audit batch (RBCO-134 to RBCO-142).
+Ten milestones each in the first two batches, then three more in the latest
+batch; one commit per milestone, its tests in the same commit, and a push
+only after the full suite and the repository checks passed.
+
+### Fourth audit: RBCO-134 to RBCO-142
+
+| Milestone | Commit | What it added | Acceptance check that failed before it |
+|---|---|---|---|
+| RBCO-134 | `ef5e21d` | Erdős-Rényi and Barabási-Albert families | 0% leaves only the vault edges, 100% is complete both ways, BA has n-1 base edges, and an over-limit graph is rejected |
+| RBCO-135 | `6ad800b` | Watts-Strogatz and stochastic-block families | zero rewiring keeps the ring, rewiring keeps the edge count, one block is complete, and a zero-probability graph has only vault edges |
+| RBCO-136 | `c599496` | Degree, betweenness and PageRank for one snapshot | path and triangle fixtures match hand-computed values; betweenness is exact; dangling PageRank mass sums to one |
+| RBCO-137 | `3b028c5` | Random, centrality and worst-case foothold choice | the same seed repeats, the size is respected, and the worst case certifies at least as high as the central choice |
+| RBCO-138 | `e40c8d2` | `rbco run --attacker` with the choice in the manifest | the chosen set becomes the initial state and a stored bound moves on a two-wide fanout; the default writes no extra manifest keys and still replays; an unknown strategy exits 2 |
+| RBCO-139 | `d0e3775` | Walk union bound with its derivation | the bound dominates the exact nominal risk, the all-upper risk and the certified lower bound on five fixtures; it equals the risk on a single walk; a revoked grant removes the walk; a cycle stays finite |
+| RBCO-140 | `c547a16` | B2 centrality-hardening baseline with a revoked central-grant floor | the baseline revokes the grants that touch the top-k central nodes and its certified bound is reported like the others |
+| RBCO-141 | `4341bbb` | B5 static-robust baseline | one schedule is certified once and reported as the no-receding-horizon variant; its result differs from the static row |
+| RBCO-142 | `5450f3c` | B4 sample-average baseline on one fixture | a seeded sample gives a value that is strictly above the static nominal risk and repeats exactly |
 
 ### Third audit: RBCO-124 to RBCO-133
 
@@ -52,17 +67,6 @@ repository checks passed.
 | RBCO-131 | `e1df822` | Installed-backend range check | versions at and outside both bounds; exit 1 and the range on stderr when unsatisfied |
 | RBCO-132 | `022b1d0` | Paging on the results route | limit, offset, total, and 400 for a bad value |
 | RBCO-133 | `2b5ee77` | `rbco certificate` encoding check | a valid file prints its status and digest; a doctored witness exits 3 and names the check; non-JSON exits 2 |
-
-### Fourth audit: RBCO-134 to RBCO-139
-
-| Milestone | Commit | What it added | Acceptance check that failed before it |
-|---|---|---|---|
-| RBCO-134 | `ef5e21d` | Erdős-Rényi and Barabási-Albert families | 0% leaves only the vault edges, 100% is complete both ways, BA has n-1 base edges, and an over-limit graph is rejected |
-| RBCO-135 | `6ad800b` | Watts-Strogatz and stochastic-block families | zero rewiring keeps the ring, rewiring keeps the edge count, one block is complete, and a zero-probability graph has only vault edges |
-| RBCO-136 | `c599496` | Degree, betweenness and PageRank for one snapshot | path and triangle fixtures match hand-computed values; betweenness is exact; dangling PageRank mass sums to one |
-| RBCO-137 | `3b028c5` | Random, centrality and worst-case foothold choice | the same seed repeats, the size is respected, and the worst case certifies at least as high as the central choice |
-| RBCO-138 | `e40c8d2` | `rbco run --attacker` with the choice in the manifest | the chosen set becomes the initial state and a stored bound moves on a two-wide fanout; the default writes no extra manifest keys and still replays; an unknown strategy exits 2 |
-| RBCO-139 | `d0e3775` | Walk union bound with its derivation | the bound dominates the exact nominal risk, the all-upper risk and the certified lower bound on five fixtures; it equals the risk on a single walk; a revoked grant removes the walk; a cycle stays finite |
 
 ### Earlier batch: RBCO-114 to RBCO-123
 
@@ -133,12 +137,12 @@ python -m venv .venv
 ```
 
 The suite takes about 180 seconds on the development desktop and ends with
-`Ran 1355 tests` and `OK`. The check script ends with
+`Ran 1386 tests` and `OK`. The check script ends with
 `INFO 9 passed, 0 failed` and exits 0.
 
 ## 5. What is not done
 
-- **14 of the 90 milestones.** They are queued as EB-41 to EB-54 at the end
+- **17 of the 90 milestones.** They are queued as EB-41 to EB-57 at the end
   of `docs/EXPANSION_BACKLOG.md`: the B2, B5 and B4 baselines, the baseline
   registry, the receding-horizon loop, the event log, the run configuration
   file, the reporting commands and routes, the 3D explorer, the deployment

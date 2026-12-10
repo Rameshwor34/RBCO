@@ -105,9 +105,9 @@ after it.
 | EB-38 | RBCO-137 | Attacker strategies for the initial foothold | random, centrality and exhaustive worst-case pick a set of the requested size from eligible nodes; the same seed repeats; the worst case is never below the centrality choice | 2 | done (3b028c5) |
 | EB-39 | RBCO-138 | Choose the attacker from the command line | `rbco run --attacker centrality` stores the choice in the manifest and changes the initial set; an unknown attacker exits 2 | 2 | done (e40c8d2) |
 | EB-40 | RBCO-139 | Union bound over time-expanded walks | the bound is at least the exact risk on every fixture and equal on a single walk; a disabled edge removes its walks | 2 | done (d0e3775) |
-| EB-41 | RBCO-140 | B2 centrality-hardening baseline | the baseline revokes the grants that touch the top-k central nodes and its certified bound is reported like the others | 2 | queued |
-| EB-42 | RBCO-141 | B5 static-robust baseline | one schedule is certified once and reported as the no-receding-horizon variant; its result differs from the static row | 1 | queued |
-| EB-43 | RBCO-142 | B4 sample-average baseline | a seeded sample gives a CVaR value that is between the nominal and worst-case risks and repeats exactly | 2 | queued |
+| EB-41 | RBCO-140 | B2 centrality-hardening baseline | the baseline revokes the grants that touch the top-k central nodes and its certified bound is reported like the others | 2 | done (c547a16) |
+| EB-42 | RBCO-141 | B5 static-robust baseline | one schedule is certified once and reported as the no-receding-horizon variant; its result differs from the static row | 1 | done (4341bbb) |
+| EB-43 | RBCO-142 | B4 sample-average baseline | a seeded sample gives a CVaR value that is between the nominal and worst-case risks and repeats exactly | 2 | done (5450f3c) |
 | EB-44 | RBCO-143 | Baseline registry with the brief labels | `rbco baselines` lists B1-B6 and the proposed method, and every label maps to a stored method name | 1 | queued |
 | EB-45 | RBCO-144 | Receding-horizon reallocation | each step chooses from the current candidates, applies the choice, and reports the trajectory; an infeasible step is reported, never silent | 2 | queued |
 | EB-46 | RBCO-145 | Event log for reallocation steps | the JSONL log records step, grants, revocations and the accepted risk; a reader returns the same events; a corrupt line is rejected | 2 | queued |
@@ -130,7 +130,6 @@ item can use the layer below it.
 The remaining milestones are ordered by dependency: the families, then the
 attacker layer, then the bound and the baselines, then the receding-horizon
 algorithm and its log, then the reporting and platform layers.
-
 
 Milestone IDs after EB-02 are placeholders in the numbering, not a promise:
 the ledger assigns the real ID when the item is committed, and the mapping is
