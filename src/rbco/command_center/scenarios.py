@@ -123,6 +123,17 @@ def available_families() -> list[dict[str, Any]]:
         "mesh": {"agents": 3, "horizon": 2},
         "erdos-renyi": {"nodes": 3, "probability_percent": 40},
         "barabasi-albert": {"nodes": 4},
+        "watts-strogatz": {
+            "nodes": 4,
+            "neighbours": 2,
+            "rewire_percent": 10,
+        },
+        "stochastic-block": {
+            "nodes": 4,
+            "groups": 2,
+            "within_percent": 60,
+            "across_percent": 20,
+        },
     }
 
     return [

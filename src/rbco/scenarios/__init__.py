@@ -19,6 +19,8 @@ from rbco.scenarios.generators import (
     fanout_scenario,
     layered_scenario,
     mesh_scenario,
+    stochastic_block_scenario,
+    watts_strogatz_scenario,
 )
 
 __all__ = [
@@ -33,4 +35,6 @@ __all__ = [
     "fanout_scenario",
     "layered_scenario",
     "mesh_scenario",
+    "stochastic_block_scenario",
+    "watts_strogatz_scenario",
 ]

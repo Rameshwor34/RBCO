@@ -53,6 +53,8 @@ SCENARIO_FAMILIES = (
     "mesh",
     "erdos-renyi",
     "barabasi-albert",
+    "watts-strogatz",
+    "stochastic-block",
 )
 
 
@@ -406,6 +408,77 @@ def _barabasi_albert_pairs(
     return pairs
 
 
+def _watts_strogatz_pairs(
+    agents: int,
+    neighbours: int,
+    rewire_percent: int,
+    rng: random.Random,
+) -> list[tuple[int, int]]:
+    """A ring lattice with one rewire draw per original edge.
+
+    Rewiring keeps the edge count and the source endpoint, and never adds a
+    duplicate or a self-loop. If no replacement is available the edge stays
+    where it was, so the lattice remains connected in the worst case.
+    """
+
+    half = neighbours // 2
+    base = {
+        frozenset((node, (node + step) % agents))
+        for node in range(agents)
+        for step in range(1, half + 1)
+    }
+    base = {pair for pair in base if len(pair) == 2}
+    rewired: set[frozenset[int]] = set()
+
+    for pair in sorted(base, key=lambda item: sorted(item)):
+        source, target = sorted(pair)
+
+        if rng.randrange(100) < rewire_percent:
+            choices = [
+                candidate
+                for candidate in range(agents)
+                if candidate != source
+                and frozenset((source, candidate)) not in rewired
+                and frozenset((source, candidate)) not in base
+            ]
+
+            if choices:
+                rewired.add(
+                    frozenset((source, choices[rng.randrange(len(choices))]))
+                )
+                continue
+
+        rewired.add(pair)
+
+    return [tuple(sorted(pair)) for pair in sorted(rewired, key=sorted)]
+
+
+def _stochastic_block_pairs(
+    agents: int,
+    groups: int,
+    within_percent: int,
+    across_percent: int,
+    rng: random.Random,
+) -> list[tuple[int, int]]:
+    """One pair draw, with a different probability inside a block."""
+
+    assignment = [node % groups for node in range(agents)]
+    pairs = []
+
+    for source in range(agents):
+        for target in range(source + 1, agents):
+            probability = (
+                within_percent
+                if assignment[source] == assignment[target]
+                else across_percent
+            )
+
+            if rng.randrange(100) < probability:
+                pairs.append((source, target))
+
+    return pairs
+
+
 def _undirected_topology_shape(
     agents: int,
     pairs: Iterable[tuple[int, int]],
@@ -500,6 +573,85 @@ def barabasi_albert_scenario(
         "barabasi-albert",
         seed,
         {"nodes": agents},
+        _undirected_topology_shape(agents, pairs),
+    )
+
+
+def watts_strogatz_scenario(
+    *,
+    nodes: int = 4,
+    neighbours: int = 2,
+    rewire_percent: int = 10,
+    seed: int = 0,
+) -> Scenario:
+    """A ring lattice of agents with a seeded rewiring draw."""
+
+    agents = _validate_positive("nodes", nodes, 4)
+    neighbours = _validate_positive("neighbours", neighbours, 2)
+
+    if neighbours % 2:
+        raise ValueError("neighbours must be even on a ring lattice.")
+
+    if neighbours >= agents:
+        raise ValueError("neighbours must be smaller than nodes.")
+
+    rewire = _validate_percent("rewire_percent", rewire_percent)
+    seed = _validate_positive("seed", seed, 0)
+    pairs = _watts_strogatz_pairs(
+        agents,
+        neighbours,
+        rewire,
+        random.Random(seed),
+    )
+
+    return _build(
+        "watts-strogatz",
+        seed,
+        {
+            "nodes": agents,
+            "neighbours": neighbours,
+            "rewire_percent": rewire,
+        },
+        _undirected_topology_shape(agents, pairs),
+    )
+
+
+def stochastic_block_scenario(
+    *,
+    nodes: int = 4,
+    groups: int = 2,
+    within_percent: int = 60,
+    across_percent: int = 20,
+    seed: int = 0,
+) -> Scenario:
+    """Agents in round-robin blocks, denser inside a block than across."""
+
+    agents = _validate_positive("nodes", nodes, 2)
+    groups = _validate_positive("groups", groups, 1)
+
+    if groups > agents:
+        raise ValueError("groups cannot exceed nodes.")
+
+    within = _validate_percent("within_percent", within_percent)
+    across = _validate_percent("across_percent", across_percent)
+    seed = _validate_positive("seed", seed, 0)
+    pairs = _stochastic_block_pairs(
+        agents,
+        groups,
+        within,
+        across,
+        random.Random(seed),
+    )
+
+    return _build(
+        "stochastic-block",
+        seed,
+        {
+            "nodes": agents,
+            "groups": groups,
+            "within_percent": within,
+            "across_percent": across,
+        },
         _undirected_topology_shape(agents, pairs),
     )
 
@@ -647,6 +799,8 @@ def build_scenario(family: str, seed: int = 0, **parameters: int) -> Scenario:
         "mesh": mesh_scenario,
         "erdos-renyi": erdos_renyi_scenario,
         "barabasi-albert": barabasi_albert_scenario,
+        "watts-strogatz": watts_strogatz_scenario,
+        "stochastic-block": stochastic_block_scenario,
     }
 
     try:
@@ -675,4 +829,6 @@ def default_scenarios() -> tuple[Scenario, ...]:
         mesh_scenario(),
         erdos_renyi_scenario(),
         barabasi_albert_scenario(),
+        watts_strogatz_scenario(),
+        stochastic_block_scenario(),
     )
