@@ -121,6 +121,8 @@ def available_families() -> list[dict[str, Any]]:
         "fanout": {"width": 3},
         "layered": {"width": 2, "layers": 2},
         "mesh": {"agents": 3, "horizon": 2},
+        "erdos-renyi": {"nodes": 3, "probability_percent": 40},
+        "barabasi-albert": {"nodes": 4},
     }
 
     return [

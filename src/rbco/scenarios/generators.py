@@ -24,7 +24,7 @@ import random
 from dataclasses import dataclass, field
 from fractions import Fraction
 from types import MappingProxyType
-from typing import Any, Mapping
+from typing import Any, Iterable, Mapping
 
 from rbco.allocations.types import (
     CapabilityAllocation,
@@ -46,7 +46,14 @@ from rbco.uncertainty.types import (
 
 CAPABILITY_ID = "invoke"
 
-SCENARIO_FAMILIES = ("chain", "fanout", "layered", "mesh")
+SCENARIO_FAMILIES = (
+    "chain",
+    "fanout",
+    "layered",
+    "mesh",
+    "erdos-renyi",
+    "barabasi-albert",
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -345,6 +352,158 @@ def _mesh_shape(agents: int, horizon: int) -> _Shape:
     return _Shape(nodes, tuple(transitions))
 
 
+def _validate_percent(name: str, value: object) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an integer and cannot be Boolean.")
+
+    if not 0 <= value <= 100:
+        raise ValueError(f"{name} must lie between 0 and 100.")
+
+    return value
+
+
+def _erdos_renyi_pairs(
+    agents: int,
+    probability_percent: int,
+    rng: random.Random,
+) -> list[tuple[int, int]]:
+    """Draw each unordered agent pair once, both directions or neither."""
+
+    return [
+        (source, target)
+        for source in range(agents)
+        for target in range(source + 1, agents)
+        if rng.randrange(100) < probability_percent
+    ]
+
+
+def _barabasi_albert_pairs(
+    agents: int,
+    rng: random.Random,
+) -> list[tuple[int, int]]:
+    """Attach each new agent to one earlier agent, weighted by degree."""
+
+    pairs = [(0, 1)]
+    degree = [1, 1] + [0] * (agents - 2)
+
+    for node in range(2, agents):
+        total = sum(degree[:node])
+        draw = rng.randrange(total)
+        cumulative = 0
+        chosen = 0
+
+        for candidate in range(node):
+            cumulative += degree[candidate]
+
+            if draw < cumulative:
+                chosen = candidate
+                break
+
+        pairs.append((chosen, node))
+        degree[chosen] += 1
+        degree[node] = 1
+
+    return pairs
+
+
+def _undirected_topology_shape(
+    agents: int,
+    pairs: Iterable[tuple[int, int]],
+) -> _Shape:
+    """One topology step over undirected pairs, then one vault step.
+
+    Each undirected pair becomes two directed propagation edges, so the
+    base graph is symmetric and every edge has a real owner. The vault is
+    reachable from every agent at the last transition, which keeps the
+    protected event well defined for a sparse graph.
+    """
+
+    nodes = tuple(_agent(f"agent-{index}") for index in range(agents)) + (
+        _vault(),
+    )
+    topology = []
+
+    for source, target in pairs:
+        topology.append(
+            PropagationEdge(
+                f"e0-{source}-{target}",
+                f"agent-{source}",
+                f"agent-{target}",
+                CAPABILITY_ID,
+                f"agent-{source}",
+            )
+        )
+        topology.append(
+            PropagationEdge(
+                f"e0-{target}-{source}",
+                f"agent-{target}",
+                f"agent-{source}",
+                CAPABILITY_ID,
+                f"agent-{target}",
+            )
+        )
+
+    vault = tuple(
+        PropagationEdge(
+            f"e1-{index}",
+            f"agent-{index}",
+            "vault",
+            CAPABILITY_ID,
+            f"agent-{index}",
+        )
+        for index in range(agents)
+    )
+
+    return _Shape(nodes, (tuple(topology), vault))
+
+
+def erdos_renyi_scenario(
+    *,
+    nodes: int = 3,
+    probability_percent: int = 40,
+    seed: int = 0,
+) -> Scenario:
+    """Agents joined by an independent pair draw, then one vault step."""
+
+    agents = _validate_positive("nodes", nodes, 2)
+    probability = _validate_percent(
+        "probability_percent",
+        probability_percent,
+    )
+    seed = _validate_positive("seed", seed, 0)
+    pairs = _erdos_renyi_pairs(
+        agents,
+        probability,
+        random.Random(seed),
+    )
+
+    return _build(
+        "erdos-renyi",
+        seed,
+        {"nodes": agents, "probability_percent": probability},
+        _undirected_topology_shape(agents, pairs),
+    )
+
+
+def barabasi_albert_scenario(
+    *,
+    nodes: int = 4,
+    seed: int = 0,
+) -> Scenario:
+    """A growing network with one preferential-attachment edge per agent."""
+
+    agents = _validate_positive("nodes", nodes, 3)
+    seed = _validate_positive("seed", seed, 0)
+    pairs = _barabasi_albert_pairs(agents, random.Random(seed))
+
+    return _build(
+        "barabasi-albert",
+        seed,
+        {"nodes": agents},
+        _undirected_topology_shape(agents, pairs),
+    )
+
+
 def _build(
     family: str,
     seed: int,
@@ -486,6 +645,8 @@ def build_scenario(family: str, seed: int = 0, **parameters: int) -> Scenario:
         "fanout": fanout_scenario,
         "layered": layered_scenario,
         "mesh": mesh_scenario,
+        "erdos-renyi": erdos_renyi_scenario,
+        "barabasi-albert": barabasi_albert_scenario,
     }
 
     try:
@@ -512,4 +673,6 @@ def default_scenarios() -> tuple[Scenario, ...]:
         fanout_scenario(),
         layered_scenario(),
         mesh_scenario(),
+        erdos_renyi_scenario(),
+        barabasi_albert_scenario(),
     )
