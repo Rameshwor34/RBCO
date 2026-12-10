@@ -24,7 +24,7 @@ property of the model plus the set, not a claim about a real attacker.
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from itertools import combinations
 
@@ -34,6 +34,8 @@ from rbco.risk.robust_optimizer import maximize_robust_risk
 from rbco.scenarios.generators import Scenario
 
 STRATEGIES = ("random", "centrality", "worst-case")
+DEFAULT_ATTACKER = "none"
+ATTACKER_MODES = (DEFAULT_ATTACKER,) + STRATEGIES
 DEFAULT_SUBSET_LIMIT = 64
 
 
@@ -251,4 +253,49 @@ def choose_footholds(
         size,
         tolerance=tolerance,
         subset_limit=subset_limit,
+    )
+
+
+def apply_attacker(
+    scenario: Scenario,
+    strategy: str = DEFAULT_ATTACKER,
+    size: int = 1,
+    *,
+    seed: int = 0,
+    tolerance: Fraction = Fraction(1, 64),
+    subset_limit: int = DEFAULT_SUBSET_LIMIT,
+) -> tuple[Scenario, FootholdChoice | None]:
+    """Return the scenario with the chosen foothold set as its initial state.
+
+    ``none`` keeps the initial set the generator declared, so a stored run
+    made before the attacker layer existed still replays unchanged. Any
+    other mode replaces that set with the one the strategy picks. The
+    choice, or ``None``, is returned so the caller can record it; the
+    scenario that comes back is what the risk evaluation must use.
+    """
+
+    if strategy not in ATTACKER_MODES:
+        raise ValueError(
+            f"Unknown attacker strategy: {strategy!r}. "
+            f"Known strategies: {list(ATTACKER_MODES)!r}."
+        )
+
+    if strategy == DEFAULT_ATTACKER:
+        return scenario, None
+
+    choice = choose_footholds(
+        scenario,
+        strategy,
+        size,
+        seed=seed,
+        tolerance=tolerance,
+        subset_limit=subset_limit,
+    )
+
+    return (
+        replace(
+            scenario,
+            initial_compromised_node_ids=frozenset(choice.node_ids),
+        ),
+        choice,
     )

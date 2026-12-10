@@ -35,6 +35,12 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Iterable, Mapping
 
+from rbco.attackers import (
+    ATTACKER_MODES,
+    DEFAULT_ATTACKER,
+    FootholdChoice,
+    apply_attacker,
+)
 from rbco.baselines.comparison import compare_baselines
 from rbco.reallocation.search import ReallocationProblem, allocation_supersets
 from rbco.scenarios.generators import Scenario, build_scenario
@@ -59,13 +65,38 @@ CSV_FIELDS = (
 )
 
 
+def _validate_attacker(strategy: object, size: object, seed: object) -> None:
+    """Check one attacker selection, allowing the neutral default."""
+
+    if not isinstance(strategy, str):
+        raise TypeError("attacker must be a string.")
+
+    if strategy not in ATTACKER_MODES:
+        raise ValueError(
+            f"Unknown attacker strategy: {strategy!r}. "
+            f"Known strategies: {list(ATTACKER_MODES)!r}."
+        )
+
+    if isinstance(size, bool) or not isinstance(size, int):
+        raise TypeError("attacker_size must be an integer.")
+
+    if size < 1:
+        raise ValueError("attacker_size must be positive.")
+
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise TypeError("attacker_seed must be an integer.")
+
+
 @dataclass(frozen=True, slots=True)
 class Cell:
-    """One (family, seed, parameters) request in the grid."""
+    """One (family, seed, parameters, attacker) request in the grid."""
 
     family: str
     seed: int
     parameters: Mapping[str, int] = field(default_factory=dict)
+    attacker: str = DEFAULT_ATTACKER
+    attacker_size: int = 1
+    attacker_seed: int = 0
 
     def __post_init__(self) -> None:
         if not isinstance(self.family, str):
@@ -74,6 +105,8 @@ class Cell:
         if isinstance(self.seed, bool) or not isinstance(self.seed, int):
             raise TypeError("seed must be an integer and cannot be Boolean.")
 
+        _validate_attacker(self.attacker, self.attacker_size, self.attacker_seed)
+
         object.__setattr__(
             self,
             "parameters",
@@ -81,11 +114,20 @@ class Cell:
         )
 
     def request(self) -> dict[str, Any]:
-        return {
+        request: dict[str, Any] = {
             "family": self.family,
             "seed": self.seed,
             "parameters": dict(sorted(self.parameters.items())),
         }
+
+        # Omitted for the neutral default so that manifests written before
+        # the attacker layer existed keep the same fingerprint and validate.
+        if self.attacker != DEFAULT_ATTACKER:
+            request["attacker"] = self.attacker
+            request["attacker_size"] = self.attacker_size
+            request["attacker_seed"] = self.attacker_seed
+
+        return request
 
     @property
     def fingerprint(self) -> str:
@@ -98,10 +140,23 @@ class Cell:
         ).hexdigest()
 
     def build(self) -> Scenario:
-        return build_scenario(
+        return self.build_with_attacker()[0]
+
+    def build_with_attacker(
+        self,
+    ) -> tuple[Scenario, FootholdChoice | None]:
+        """Build the scenario and apply this cell's attacker, if any."""
+
+        scenario = build_scenario(
             self.family,
             seed=self.seed,
             **dict(self.parameters),
+        )
+        return apply_attacker(
+            scenario,
+            self.attacker,
+            self.attacker_size,
+            seed=self.attacker_seed,
         )
 
 
@@ -115,6 +170,9 @@ class GridConfig:
         default_factory=dict
     )
     absolute_tolerance: Fraction = Fraction(1, 64)
+    attacker: str = DEFAULT_ATTACKER
+    attacker_size: int = 1
+    attacker_seed: int = 0
 
     def __post_init__(self) -> None:
         families = tuple(self.families)
@@ -155,19 +213,28 @@ class GridConfig:
         if self.absolute_tolerance <= 0:
             raise ValueError("absolute_tolerance must be positive.")
 
+        _validate_attacker(self.attacker, self.attacker_size, self.attacker_seed)
+
         object.__setattr__(self, "families", families)
         object.__setattr__(self, "seeds", seeds)
         object.__setattr__(self, "family_parameters", parameters)
 
     def cells(self) -> tuple[Cell, ...]:
         return tuple(
-            Cell(name, seed, self.family_parameters.get(name, {}))
+            Cell(
+                name,
+                seed,
+                self.family_parameters.get(name, {}),
+                self.attacker,
+                self.attacker_size,
+                self.attacker_seed,
+            )
             for name in self.families
             for seed in self.seeds
         )
 
     def as_dict(self) -> dict[str, Any]:
-        return {
+        config: dict[str, Any] = {
             "families": list(self.families),
             "seeds": list(self.seeds),
             "family_parameters": {
@@ -179,6 +246,13 @@ class GridConfig:
                 self.absolute_tolerance.denominator,
             ],
         }
+
+        if self.attacker != DEFAULT_ATTACKER:
+            config["attacker"] = self.attacker
+            config["attacker_size"] = self.attacker_size
+            config["attacker_seed"] = self.attacker_seed
+
+        return config
 
 
 @dataclass(frozen=True, slots=True)
@@ -192,6 +266,7 @@ class RunSummary:
     cells_run: int
     cells_skipped: int
     rows_written: int
+    footholds: Mapping[str, Any] = field(default_factory=dict)
 
 
 def git_commit() -> str:
@@ -304,6 +379,8 @@ def execute(
         "manifest_path": str(manifest_path),
     }
 
+    previous_footholds: dict[str, Any] = {}
+
     if manifest_path.is_file():
         previous = json.loads(manifest_path.read_text(encoding="utf-8"))
 
@@ -314,6 +391,10 @@ def execute(
             )
 
         manifest["created_at"] = previous.get("created_at", created_at)
+        stored_footholds = previous.get("footholds", {})
+
+        if isinstance(stored_footholds, dict):
+            previous_footholds = dict(stored_footholds)
     else:
         manifest_path.write_text(
             json.dumps(manifest, indent=2, sort_keys=True) + "\n",
@@ -323,13 +404,18 @@ def execute(
     cells_run = 0
     cells_skipped = 0
     rows_written = 0
+    footholds: dict[str, Any] = {}
 
     for cell in config.cells():
         if cell.fingerprint in completed:
             cells_skipped += 1
             continue
 
-        scenario = cell.build()
+        scenario, choice = cell.build_with_attacker()
+
+        if choice is not None:
+            footholds[cell.fingerprint] = choice.as_dict()
+
         problem = _problem_for(scenario)
         comparison = compare_baselines(
             problem,
@@ -374,6 +460,15 @@ def execute(
             writer.writeheader()
             writer.writerows(existing_rows)
 
+    footholds = {**previous_footholds, **footholds}
+
+    if footholds:
+        manifest["footholds"] = footholds
+        manifest_path.write_text(
+            json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+
     return RunSummary(
         manifest=manifest,
         manifest_path=manifest_path,
@@ -382,6 +477,7 @@ def execute(
         cells_run=cells_run,
         cells_skipped=cells_skipped,
         rows_written=rows_written,
+        footholds=footholds,
     )
 
 

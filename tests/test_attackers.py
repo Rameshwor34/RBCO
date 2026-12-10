@@ -6,14 +6,17 @@ from fractions import Fraction
 import unittest
 
 from rbco.attackers import (
+    ATTACKER_MODES,
     STRATEGIES,
+    apply_attacker,
     centrality_footholds,
     choose_footholds,
     eligible_footholds,
     random_footholds,
     worst_case_footholds,
 )
-from rbco.scenarios import fanout_scenario
+from rbco.experiments import Cell, GridConfig
+from rbco.scenarios import chain_scenario, fanout_scenario
 
 
 class TestEligibleSet(unittest.TestCase):
@@ -116,6 +119,70 @@ class TestDispatch(unittest.TestCase):
         self.assertEqual(record["strategy"], "random")
         self.assertEqual(len(record["risk"]), 2)
         self.assertEqual(len(record["node_ids"]), 1)
+
+
+class TestApplyAttacker(unittest.TestCase):
+    def test_none_keeps_the_set_the_generator_declared(self):
+        scenario = chain_scenario(length=4, seed=0)
+
+        applied, choice = apply_attacker(scenario, "none")
+
+        self.assertIs(applied, scenario)
+        self.assertIsNone(choice)
+        self.assertEqual(applied.initial_compromised_node_ids, {"agent-0"})
+
+    def test_a_strategy_becomes_the_initial_compromised_set(self):
+        scenario = chain_scenario(length=4, seed=0)
+
+        applied, choice = apply_attacker(scenario, "centrality", 1)
+
+        self.assertIsNotNone(choice)
+        self.assertEqual(
+            applied.initial_compromised_node_ids,
+            frozenset(choice.node_ids),
+        )
+        self.assertNotEqual(
+            applied.initial_compromised_node_ids,
+            scenario.initial_compromised_node_ids,
+        )
+        self.assertEqual(applied.family, scenario.family)
+        self.assertEqual(applied.graph, scenario.graph)
+
+    def test_an_unknown_mode_is_rejected(self):
+        scenario = chain_scenario(length=4, seed=0)
+
+        with self.assertRaises(ValueError):
+            apply_attacker(scenario, "teleport")
+
+
+class TestRunnableConfiguration(unittest.TestCase):
+    def test_a_cell_carries_the_attacker_into_its_request(self):
+        plain = Cell("chain", 0, {"length": 4})
+        chosen = Cell("chain", 0, {"length": 4}, "centrality", 1, 0)
+
+        self.assertNotIn("attacker", plain.request())
+        self.assertEqual(chosen.request()["attacker"], "centrality")
+        self.assertNotEqual(plain.fingerprint, chosen.fingerprint)
+        self.assertEqual(
+            chosen.build().initial_compromised_node_ids,
+            frozenset({"agent-1"}),
+        )
+
+    def test_the_grid_rejects_a_bad_selection(self):
+        with self.assertRaises(ValueError):
+            GridConfig(families=("chain",), seeds=(0,), attacker="teleport")
+
+        with self.assertRaises(ValueError):
+            GridConfig(families=("chain",), seeds=(0,), attacker="random", attacker_size=0)
+
+        with self.assertRaises(TypeError):
+            GridConfig(families=("chain",), seeds=(0,), attacker="random", attacker_seed=True)
+
+    def test_the_default_grid_config_has_no_attacker_keys(self):
+        grid = GridConfig(families=("chain",), seeds=(0,))
+
+        self.assertNotIn("attacker", grid.as_dict())
+        self.assertEqual(ATTACKER_MODES[0], "none")
 
 
 if __name__ == "__main__":

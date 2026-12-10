@@ -18,6 +18,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any, Mapping
 
+from rbco.attackers import DEFAULT_ATTACKER
 from rbco.baselines import compare_baselines
 from rbco.experiments.runner import (
     MANIFEST_NAME,
@@ -139,7 +140,16 @@ def _cells(manifest: Mapping[str, Any]) -> list[Cell]:
                 "A manifest cell has no usable family and seed."
             )
 
-        cells.append(Cell(family, seed, dict(parameters)))
+        cells.append(
+            Cell(
+                family,
+                seed,
+                dict(parameters),
+                entry.get("attacker", DEFAULT_ATTACKER),
+                entry.get("attacker_size", 1),
+                entry.get("attacker_seed", 0),
+            )
+        )
 
     return cells
 

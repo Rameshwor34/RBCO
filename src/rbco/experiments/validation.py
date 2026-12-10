@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 
+from rbco.attackers import ATTACKER_MODES
 from rbco.experiments.runner import CSV_FIELDS, SCHEMA_VERSION, GridConfig
 
 CERTIFICATE_STATUSES = (
@@ -175,6 +176,21 @@ def _validate_manifest_cells(cells: object) -> list[ValidationIssue]:
                 )
                 break
 
+        if cell.get("attacker", "none") not in ATTACKER_MODES:
+            issues.append(
+                _cell_issue(
+                    index,
+                    "attacker",
+                    f"unknown attacker: {cell.get('attacker')!r}",
+                )
+            )
+
+        for name in ("attacker_size", "attacker_seed"):
+            if name in cell and type(cell[name]) is not int:
+                issues.append(
+                    _cell_issue(index, name, "must be an integer")
+                )
+
     return issues
 
 
@@ -191,6 +207,9 @@ def _validate_manifest_config(
             seeds=tuple(config["seeds"]),
             family_parameters=config.get("family_parameters", {}),
             absolute_tolerance=Fraction(*config["absolute_tolerance"]),
+            attacker=config.get("attacker", "none"),
+            attacker_size=config.get("attacker_size", 1),
+            attacker_seed=config.get("attacker_seed", 0),
         )
     except (KeyError, TypeError, ValueError) as error:
         return [_manifest_issue("config", f"cannot be read: {error}")]

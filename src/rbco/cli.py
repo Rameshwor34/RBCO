@@ -4,6 +4,7 @@ Eight commands, each a thin layer over a module that already has tests:
 
 - ``info``    report the version, the commit and the numeric backend;
 - ``run``     run a resumable experiment grid and print where it wrote;
+  ``--attacker`` selects the initial foothold set and records it;
 - ``replay``  recompute one stored cell and compare it to the stored row;
 - ``validate``check the manifest and the rows of a stored run;
 - ``compare`` align two or more stored runs by method side by side;
@@ -32,6 +33,7 @@ from pathlib import Path
 from typing import Sequence
 
 from rbco import __version__
+from rbco.attackers import ATTACKER_MODES, DEFAULT_ATTACKER
 from rbco.experiments import GridConfig, execute, git_commit
 
 PROGRAM = "rbco"
@@ -117,6 +119,9 @@ def _run(arguments: argparse.Namespace) -> int:
             families=families,
             seeds=seeds,
             absolute_tolerance=arguments.tolerance,
+            attacker=arguments.attacker,
+            attacker_size=arguments.attacker_size,
+            attacker_seed=arguments.attacker_seed,
         )
         summary = execute(config, arguments.out)
     except (TypeError, ValueError, OSError) as error:
@@ -131,6 +136,22 @@ def _run(arguments: argparse.Namespace) -> int:
     print(f"manifest {summary.manifest_path}")
     print(f"results {summary.results_path}")
     print(f"commit {summary.manifest['commit']}")
+
+    if arguments.attacker != DEFAULT_ATTACKER:
+        print(
+            f"attacker {arguments.attacker} "
+            f"size={arguments.attacker_size} "
+            f"seed={arguments.attacker_seed}"
+        )
+
+    for fingerprint, choice in sorted(summary.footholds.items()):
+        print(
+            f"foothold cell={fingerprint} strategy={choice['strategy']} "
+            f"nodes={','.join(choice['node_ids'])} "
+            f"risk={choice['risk'][0]}/{choice['risk'][1]} "
+            f"candidates={choice['candidates_checked']}"
+        )
+
     return 0
 
 
@@ -459,6 +480,27 @@ def build_parser() -> argparse.ArgumentParser:
         type=_fraction,
         default=Fraction(1, 64),
         help="certified gap tolerance as a fraction (default: 1/64)",
+    )
+    run.add_argument(
+        "--attacker",
+        choices=ATTACKER_MODES,
+        default=DEFAULT_ATTACKER,
+        help=(
+            "initial foothold strategy: none keeps the generator's set "
+            f"(default: {DEFAULT_ATTACKER})"
+        ),
+    )
+    run.add_argument(
+        "--attacker-size",
+        type=int,
+        default=1,
+        help="number of initial footholds (default: 1)",
+    )
+    run.add_argument(
+        "--attacker-seed",
+        type=int,
+        default=0,
+        help="seed for the random strategy (default: 0)",
     )
     run.add_argument(
         "--out",
