@@ -9,20 +9,20 @@ correction, not the other way around.
 
 ## 1. Position (2026-12-09)
 
-The ledger records **70 of the 90 planned milestones**. The expansion
-backlog (`docs/EXPANSION_BACKLOG.md`) is **empty**: EB-01 to EB-34 are done,
-each with a check that failed before its change and passes after it. The
-remaining 20 milestones are not scheduled yet; they need a new audit, not a
-new promise.
+The ledger records **74 of the 90 planned milestones**. The expansion
+backlog (`docs/EXPANSION_BACKLOG.md`) holds **16 queued items**, EB-39 to
+EB-54, after a fourth audit against the project brief. EB-35 to EB-38 added
+the random graph families, snapshot centrality and the attacker layer; each
+landed with a check that failed before its change.
 
-Counts read from the repository at commit `2b5ee77`:
+Counts read from the repository at commit `3b028c5`:
 
 | Reading | Value | How to reproduce |
 |---|---|---|
-| Milestones recorded | 70 of 90 | milestone rows in sections 3 and 4 |
-| Commits that name an `RBCO-NNN` milestone | 51 | `git log --grep='RBCO-[0-9]' --format=%H \| wc -l` |
-| Commits in the repository | 171 | `git rev-list --count HEAD` |
-| Test cases | 1287 | `python -m unittest discover -s tests` |
+| Milestones recorded | 74 of 90 | milestone rows in sections 3 and 4 |
+| Commits that name an `RBCO-NNN` milestone | 55 | `git log --grep='RBCO-[0-9]' --format=%H \| wc -l` |
+| Commits in the repository | 176 | `git rev-list --count HEAD` |
+| Test cases | 1333 | `python -m unittest discover -s tests` |
 | Repository checks | 9, all passing | `python scripts/check_repository.py` |
 
 The milestone count is a count of scheduled work items, not a count of
@@ -51,6 +51,15 @@ repository checks passed.
 | RBCO-131 | `e1df822` | Installed-backend range check | versions at and outside both bounds; exit 1 and the range on stderr when unsatisfied |
 | RBCO-132 | `022b1d0` | Paging on the results route | limit, offset, total, and 400 for a bad value |
 | RBCO-133 | `2b5ee77` | `rbco certificate` encoding check | a valid file prints its status and digest; a doctored witness exits 3 and names the check; non-JSON exits 2 |
+
+### Fourth audit: RBCO-134 to RBCO-137
+
+| Milestone | Commit | What it added | Acceptance check that failed before it |
+|---|---|---|---|
+| RBCO-134 | `ef5e21d` | Erdős-Rényi and Barabási-Albert families | 0% leaves only the vault edges, 100% is complete both ways, BA has n-1 base edges, and an over-limit graph is rejected |
+| RBCO-135 | `6ad800b` | Watts-Strogatz and stochastic-block families | zero rewiring keeps the ring, rewiring keeps the edge count, one block is complete, and a zero-probability graph has only vault edges |
+| RBCO-136 | `c599496` | Degree, betweenness and PageRank for one snapshot | path and triangle fixtures match hand-computed values; betweenness is exact; dangling PageRank mass sums to one |
+| RBCO-137 | `3b028c5` | Random, centrality and worst-case foothold choice | the same seed repeats, the size is respected, and the worst case certifies at least as high as the central choice |
 
 ### Earlier batch: RBCO-114 to RBCO-123
 

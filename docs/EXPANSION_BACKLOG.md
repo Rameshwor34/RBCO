@@ -84,8 +84,53 @@ Items EB-01 to EB-34 are done. The queue is empty. Every item landed with a
 check that failed before its change; each hash above is the commit that
 carries the item.
 
-A further audit is needed before more milestones can be queued: the ledger
-records 70 of the 90 planned milestones, so 20 remain unscheduled.
+## Fourth audit (2026-12-10, after RBCO-133, re-scoped to the project brief)
+
+The brief asks for graph families beyond the four toy shapes, explicit
+attacker strategies, a conservative analytical bound, the B1-B6 baseline
+set, a receding-horizon algorithm with an explicit fallback, and a platform
+that renders stored engine output. The tree has four shape families, four
+baselines, a one-shot certified search, no analytical bound, and a read-only
+API without a 3D view. These twenty items close that gap before the
+programme is called complete.
+
+The gate for each item: the check below fails before the change and passes
+after it.
+
+| ID | Milestone | Goal (one line) | Acceptance test | Size | Status |
+|---|---|---|---|---|---|
+| EB-35 | RBCO-134 | Erdős-Rényi and Barabási-Albert families | the same seed gives an equal scenario; 0% gives only the vault edges, 100% is complete both ways, BA has exactly n-1 base edges; an over-limit graph is rejected | 2 | done (ef5e21d) |
+| EB-36 | RBCO-135 | Watts-Strogatz and stochastic-block families | 0% rewiring keeps the ring, rewiring keeps every edge count, a one-block graph is complete and a zero-probability block graph has only vault edges | 2 | done (6ad800b) |
+| EB-37 | RBCO-136 | Centrality of the initial snapshot | degree, betweenness and PageRank match hand-computed fixtures; ties break by node id; a single node scores zero betweenness | 2 | done (c599496) |
+| EB-38 | RBCO-137 | Attacker strategies for the initial foothold | random, centrality and exhaustive worst-case pick a set of the requested size from eligible nodes; the same seed repeats; the worst case is never below the centrality choice | 2 | done (3b028c5) |
+| EB-39 | RBCO-138 | Choose the attacker from the command line | `rbco run --attacker centrality` stores the choice in the manifest and changes the initial set; an unknown attacker exits 2 | 2 | queued |
+| EB-40 | RBCO-139 | Union bound over time-expanded walks | the bound is at least the exact risk on every fixture and equal on a single walk; a disabled edge removes its walks | 2 | queued |
+| EB-41 | RBCO-140 | B2 centrality-hardening baseline | the baseline revokes the grants that touch the top-k central nodes and its certified bound is reported like the others | 2 | queued |
+| EB-42 | RBCO-141 | B5 static-robust baseline | one schedule is certified once and reported as the no-receding-horizon variant; its result differs from the static row | 1 | queued |
+| EB-43 | RBCO-142 | B4 sample-average baseline | a seeded sample gives a CVaR value that is between the nominal and worst-case risks and repeats exactly | 2 | queued |
+| EB-44 | RBCO-143 | Baseline registry with the brief labels | `rbco baselines` lists B1-B6 and the proposed method, and every label maps to a stored method name | 1 | queued |
+| EB-45 | RBCO-144 | Receding-horizon reallocation | each step chooses from the current candidates, applies the choice, and reports the trajectory; an infeasible step is reported, never silent | 2 | queued |
+| EB-46 | RBCO-145 | Event log for reallocation steps | the JSONL log records step, grants, revocations and the accepted risk; a reader returns the same events; a corrupt line is rejected | 2 | queued |
+| EB-47 | RBCO-146 | Print the event log timeline | `rbco trace --file` prints one line per step with grants and risk; a missing file exits 2 | 1 | queued |
+| EB-48 | RBCO-147 | Run configuration file | `rbco run --config` reads a validated JSON grid, rejects an unknown key, and stores the file digest in the manifest | 2 | queued |
+| EB-49 | RBCO-148 | Reporting and asset commands | `rbco report` writes the Markdown report and `rbco assets` rebuilds the figure, table and budget curve; a missing results file exits 2 | 2 | queued |
+| EB-50 | RBCO-149 | Report and validation routes | `/api/runs/<id>/report` returns Markdown and `/api/runs/<id>/validation` returns the issues; a doctored file names the row; an unknown run gives 404 | 2 | queued |
+| EB-51 | RBCO-150 | 3D graph explorer | the served page holds a canvas view driven by `/api/scenarios/<family>`; the projection returns finite screen points for every node; the asset loads without a network call | 2 | queued |
+| EB-52 | RBCO-151 | Attacker choice in the API | `/api/scenarios/<family>?attacker=` returns the chosen foothold set; an unknown attacker gives 400; the defaults stay unchanged | 1 | queued |
+| EB-53 | RBCO-152 | Pinned deployment | a Dockerfile and compose file pin Python and the one dependency; a health check calls `/api/health`; the files pass the repository checks | 2 | queued |
+| EB-54 | RBCO-153 | Reproducibility bundle | `rbco bundle --run --out` writes the manifest, report, figures and a checksum index; the index verifies every file; a missing run exits 2 | 2 | queued |
+
+## Backlog status (2026-12-10)
+
+Items EB-01 to EB-38 are done. EB-39 to EB-54 are queued above; when they
+are done the ledger records 90 of 90 milestones. Every item still lands
+with a check that failed before its change. The queue is ordered so each
+item can use the layer below it.
+
+The remaining milestones are ordered by dependency: the families, then the
+attacker layer, then the bound and the baselines, then the receding-horizon
+algorithm and its log, then the reporting and platform layers.
+
 
 Milestone IDs after EB-02 are placeholders in the numbering, not a promise:
 the ledger assigns the real ID when the item is committed, and the mapping is
