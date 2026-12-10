@@ -224,6 +224,50 @@ def static_schedule(
     )
 
 
+def greedy_budgeted_schedule(
+    problem: ReallocationProblem,
+    *,
+    max_grants: int,
+) -> CapabilityAllocationSchedule:
+    """Return the first candidate at every transition whose grant count fits a budget floor.
+
+    This is the third static-style reference in the backlog: it keeps the
+    deterministic ``first candidate`` selection rule, but only if every
+    transition has a candidate whose grant set is small enough. If any
+    transition lacks such a candidate, the baseline has no defensible
+    schedule for this problem and raises.
+
+    The point is to give a reproducible static baseline under an explicit
+    capability-count floor, independent of B2's revocation rule, so the
+expansion backlog can compare a budget-constrained static reference
+against the other baselines and against the proposed method.
+    """
+
+    if not isinstance(problem, ReallocationProblem):
+        raise TypeError("problem must be a ReallocationProblem.")
+
+    if isinstance(max_grants, bool) or not isinstance(max_grants, int):
+        raise TypeError("max_grants must be an integer and cannot be Boolean.")
+
+    if max_grants < 1:
+        raise ValueError("max_grants must be at least one.")
+
+    chosen = []
+
+    for group in problem.candidates:
+        budget_fit = [allocation for allocation in group if len(allocation.grants) <= max_grants]
+
+        if not budget_fit:
+            raise ValueError(
+                "The budget floor leaves no candidate on this transition; "
+                "the greedy-budgeted baseline cannot build a schedule."
+            )
+
+        chosen.append(budget_fit[0])
+
+    return CapabilityAllocationSchedule(tuple(chosen))
+
+
 def greedy_schedule(
     problem: ReallocationProblem,
 ) -> CapabilityAllocationSchedule:
