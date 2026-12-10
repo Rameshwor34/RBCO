@@ -611,7 +611,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     certificate.set_defaults(handler=_certificate)
 
+    baselines = subparsers.add_parser(
+        "baselines",
+        help="list the brief B1-B6 baseline labels and the proposed method",
+    )
+    baselines.set_defaults(handler=_baselines)
+
     return parser
+
+
+def _baselines(arguments: argparse.Namespace) -> int:
+    from rbco.cli_baselines import main as baselines_main
+
+    return baselines_main()
 
 
 def main(argv: Sequence[str] | None = None) -> int:
