@@ -53,6 +53,17 @@ class TestRunReport(unittest.TestCase):
             writer.writeheader()
             writer.writerows(rows)
 
+    @staticmethod
+    def _method_rows(text):
+        lines = text.splitlines()
+        start = lines.index("| Method | Cells | Mean upper bound | Lower | Upper | Statuses |")
+        rows = []
+        for line in lines[start + 2:]:
+            if not line.startswith("|"):
+                break
+            rows.append(line)
+        return rows
+
     def test_the_header_names_the_run_and_the_counts(self):
         text = run_report_markdown(self.path)
 
@@ -62,6 +73,9 @@ class TestRunReport(unittest.TestCase):
         self.assertIn("nominal 95% percentile bootstrap", text)
         self.assertIn("2000 resamples; base seed 0", text)
         self.assertIn("not a finite-sample coverage guarantee", text)
+        self.assertIn("Paired nonparametric comparisons", text)
+        self.assertIn("Holm adjusted", text)
+        self.assertIn("asymptotic p-value estimates", text)
 
     def test_the_commit_comes_from_the_manifest(self):
         import json
@@ -75,12 +89,8 @@ class TestRunReport(unittest.TestCase):
 
     def test_every_method_has_one_table_row(self):
         text = run_report_markdown(self.path)
-        table = [
-            line
-            for line in text.splitlines()
-            if line.startswith("| ") and not line.startswith("|---")
-        ]
-        names = [line.split("|")[1].strip() for line in table[1:]]
+        table = self._method_rows(text)
+        names = [line.split("|")[1].strip() for line in table]
 
         self.assertEqual(len(names), 5)
         self.assertIn("robust-certified", names)
@@ -100,11 +110,7 @@ class TestRunReport(unittest.TestCase):
 
         self._rewrite(edit)
         text = run_report_markdown(self.path)
-        rows = [
-            line
-            for line in text.splitlines()
-            if line.startswith("| sta")
-        ]
+        rows = [line for line in self._method_rows(text) if line.startswith("| sta")]
 
         self.assertEqual(len(rows), 1)
         self.assertTrue(rows[0].startswith("| sta\\|tic |"))

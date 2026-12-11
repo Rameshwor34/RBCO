@@ -14,8 +14,8 @@ The exploratory summary defaults to the normal approximation
 ``mean +/- z * sd / sqrt(n)``. Run reports and paper assets can request the
 seeded percentile bootstrap instead; its settings are recorded and its
 nominal confidence level is not presented as a finite-sample guarantee. The
-paired effect size is Cohen's ``d_z``, the mean of the per-cell differences
-divided by their sample standard deviation.
+module reports Cohen's paired ``d_z`` and a rank-biserial effect for the
+asymptotic signed-rank tests.
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ import random
 import statistics
 from dataclasses import dataclass
 from fractions import Fraction
+from itertools import combinations
 from typing import Callable, Iterable, Mapping, Sequence
 
 from rbco.experiments.runner import read_results
@@ -323,6 +324,24 @@ class PairedComparison:
             raise ValueError("The win/loss/tie counts must sum to cells.")
 
 
+@dataclass(frozen=True, slots=True)
+class PairedNonparametricTest:
+    """Asymptotic paired signed-rank comparison and its Holm adjustment."""
+
+    method_a: str
+    method_b: str
+    metric: str
+    paired_cells: int
+    nonzero_pairs: int
+    w_positive: float
+    w_negative: float
+    p_value: float
+    holm_adjusted_p_value: float
+    rank_biserial: float
+    p_value_method: str
+    status: str
+
+
 def _metric_value(row: Mapping[str, str], metric: str) -> Fraction:
     if metric not in METRICS:
         raise ValueError(
@@ -403,9 +422,7 @@ def paired_comparison(
         interval_seed,
     )
     stdev = summary.stdev
-    effect_size = (
-        summary.mean / stdev if stdev > 0 else 0.0
-    )
+    effect_size = summary.mean / stdev if stdev > 0 else 0.0
 
     return PairedComparison(
         treatment=treatment,
@@ -427,6 +444,155 @@ def paired_comparison(
     )
 
 
+def holm_adjust(p_values: Sequence[float]) -> tuple[float, ...]:
+    """Return Holm step-down adjusted p-values in the input order.
+
+    This is a deterministic adjustment of the supplied values. If the inputs
+    are asymptotic p-value approximations, the adjusted outputs remain
+    approximate; this helper does not establish an error-control theorem.
+    """
+
+    values = [float(value) for value in p_values]
+    if any(not math.isfinite(value) or value < 0.0 or value > 1.0 for value in values):
+        raise ValueError("p-values must be finite numbers in [0, 1].")
+    if not values:
+        return ()
+
+    order = sorted(range(len(values)), key=lambda index: (values[index], index))
+    adjusted = [0.0] * len(values)
+    running_max = 0.0
+    count = len(values)
+    for rank, index in enumerate(order):
+        candidate = min(1.0, (count - rank) * values[index])
+        running_max = max(running_max, candidate)
+        adjusted[index] = running_max
+    return tuple(adjusted)
+
+
+def _wilcoxon_signed_rank(
+    differences: Sequence[Fraction],
+) -> tuple[int, float, float, float, str]:
+    """Compute tie-corrected, continuity-corrected asymptotic signed-rank p."""
+
+    nonzero = [(index, abs(value)) for index, value in enumerate(differences) if value]
+    if not nonzero:
+        return 0, 0.0, 0.0, 1.0, "all_zero_differences"
+
+    ordered = sorted(nonzero, key=lambda item: item[1])
+    ranks: dict[int, float] = {}
+    tie_sizes: list[int] = []
+    start = 0
+    next_rank = 1
+    while start < len(ordered):
+        stop = start + 1
+        while stop < len(ordered) and ordered[stop][1] == ordered[start][1]:
+            stop += 1
+        tie_size = stop - start
+        average_rank = (next_rank + next_rank + tie_size - 1) / 2.0
+        tie_sizes.append(tie_size)
+        for index, _ in ordered[start:stop]:
+            ranks[index] = average_rank
+        next_rank += tie_size
+        start = stop
+
+    positive = sum(ranks[index] for index, value in enumerate(differences) if value > 0)
+    negative = sum(ranks[index] for index, value in enumerate(differences) if value < 0)
+    total = positive + negative
+    rank_biserial = (positive - negative) / total if total else 0.0
+
+    n = len(nonzero)
+    mean = n * (n + 1) / 4.0
+    variance = n * (n + 1) * (2 * n + 1) / 24.0
+    variance -= sum(size**3 - size for size in tie_sizes) / 48.0
+    if variance <= 0.0:
+        return n, positive, negative, 1.0, "degenerate_asymptotic_variance"
+
+    distance = max(0.0, abs(positive - mean) - 0.5)
+    z_score = distance / math.sqrt(variance)
+    p_value = min(1.0, math.erfc(z_score / math.sqrt(2.0)))
+    return n, positive, negative, p_value, "asymptotic_normal_tie_corrected"
+
+
+def paired_nonparametric_tests(
+    rows: Sequence[Mapping[str, str]],
+    metric: str = "upper_bound",
+) -> tuple[PairedNonparametricTest, ...]:
+    """Test all available unordered method pairs for one metric.
+
+    Each pair uses matched ``cell_fingerprint`` rows and differences
+    ``method_b - method_a``; positive differences favor ``method_a`` because
+    lower risk is better. P-values use a tie-corrected normal approximation
+    to the Wilcoxon signed-rank statistic, with zero differences discarded.
+    Holm adjustment is applied across the returned tests for this metric.
+    Tests are emitted as approximations, not exact finite-sample results.
+    """
+
+    if metric not in METRICS:
+        raise ValueError(f"metric must be one of {METRICS!r}; got {metric!r}.")
+
+    methods: list[str] = []
+    by_cell: dict[str, dict[str, Mapping[str, str]]] = {}
+    for row in rows:
+        method = row["method"]
+        if method not in methods:
+            methods.append(method)
+        cell = by_cell.setdefault(row["cell_fingerprint"], {})
+        if method in cell:
+            raise ValueError(
+                f"Cell {row['cell_fingerprint']!r} has duplicate rows for {method!r}."
+            )
+        cell[method] = row
+
+    pending: list[dict[str, object]] = []
+    for method_a, method_b in combinations(methods, 2):
+        differences = [
+            _metric_value(pair[method_b], metric) - _metric_value(pair[method_a], metric)
+            for pair in by_cell.values()
+            if method_a in pair and method_b in pair
+        ]
+        if not differences:
+            continue
+
+        nonzero, w_positive, w_negative, p_value, status = _wilcoxon_signed_rank(differences)
+        pending.append(
+            {
+                "method_a": method_a,
+                "method_b": method_b,
+                "paired_cells": len(differences),
+                "nonzero_pairs": nonzero,
+                "w_positive": w_positive,
+                "w_negative": w_negative,
+                "p_value": p_value,
+                "rank_biserial": (
+                    (w_positive - w_negative) / (w_positive + w_negative)
+                    if w_positive + w_negative
+                    else 0.0
+                ),
+                "status": status,
+            }
+        )
+
+    adjusted = holm_adjust([float(item["p_value"]) for item in pending])
+    return tuple(
+        PairedNonparametricTest(
+            method_a=str(item["method_a"]),
+            method_b=str(item["method_b"]),
+            metric=metric,
+            paired_cells=int(item["paired_cells"]),
+            nonzero_pairs=int(item["nonzero_pairs"]),
+            w_positive=float(item["w_positive"]),
+            w_negative=float(item["w_negative"]),
+            p_value=float(item["p_value"]),
+            holm_adjusted_p_value=adjusted[index],
+            rank_biserial=float(item["rank_biserial"]),
+            p_value_method=(
+                "degenerate_all_zero" if item["status"] == "all_zero_differences"
+                else "asymptotic_normal_tie_corrected"
+            ),
+            status=str(item["status"]),
+        )
+        for index, item in enumerate(pending)
+    )
 def summarize_methods(
     rows: Sequence[Mapping[str, str]],
     metric: str = "upper_bound",

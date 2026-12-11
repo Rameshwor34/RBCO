@@ -20,6 +20,7 @@ from typing import Mapping
 from rbco.experiments.runner import MANIFEST_NAME
 from rbco.experiments.statistics import (
     paired_comparison,
+    paired_nonparametric_tests,
     summarize_methods,
 )
 from rbco.experiments.runner import read_results
@@ -184,6 +185,42 @@ def run_report_markdown(
                 ),
             ]
         )
+
+    nonparametric_tests = paired_nonparametric_tests(rows, "upper_bound")
+    lines.extend(
+        [
+            "",
+            "## Paired nonparametric comparisons",
+            "",
+            (
+                "Tie-corrected Wilcoxon signed-rank tests use the normal "
+                "approximation; zero differences are discarded. Holm "
+                "adjustment is applied across available method pairs for "
+                "upper_bound. Values are asymptotic p-value estimates, not "
+                "exact results or finite-sample error guarantees. Positive "
+                "rank-biserial values favor Method A."
+            ),
+            "",
+            "| Method A | Method B | Paired cells | Nonzero pairs | p (approx.) | Holm adjusted | Rank-biserial | Status |",
+            "|---|---|---:|---:|---:|---:|---:|---|",
+        ]
+    )
+    if nonparametric_tests:
+        for result in nonparametric_tests:
+            lines.append(
+                "| {a} | {b} | {cells} | {nonzero} | {p:.6g} | {holm:.6g} | {effect:.4f} | {status} |".format(
+                    a=_escape(result.method_a),
+                    b=_escape(result.method_b),
+                    cells=result.paired_cells,
+                    nonzero=result.nonzero_pairs,
+                    p=result.p_value,
+                    holm=result.holm_adjusted_p_value,
+                    effect=result.rank_biserial,
+                    status=_escape(result.status),
+                )
+            )
+    else:
+        lines.append("| — | — | 0 | 0 | n/a | n/a | n/a | no paired methods |")
 
     lines.extend(["", f"Source: `{_escape(str(path.as_posix()))}`", ""])
     return "\n".join(lines)

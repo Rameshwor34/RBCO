@@ -17,10 +17,12 @@ import unittest
 from rbco.experiments import (
     GridConfig,
     effect_size_label,
+    holm_adjust,
     execute,
     mean_and_interval,
     normal_quantile,
     paired_comparison,
+    paired_nonparametric_tests,
     parse_fraction,
     summarize_methods,
     summarize_run,
@@ -222,6 +224,84 @@ class TestPairedComparison(unittest.TestCase):
         self.assertEqual(comparison.interval_status, "computed")
         self.assertLessEqual(comparison.lower, comparison.mean_difference)
         self.assertGreaterEqual(comparison.upper, comparison.mean_difference)
+
+
+class TestHolmAdjustment(unittest.TestCase):
+
+    def test_known_values_are_adjusted_and_returned_in_input_order(self):
+        adjusted = holm_adjust([0.01, 0.04, 0.03])
+
+        self.assertEqual(adjusted, (0.03, 0.06, 0.06))
+
+    def test_empty_family_and_invalid_values(self):
+        self.assertEqual(holm_adjust([]), ())
+        for values in ((-0.1,), (1.1,), (math.nan,)):
+            with self.subTest(values=values):
+                with self.assertRaises(ValueError):
+                    holm_adjust(values)
+
+
+class TestPairedNonparametricTests(unittest.TestCase):
+
+    def test_all_pairs_are_paired_adjusted_and_have_rank_effects(self):
+        rows = []
+        for cell in range(4):
+            rows.extend(
+                [
+                    row(f"cell-{cell}", "static", "1/4"),
+                    row(f"cell-{cell}", "robust-certified", "1/2"),
+                    row(f"cell-{cell}", "greedy", "3/4"),
+                ]
+            )
+
+        tests = paired_nonparametric_tests(rows, "upper_bound")
+
+        self.assertEqual(len(tests), 3)
+        static_vs_robust = next(
+            item for item in tests
+            if item.method_a == "static" and item.method_b == "robust-certified"
+        )
+        self.assertEqual(static_vs_robust.paired_cells, 4)
+        self.assertEqual(static_vs_robust.nonzero_pairs, 4)
+        self.assertEqual(static_vs_robust.p_value_method, "asymptotic_normal_tie_corrected")
+        self.assertAlmostEqual(static_vs_robust.rank_biserial, 1.0)
+        self.assertGreaterEqual(
+            static_vs_robust.holm_adjusted_p_value,
+            static_vs_robust.p_value,
+        )
+
+    def test_zero_pairs_are_discarded_and_ties_get_average_ranks(self):
+        rows = [
+            row("cell-1", "static", "1/2"),
+            row("cell-1", "robust-certified", "3/4"),
+            row("cell-2", "static", "1/2"),
+            row("cell-2", "robust-certified", "3/4"),
+            row("cell-3", "static", "1/2"),
+            row("cell-3", "robust-certified", "1/4"),
+            row("cell-4", "static", "1/2"),
+            row("cell-4", "robust-certified", "1/2"),
+        ]
+
+        result = paired_nonparametric_tests(rows)[0]
+
+        self.assertEqual(result.paired_cells, 4)
+        self.assertEqual(result.nonzero_pairs, 3)
+        self.assertAlmostEqual(result.rank_biserial, 1.0 / 3.0)
+
+    def test_all_zero_differences_are_reported_as_degenerate(self):
+        rows = [
+            row("cell-1", "static", "1/2"),
+            row("cell-1", "robust-certified", "1/2"),
+            row("cell-2", "static", "1/4"),
+            row("cell-2", "robust-certified", "1/4"),
+        ]
+
+        result = paired_nonparametric_tests(rows)[0]
+
+        self.assertEqual(result.status, "all_zero_differences")
+        self.assertEqual(result.p_value, 1.0)
+        self.assertEqual(result.holm_adjusted_p_value, 1.0)
+        self.assertEqual(result.rank_biserial, 0.0)
 
 
 class TestSummarizeMethods(unittest.TestCase):

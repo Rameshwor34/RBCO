@@ -30,6 +30,17 @@ validation.
 
 The normal approximation remains available for exploratory consumers. The
 paper run report and stored-run paper assets explicitly request the percentile
-bootstrap and disclose its settings. Neither output currently runs a paired
-nonparametric hypothesis test or a Holm multiple-testing adjustment. Those
-tests and a study-level inferential plan remain open WP4 work.
+bootstrap and disclose its settings. The Markdown run report also emits
+pairwise Wilcoxon signed-rank comparisons, with zero differences discarded,
+tie correction, and a normal approximation to the test statistic. It applies
+the Holm step-down adjustment to the available method pairs for each metric
+reported. The signed-rank location interpretation assumes symmetric paired
+differences; the p-values are asymptotic approximations and are not exact
+finite-sample results.
+
+The reporting code does not assert a finite-sample error-control guarantee.
+The Holm family is defined per metric over the method pairs present in the
+run; absent methods are not silently imputed.
+Missing baselines, pooled topology/parameter strata, and an unvalidated
+seed-level inferential design limit confirmatory interpretation. A
+study-level analysis plan and coverage/assumption checks remain open WP4 work.
