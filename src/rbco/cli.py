@@ -1,6 +1,6 @@
 """The installed command line: ``rbco``.
 
-Twelve commands, each a thin layer over a module that already has tests:
+Thirteen commands, each a thin layer over a module that already has tests:
 
 - ``info``    report the version, the commit and the numeric backend;
 - ``run``     run a resumable experiment grid and print where it wrote;
@@ -14,6 +14,7 @@ Twelve commands, each a thin layer over a module that already has tests:
 - ``certificate``check the encoding of a stored certificate file;
 - ``report``   write a Markdown report for one stored run;
 - ``assets``   rebuild figures and tables from stored results;
+- ``bundle``   create or verify a checksummed bundle for one stored run;
 - ``baselines``list the brief's method labels and their implementation state.
 
 The command does no arithmetic of its own. It parses arguments, calls the
@@ -193,6 +194,40 @@ def _assets(arguments: argparse.Namespace) -> int:
     for path in report["assets"]:
         print(f"WROTE {path}")
     print(f"INFO scaling rows read {report['scaling_rows']}")
+    return 0
+
+
+def _bundle(arguments: argparse.Namespace) -> int:
+    from rbco.figures.bundle import build_bundle, verify_bundle
+
+    try:
+        if arguments.verify:
+            if arguments.out:
+                print("ERROR --out cannot be used with --verify.", file=sys.stderr)
+                return 2
+            report = verify_bundle(arguments.verify, source_run=arguments.source_run)
+            print(f"VERIFIED {report['files']} files in {report['path']}")
+            if report["source_verified"]:
+                print(f"SOURCE verified {arguments.source_run}")
+            return 0
+
+        if arguments.source_run:
+            print("ERROR --source-run can only be used with --verify.", file=sys.stderr)
+            return 2
+        if not arguments.out:
+            print("ERROR --out is required when creating a bundle.", file=sys.stderr)
+            return 2
+
+        report = build_bundle(arguments.run, arguments.out)
+    except (FileNotFoundError, OSError, TypeError, ValueError, RuntimeError) as error:
+        print(f"ERROR {error}", file=sys.stderr)
+        return 2
+
+    print(f"WROTE bundle {report['path']}")
+    print(f"INFO source run {report['source_run']}")
+    print(f"INFO verified {report['files']} files")
+    if report["source_verified"]:
+        print(f"SOURCE verified {report['source_run']}")
     return 0
 
 
@@ -475,6 +510,7 @@ COMMANDS = (
     "baselines",
     "report",
     "assets",
+    "bundle",
 )
 
 
@@ -697,6 +733,30 @@ def build_parser() -> argparse.ArgumentParser:
         help="stored scaling results CSV",
     )
     assets.set_defaults(handler=_assets)
+
+    bundle = subparsers.add_parser(
+        "bundle",
+        help="create or verify a checksummed bundle for one stored run",
+    )
+    bundle_mode = bundle.add_mutually_exclusive_group(required=True)
+    bundle_mode.add_argument(
+        "--run",
+        help="source run directory holding manifest.json and results.csv",
+    )
+    bundle_mode.add_argument(
+        "--verify",
+        metavar="DIR",
+        help="verify every file and the inventory in an existing bundle",
+    )
+    bundle.add_argument(
+        "--out",
+        help="new bundle output directory (required with --run)",
+    )
+    bundle.add_argument(
+        "--source-run",
+        help="also verify the original run's manifest and results digests",
+    )
+    bundle.set_defaults(handler=_bundle)
 
     return parser
 

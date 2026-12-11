@@ -140,9 +140,17 @@ plus the reference budget curve; it requires the stored scaling CSV.
 rbco report --run experiments/results/cli
 rbco assets --results experiments/results --assets reports/assets \
   --scaling experiments/results/scaling/scaling.csv
+rbco bundle --run experiments/results/cli --out reports/bundles/cli
+rbco bundle --verify reports/bundles/cli --source-run experiments/results/cli
 ```
 
-Missing inputs return exit code 2 and do not produce empty reports or assets.
+The bundle copies the run manifest and rebuilds its report, SVG figure, and
+LaTeX table from stored results. It records the source results SHA-256 and
+size without copying the results file. `checksums.sha256` uses the standard
+`sha256sum` format and covers every bundle file except the index itself;
+`rbco bundle --verify` also rejects missing, extra, or altered files; adding
+`--source-run` checks the original manifest and results digests too. Missing
+inputs return exit code 2 and do not produce empty reports, assets, or bundles.
 
 ## 7. Tests
 

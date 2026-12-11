@@ -217,6 +217,36 @@ class TestReportAndAssetsCommands(unittest.TestCase):
         self.assertTrue((output / "baseline-comparison.tex").is_file())
         self.assertTrue((output / "budget-curve.svg").is_file())
 
+    def test_bundle_command_creates_and_verifies_a_bundle(self):
+        output = self.root / "bundle"
+        created = run_cli(
+            "bundle", "--run", str(self.run), "--out", str(output)
+        )
+
+        self.assertEqual(created.returncode, 0, created.stderr)
+        self.assertIn("INFO verified 5 files", created.stdout)
+        self.assertTrue((output / "manifest.json").is_file())
+        self.assertTrue((output / "checksums.sha256").is_file())
+
+        verified = run_cli(
+            "bundle", "--verify", str(output), "--source-run", str(self.run)
+        )
+        self.assertEqual(verified.returncode, 0, verified.stderr)
+        self.assertIn("VERIFIED 5 files", verified.stdout)
+        self.assertIn("SOURCE verified", verified.stdout)
+
+    def test_bundle_command_returns_two_for_a_missing_run(self):
+        completed = run_cli(
+            "bundle",
+            "--run",
+            str(self.root / "missing-run"),
+            "--out",
+            str(self.root / "bundle"),
+        )
+
+        self.assertEqual(completed.returncode, 2)
+        self.assertIn("ERROR", completed.stderr)
+
     def test_both_commands_return_two_when_results_are_missing(self):
         results_root = self.root / "partial-results"
         run_without_results = results_root / "partial-run"
