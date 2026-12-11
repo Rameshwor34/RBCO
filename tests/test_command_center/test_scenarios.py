@@ -124,6 +124,85 @@ class TestRoutes(unittest.TestCase):
 
         self.assertEqual(first, second)
         self.assertEqual(first["family"], "chain")
+        self.assertEqual(first, scenario_payload(chain_scenario()))
+        self.assertEqual(
+            first["initial_compromised_node_ids"],
+            ["agent-0"],
+        )
+        self.assertNotIn("attacker_choice", first)
+
+    def test_random_attacker_returns_the_applied_foothold_set(self):
+        status, payload = handle(
+            self.store,
+            "GET",
+            "/api/scenarios/fanout?attacker=random&attacker_size=2&attacker_seed=7",
+        )
+
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["attacker_choice"]["strategy"], "random")
+        self.assertEqual(len(payload["attacker_choice"]["node_ids"]), 2)
+        self.assertEqual(
+            payload["initial_compromised_node_ids"],
+            payload["attacker_choice"]["node_ids"],
+        )
+        json.dumps(payload)
+
+    def test_random_attacker_uses_its_own_seed_reproducibly(self):
+        target = "/api/scenarios/fanout?attacker=random&attacker_size=2&attacker_seed=7"
+        _, first = handle(self.store, "GET", target)
+        _, second = handle(self.store, "GET", target)
+
+        self.assertEqual(first, second)
+
+    def test_each_implemented_attacker_strategy_is_available(self):
+        for strategy in ("random", "centrality", "worst-case"):
+            with self.subTest(strategy=strategy):
+                status, payload = handle(
+                    self.store,
+                    "GET",
+                    f"/api/scenarios/chain?attacker={strategy}",
+                )
+
+                self.assertEqual(status, 200)
+                self.assertEqual(
+                    payload["attacker_choice"]["strategy"],
+                    strategy,
+                )
+                self.assertEqual(
+                    payload["initial_compromised_node_ids"],
+                    payload["attacker_choice"]["node_ids"],
+                )
+
+    def test_attacker_selection_keeps_the_scenario_seed_separate(self):
+        status, payload = handle(
+            self.store,
+            "GET",
+            "/api/scenarios/fanout?seed=3&attacker=random&attacker_seed=7",
+        )
+
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["seed"], 3)
+        self.assertEqual(payload["attacker_choice"]["strategy"], "random")
+
+    def test_an_unknown_attacker_is_a_400(self):
+        status, payload = handle(
+            self.store,
+            "GET",
+            "/api/scenarios/chain?attacker=teleport",
+        )
+
+        self.assertEqual(status, 400)
+        self.assertIn("Unknown attacker", payload["error"])
+
+    def test_a_bad_attacker_size_is_a_400(self):
+        status, payload = handle(
+            self.store,
+            "GET",
+            "/api/scenarios/chain?attacker=random&attacker_size=not-an-integer",
+        )
+
+        self.assertEqual(status, 400)
+        self.assertIn("attacker_size must be an integer", payload["error"])
 
     def test_an_unknown_family_is_a_404(self):
         status, payload = handle(

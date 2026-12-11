@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 from urllib.parse import parse_qs, urlparse
 
+from rbco.attackers import ATTACKER_MODES, DEFAULT_ATTACKER, apply_attacker
 from rbco.command_center.frontend import ASSETS
 from rbco.command_center.scenarios import (
     available_families,
@@ -284,10 +285,42 @@ def handle(store: RunStore, method: str, target: str) -> tuple[int, Any]:
             if action not in ("", "diagnostics"):
                 raise ApiError(404, f"No route for {path!r}.")
 
+            attacker = query.get("attacker", [DEFAULT_ATTACKER])[0]
+            if attacker not in ATTACKER_MODES:
+                raise ApiError(
+                    400,
+                    f"Unknown attacker strategy: {attacker!r}.",
+                )
+
+            integer_values = {}
+            for name, default in (
+                ("seed", "0"),
+                ("attacker_size", "1"),
+                ("attacker_seed", "0"),
+            ):
+                try:
+                    integer_values[name] = int(
+                        query.get(name, [default])[0]
+                    )
+                except (TypeError, ValueError) as exc:
+                    raise ApiError(
+                        400,
+                        f"{name} must be an integer.",
+                    ) from exc
+
+            seed = integer_values["seed"]
+            attacker_size = integer_values["attacker_size"]
+            attacker_seed = integer_values["attacker_seed"]
+
             arguments = {}
 
             for name, values in query.items():
-                if name == "seed":
+                if name in (
+                    "seed",
+                    "attacker",
+                    "attacker_size",
+                    "attacker_seed",
+                ):
                     continue
 
                 try:
@@ -297,12 +330,6 @@ def handle(store: RunStore, method: str, target: str) -> tuple[int, Any]:
                         400,
                         f"Parameter {name!r} must be an integer.",
                     ) from exc
-
-            try:
-                seed_text = query.get("seed", ["0"])[0]
-                seed = int(seed_text)
-            except (TypeError, ValueError) as exc:
-                raise ApiError(400, "seed must be an integer.") from exc
 
             try:
                 scenario = build_scenario(
@@ -316,10 +343,34 @@ def handle(store: RunStore, method: str, target: str) -> tuple[int, Any]:
                     f"Cannot build scenario: {exc}",
                 ) from exc
 
-            if action == "diagnostics":
-                return 200, diagnostics_payload(scenario)
+            try:
+                scenario, choice = apply_attacker(
+                    scenario,
+                    attacker,
+                    attacker_size,
+                    seed=attacker_seed,
+                )
+            except (TypeError, ValueError) as exc:
+                raise ApiError(
+                    400,
+                    f"Cannot choose attacker footholds: {exc}",
+                ) from exc
 
-            return 200, scenario_payload(scenario)
+            if action == "diagnostics":
+                payload = diagnostics_payload(scenario)
+                if choice is not None:
+                    payload["initial_compromised_node_ids"] = sorted(
+                        scenario.initial_compromised_node_ids
+                    )
+                    payload["attacker_choice"] = choice.as_dict()
+
+                return 200, payload
+
+            payload = scenario_payload(scenario)
+            if choice is not None:
+                payload["attacker_choice"] = choice.as_dict()
+
+            return 200, payload
 
         parts = path.split("/")
 

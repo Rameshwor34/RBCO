@@ -106,7 +106,8 @@ src/rbco/
                       worst-case attribution
   experiments/        stored-run replay, results validation, statistics
   figures/            SVG bars, budget curve, scaling curves, run report
-  command_center/     read-only API over stored runs, reports and validation
+  command_center/     read-only API over stored runs and scenarios, reports,
+                      validation and attacker-selected footholds
   benchmarks/         process memory measurement
   api/                curated public facade over the pipeline
 scripts/
