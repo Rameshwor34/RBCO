@@ -1559,13 +1559,20 @@
       "id": "RBCO-148",
       "eb_id": "EB-49",
       "title": "Reporting and asset commands",
-      "commit": null,
-      "recorded_commit": null,
-      "subject": null,
+      "commit": "3097d1b2cbff2f7189829d3dc84ee68495070430",
+      "recorded_commit": "3097d1b",
+      "subject": "feat: add report and assets CLI commands",
       "acceptance": "`rbco report` writes the Markdown report and `rbco assets` rebuilds the figure, table and budget curve; a missing results file exits 2",
-      "evidence_paths": [],
-      "test_paths": [],
-      "state": "queued",
+      "evidence_paths": [
+        "src/rbco/cli.py",
+        "src/rbco/figures/report.py",
+        "src/rbco/figures/reproduction.py"
+      ],
+      "test_paths": [
+        "tests/test_cli.py",
+        "tests/test_figures/test_reproduction.py"
+      ],
+      "state": "accepted",
       "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
       "historical_backlog_state": "queued"
     },

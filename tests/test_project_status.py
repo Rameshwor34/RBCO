@@ -64,13 +64,13 @@ class TestReferenceBundle(unittest.TestCase):
 
         self.assertTrue(state["valid"], state.get("error"))
         self.assertEqual(state["counts"], {
-            "accepted": 77,
+            "accepted": 78,
             "reopened": 2,
             "in_progress": 1,
-            "queued": 10,
+            "queued": 9,
             "needs_review": 0,
         })
-        self.assertEqual(state["accepted_with_current_paths"], 77)
+        self.assertEqual(state["accepted_with_current_paths"], 78)
 
     def test_generated_status_gate_rejects_stale_test_snapshot(self):
         snapshot = json.loads((ROOT / project_status.SNAPSHOT_PATH).read_text(encoding="utf-8"))
