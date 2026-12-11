@@ -68,7 +68,7 @@ WORK_PACKAGES = {
 }
 
 BACKLOG = (
-    ("P3 Storage", "The current pilot measures only summary CSV/manifest bytes, not the planned corpus. Build and measure a representative serialized chunk, apply the 40% deviation stop against 45 GB, and obtain escalation confirmation before bulk generation if out of tolerance."),
+    ("P3 Storage", "A 40–50 GB breadth/storage proposal is documented in docs/development/EXPERIMENT_BREADTH_STORAGE_PROPOSAL.md; the existing pilot is not a corpus estimate. Review the proposal, then measure representative serialized chunks and apply the 40% stop against 45 GB before any bulk output."),
     ("WP1", "Source-verified review: p^hi dominance and fixed-input M1 risk monotonicity are closed conditionally; the fixed-foothold walk bound and Set Cover reduction are documented with scope limits. Full dynamic allocation hardness is UNRESOLVED-FALLBACK-DOCUMENTED. Validate model fidelity and complete prior-work survey before novelty claims."),
     ("WP2", "Validate M1 fidelity and probability calibration; document limits and retain model-conditional labels."),
     ("WP3", "The WP1 review now classifies each proof obligation, but the explicit work-order gate still requires user confirmation before implementation. Then implement and validate the PDF §6 MILP/cut loop and critical-task fallback; do not infer a cross-horizon guarantee."),
