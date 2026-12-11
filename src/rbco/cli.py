@@ -1,16 +1,20 @@
 """The installed command line: ``rbco``.
 
-Eight commands, each a thin layer over a module that already has tests:
+Twelve commands, each a thin layer over a module that already has tests:
 
 - ``info``    report the version, the commit and the numeric backend;
 - ``run``     run a resumable experiment grid and print where it wrote;
   ``--attacker`` selects the initial foothold set and records it;
 - ``replay``  recompute one stored cell and compare it to the stored row;
 - ``validate``check the manifest and the rows of a stored run;
+- ``validate-uncertainty`` report every defect in a canonical uncertainty file;
 - ``compare`` align two or more stored runs by method side by side;
 - ``verify``  replay every stored cell and report what reproduces;
 - ``diagnose``print the temporal diagnostics of one scenario;
-- ``certificate``check the encoding of a stored certificate file.
+- ``certificate``check the encoding of a stored certificate file;
+- ``report``   write a Markdown report for one stored run;
+- ``assets``   rebuild figures and tables from stored results;
+- ``baselines``list the brief's method labels and their implementation state.
 
 The command does no arithmetic of its own. It parses arguments, calls the
 library, prints one line per fact, and exits with a status that a script can
@@ -152,6 +156,43 @@ def _run(arguments: argparse.Namespace) -> int:
             f"candidates={choice['candidates_checked']}"
         )
 
+    return 0
+
+
+def _report(arguments: argparse.Namespace) -> int:
+    from rbco.experiments.runner import RESULTS_NAME
+    from rbco.figures.report import write_run_report
+
+    run = Path(arguments.run)
+    destination = Path(arguments.out) if arguments.out else run / "report.md"
+
+    try:
+        written = write_run_report(run / RESULTS_NAME, destination)
+    except (FileNotFoundError, OSError, TypeError, ValueError) as error:
+        print(f"ERROR {error}", file=sys.stderr)
+        return 2
+
+    print(f"WROTE {written}")
+    return 0
+
+
+def _assets(arguments: argparse.Namespace) -> int:
+    from rbco.figures.reproduction import build_assets
+
+    try:
+        report = build_assets(
+            arguments.results,
+            arguments.assets,
+            arguments.scaling,
+        )
+    except (FileNotFoundError, OSError, TypeError, ValueError) as error:
+        print(f"ERROR {error}", file=sys.stderr)
+        return 2
+
+    print(f"INFO run {report['run']}")
+    for path in report["assets"]:
+        print(f"WROTE {path}")
+    print(f"INFO scaling rows read {report['scaling_rows']}")
     return 0
 
 
@@ -431,6 +472,9 @@ COMMANDS = (
     "verify",
     "diagnose",
     "certificate",
+    "baselines",
+    "report",
+    "assets",
 )
 
 
@@ -439,7 +483,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog=PROGRAM,
         description=(
             "Risk-bounded capability reallocation: evaluate, replay and "
-            "validate certified runs."
+            "validate certified runs, write reports and rebuild assets."
         ),
     )
     parser.add_argument(
@@ -616,6 +660,43 @@ def build_parser() -> argparse.ArgumentParser:
         help="list the brief B1-B6 baseline labels and the proposed method",
     )
     baselines.set_defaults(handler=_baselines)
+
+    report = subparsers.add_parser(
+        "report",
+        help="write a Markdown report for one stored run",
+    )
+    report.add_argument(
+        "--run",
+        required=True,
+        help="run directory holding manifest.json and results.csv",
+    )
+    report.add_argument(
+        "--out",
+        default=None,
+        help="report path (default: report.md in the run directory)",
+    )
+    report.set_defaults(handler=_report)
+
+    assets = subparsers.add_parser(
+        "assets",
+        help="rebuild figures and tables from stored results",
+    )
+    assets.add_argument(
+        "--results",
+        default="experiments/results",
+        help="directory holding stored run directories",
+    )
+    assets.add_argument(
+        "--assets",
+        default="reports/assets",
+        help="output directory for generated assets",
+    )
+    assets.add_argument(
+        "--scaling",
+        default="experiments/results/scaling/scaling.csv",
+        help="stored scaling results CSV",
+    )
+    assets.set_defaults(handler=_assets)
 
     return parser
 

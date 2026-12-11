@@ -91,7 +91,7 @@ Set ───────────┘                                        
 src/rbco/
   cli.py              installed command line: info, run, replay, validate,
                       validate-uncertainty, compare, verify, diagnose,
-                      certificate
+                      certificate, baselines, report, assets
   dependencies.py     the declared runtime range and the installed check
   exact.py            one numeric conversion rule (rational preserved,
                       other reals exact as binary floats)
@@ -128,7 +128,22 @@ python -m venv .venv
 # .venv/bin/python -m pip install -e .          # POSIX
 ```
 
-## 6. Tests
+## 6. Command-line reports and assets
+
+`rbco report` writes a Markdown report from a run's stored manifest and
+`results.csv`. By default, it saves `report.md` in that run directory. The
+asset command rebuilds the comparison SVG and LaTeX table from a stored run,
+plus the reference budget curve; it requires the stored scaling CSV.
+
+```bash
+rbco report --run experiments/results/cli
+rbco assets --results experiments/results --assets reports/assets \
+  --scaling experiments/results/scaling/scaling.csv
+```
+
+Missing inputs return exit code 2 and do not produce empty reports or assets.
+
+## 7. Tests
 
 ```bash
 .venv/Scripts/python -m unittest discover -s tests
@@ -144,7 +159,7 @@ proofs for arbitrary inputs. See
 `docs/research/evidence_classification.md` for the evidence levels used
 throughout.
 
-## 7. Benchmarks
+## 8. Benchmarks
 
 ```bash
 .venv/Scripts/python scripts/benchmark_robust_optimizer.py --quick
@@ -159,7 +174,7 @@ broken bound cannot be reported as a measurement. Every number in
 `docs/development/optimizer_scalability_analysis.md` came from a stated
 command on a stated environment.
 
-## 8. Verification layers
+## 9. Verification layers
 
 | Layer | Module | Question answered |
 |---|---|---|
@@ -171,20 +186,20 @@ command on a stated environment.
 These are deliberately independent: none of them is a wrapper around the
 optimizer's own conclusions.
 
-## 9. Error model
+## 10. Error model
 
 - `TypeError` — wrong type (including `bool` where an `int` is required).
 - `ValueError` — right type, invalid value or infeasible model.
 - `CertificateVerificationLimitError` — the check did not finish. This is
   **not** a verdict on the certificate.
 
-## 10. Reproduction
+## 11. Reproduction
 
 Exact commands, environment, and test counts are recorded in
 `docs/development/RBCO_60_MILESTONE_PROGRESS.md` and
 `docs/development/environment.md`.
 
-## 11. Limitations
+## 12. Limitations
 
 - **No allocation optimization.** The schedule is an input. The risk-bounded
   reallocation problem in the title is future work.
@@ -200,7 +215,7 @@ Exact commands, environment, and test counts are recorded in
 - **Single-machine timings.** Performance numbers are wall clock on one
   desktop, one run per case, with no CPU isolation.
 
-## 12. Further documentation
+## 13. Further documentation
 
 | Document | Content |
 |---|---|

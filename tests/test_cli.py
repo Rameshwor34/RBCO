@@ -9,13 +9,20 @@ arguments. A test that calls ``main`` directly would pass even if
 from __future__ import annotations
 
 import json
+from fractions import Fraction
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
 
-from rbco.experiments import MANIFEST_NAME, RESULTS_NAME, read_results
+from rbco.experiments import (
+    GridConfig,
+    MANIFEST_NAME,
+    RESULTS_NAME,
+    execute,
+    read_results,
+)
 
 
 def run_cli(*arguments: str) -> subprocess.CompletedProcess:
@@ -30,11 +37,14 @@ def run_cli(*arguments: str) -> subprocess.CompletedProcess:
 class TestInformation(unittest.TestCase):
 
     def test_help_lists_every_command(self):
+        from rbco.cli import COMMANDS
+
         completed = run_cli("--help")
 
         self.assertEqual(completed.returncode, 0, completed.stderr)
-        self.assertIn("info", completed.stdout)
-        self.assertIn("run", completed.stdout)
+        for command in COMMANDS:
+            with self.subTest(command=command):
+                self.assertIn(command, completed.stdout)
 
     def test_version_prints_the_package_version(self):
         from rbco import __version__
@@ -141,6 +151,93 @@ class TestRunCommand(unittest.TestCase):
 
         self.assertEqual(completed.returncode, 2)
         self.assertIn("Not a fraction", completed.stderr)
+
+
+class TestReportAndAssetsCommands(unittest.TestCase):
+
+    def setUp(self):
+        self._temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self._temporary.name)
+        self.results = self.root / "results"
+        self.run = self.results / "run-a"
+        execute(
+            GridConfig(
+                families=("chain",),
+                seeds=(0,),
+                family_parameters={"chain": {"length": 2}},
+                absolute_tolerance=Fraction(1, 64),
+            ),
+            self.run,
+        )
+        self.scaling = self.root / "scaling.csv"
+        self.scaling.write_text(
+            "sweep,coordinates,horizon,parameter,seconds,peak_bytes,result\n"
+            "exact,4,4,4,0.001,1024,0.5\n",
+            encoding="utf-8",
+        )
+
+    def tearDown(self):
+        self._temporary.cleanup()
+
+    def test_report_command_writes_markdown_into_the_run_by_default(self):
+        completed = run_cli("report", "--run", str(self.run))
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("WROTE", completed.stdout)
+        report = self.run / "report.md"
+        self.assertTrue(report.is_file())
+        self.assertTrue(report.read_text(encoding="utf-8").startswith("# Run report: run-a"))
+
+    def test_report_command_accepts_a_custom_destination(self):
+        destination = self.root / "reports" / "run.md"
+
+        completed = run_cli(
+            "report", "--run", str(self.run), "--out", str(destination)
+        )
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertTrue(destination.is_file())
+
+    def test_assets_command_rebuilds_the_figure_table_and_budget_curve(self):
+        output = self.root / "assets"
+        completed = run_cli(
+            "assets",
+            "--results",
+            str(self.results),
+            "--assets",
+            str(output),
+            "--scaling",
+            str(self.scaling),
+        )
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("INFO run run-a", completed.stdout)
+        self.assertIn("INFO scaling rows read 1", completed.stdout)
+        self.assertTrue((output / "baseline-comparison.svg").is_file())
+        self.assertTrue((output / "baseline-comparison.tex").is_file())
+        self.assertTrue((output / "budget-curve.svg").is_file())
+
+    def test_both_commands_return_two_when_results_are_missing(self):
+        results_root = self.root / "partial-results"
+        run_without_results = results_root / "partial-run"
+        run_without_results.mkdir(parents=True)
+        (run_without_results / MANIFEST_NAME).write_text("{}", encoding="utf-8")
+
+        report = run_cli("report", "--run", str(run_without_results))
+        assets = run_cli(
+            "assets",
+            "--results",
+            str(results_root),
+            "--assets",
+            str(self.root / "assets"),
+            "--scaling",
+            str(self.scaling),
+        )
+
+        self.assertEqual(report.returncode, 2)
+        self.assertTrue(report.stderr.startswith("ERROR "))
+        self.assertEqual(assets.returncode, 2)
+        self.assertTrue(assets.stderr.startswith("ERROR "))
 
 
 if __name__ == "__main__":
