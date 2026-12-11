@@ -40,6 +40,7 @@ def _document(
     title: str,
     defs: str,
     body: Sequence[str],
+    description: str | None = None,
 ) -> str:
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -51,6 +52,9 @@ def _document(
         f"<title>{escape(title)}</title>",
         f"<rect width=\"{width}\" height=\"{height}\" fill=\"{PAPER}\"/>",
     ]
+
+    if description:
+        lines.insert(3, f"<desc>{escape(description)}</desc>")
 
     if defs:
         lines.append(f"<defs>{defs}</defs>")
@@ -96,19 +100,26 @@ class Bar:
 
     label: str
     mean: float
-    lower: float
-    upper: float
+    lower: float | None
+    upper: float | None
 
     def __post_init__(self) -> None:
         if not self.label:
             raise ValueError("label must not be empty.")
 
-        if not self.lower <= self.mean <= self.upper:
+        if (self.lower is None) != (self.upper is None):
+            raise ValueError("lower and upper must both be present or both be absent.")
+
+        if (
+            self.lower is not None
+            and self.upper is not None
+            and not self.lower <= self.mean <= self.upper
+        ):
             raise ValueError(
                 f"Interval for {self.label!r} does not contain its mean."
             )
 
-        if self.lower < 0:
+        if self.mean < 0 or (self.lower is not None and self.lower < 0):
             raise ValueError("Values must be non-negative.")
 
 
@@ -124,8 +135,8 @@ def bars_from_summaries(
             Bar(
                 label=str(row["method"]),
                 mean=float(row["mean"]),
-                lower=float(row["lower"]),
-                upper=float(row["upper"]),
+                lower=None if row["lower"] is None else float(row["lower"]),
+                upper=None if row["upper"] is None else float(row["upper"]),
             )
         )
 
@@ -139,6 +150,7 @@ def baseline_comparison_svg(
     bars: Sequence[Bar],
     *,
     title: str = "Certified worst-case risk by method",
+    description: str | None = None,
     width: int = 560,
     bar_height: int = 22,
     gap: int = 14,
@@ -161,7 +173,10 @@ def baseline_comparison_svg(
     height = top + len(bars) * (bar_height + gap) + PADDING
 
     scale = 1.0
-    largest = max(bar.upper for bar in bars)
+    largest = max(
+        bar.upper if bar.upper is not None else bar.mean
+        for bar in bars
+    )
 
     if largest > 0:
         scale = plot_width / largest
@@ -203,31 +218,37 @@ def baseline_comparison_svg(
             f'height="{bar_height}" fill="url(#{pattern_id})" '
             f'stroke="{INK}" stroke-width="0.8"/>'
         )
-        body.append(
-            f'<line x1="{_number(x(bar.lower))}" y1="{y + bar_height / 2}" '
-            f'x2="{_number(x(bar.upper))}" y2="{y + bar_height / 2}" '
-            f'stroke="{INK}" stroke-width="0.8"/>'
-        )
-
-        for value in (bar.lower, bar.upper):
+        if bar.lower is not None and bar.upper is not None:
             body.append(
-                f'<line x1="{_number(x(value))}" '
-                f'y1="{y + bar_height / 2 - 3}" '
-                f'x2="{_number(x(value))}" '
-                f'y2="{y + bar_height / 2 + 3}" '
+                f'<line x1="{_number(x(bar.lower))}" y1="{y + bar_height / 2}" '
+                f'x2="{_number(x(bar.upper))}" y2="{y + bar_height / 2}" '
                 f'stroke="{INK}" stroke-width="0.8"/>'
             )
+            for value in (bar.lower, bar.upper):
+                body.append(
+                    f'<line x1="{_number(x(value))}" '
+                    f'y1="{y + bar_height / 2 - 3}" '
+                    f'x2="{_number(x(value))}" '
+                    f'y2="{y + bar_height / 2 + 3}" '
+                    f'stroke="{INK}" stroke-width="0.8"/>'
+                )
 
         body.append(
             f'<text x="{PADDING}" y="{y + bar_height - 6}" '
             'font-family="serif" font-size="10" '
             f'fill="{INK}">{escape(bar.label)}</text>'
         )
+        interval_label = (
+            f"[{bar.lower:.4f}, {bar.upper:.4f}]"
+            if bar.lower is not None and bar.upper is not None
+            else "[CI unavailable]"
+        )
+        end_value = bar.upper if bar.upper is not None else bar.mean
         body.append(
-            f'<text x="{_number(x(bar.upper) + 20)}" '
+            f'<text x="{_number(x(end_value) + 20)}" '
             f'y="{y + bar_height - 6}" font-family="serif" font-size="9" '
             f'fill="{INK}">'
-            f"{bar.mean:.4f} [{bar.lower:.4f}, {bar.upper:.4f}]</text>"
+            f"{bar.mean:.4f} {escape(interval_label)}</text>"
         )
 
     return _document(
@@ -236,6 +257,7 @@ def baseline_comparison_svg(
         title,
         "".join(defs),
         body,
+        description,
     )
 
 

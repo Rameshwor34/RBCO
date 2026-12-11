@@ -68,6 +68,8 @@ def run_report_markdown(
     treatment: str = DEFAULT_TREATMENT,
     control: str = DEFAULT_CONTROL,
     confidence: float = 0.95,
+    bootstrap_resamples: int = 2000,
+    bootstrap_seed: int = 0,
 ) -> str:
     """Return a Markdown report for the run that holds this results file."""
 
@@ -76,7 +78,14 @@ def run_report_markdown(
     manifest = _manifest(path.parent)
     config = manifest.get("config", {})
 
-    methods = summarize_methods(rows, "upper_bound", confidence)
+    methods = summarize_methods(
+        rows,
+        "upper_bound",
+        confidence,
+        interval_method="percentile_bootstrap",
+        resamples=bootstrap_resamples,
+        seed=bootstrap_seed,
+    )
     fingerprints = {row["cell_fingerprint"] for row in rows}
     lines = [
         f"# Run report: {_escape(path.parent.name)}",
@@ -88,6 +97,12 @@ def run_report_markdown(
         f"- Rows: {len(rows)}",
         f"- Commit: {_escape(str(manifest.get('commit', 'unknown')))}",
         f"- Created: {_escape(str(manifest.get('created_at', 'unknown')))}",
+        (
+            f"- Interval: nominal {confidence:.0%} percentile bootstrap; "
+            f"{bootstrap_resamples} resamples; base seed {bootstrap_seed}"
+        ),
+        "- Interval scope: pooled stored cells; not a finite-sample coverage guarantee. "
+        "Runs spanning multiple topology/parameter strata are descriptive when pooled.",
         (
             f"- Families: {_escape(', '.join(config.get('families', [])))}"
             if isinstance(config, Mapping)
@@ -107,13 +122,23 @@ def run_report_markdown(
 
     for summary in methods:
         method = str(summary["method"])
+        low = (
+            "n/a"
+            if summary["lower"] is None
+            else f"{float(summary['lower']):.6f}"
+        )
+        high = (
+            "n/a"
+            if summary["upper"] is None
+            else f"{float(summary['upper']):.6f}"
+        )
         lines.append(
-            "| {name} | {cells} | {mean:.6f} | {low:.6f} | {high:.6f} | {status} |".format(
+            "| {name} | {cells} | {mean:.6f} | {low} | {high} | {status} |".format(
                 name=_escape(method),
                 cells=summary["cells"],
                 mean=float(summary["mean"]),
-                low=float(summary["lower"]),
-                high=float(summary["upper"]),
+                low=low,
+                high=high,
                 status=_escape(_status_tally(rows, method)),
             )
         )
@@ -125,6 +150,9 @@ def run_report_markdown(
             control,
             "upper_bound",
             confidence,
+            interval_method="percentile_bootstrap",
+            resamples=bootstrap_resamples,
+            seed=bootstrap_seed,
         )
     except ValueError:
         lines.extend(
@@ -135,6 +163,11 @@ def run_report_markdown(
             ]
         )
     else:
+        paired_interval = (
+            f"[{paired.lower:.6f}, {paired.upper:.6f}]"
+            if paired.lower is not None and paired.upper is not None
+            else "unavailable (fewer than two pairs)"
+        )
         lines.extend(
             [
                 "",
@@ -143,8 +176,7 @@ def run_report_markdown(
                 (
                     f"{_escape(treatment)} against {_escape(control)} on "
                     f"upper bound over {paired.cells} cells: mean difference "
-                    f"{paired.mean_difference:.6f} "
-                    f"[{paired.lower:.6f}, {paired.upper:.6f}], "
+                    f"{paired.mean_difference:.6f} {paired_interval}, "
                     f"d_z {paired.effect_size:.3f}, "
                     f"better {paired.treatment_better}, "
                     f"worse {paired.treatment_worse}, "

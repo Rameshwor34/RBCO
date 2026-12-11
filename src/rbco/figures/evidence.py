@@ -101,8 +101,11 @@ def write_run_assets(
     output_directory: str | Path,
     *,
     caption: str | None = None,
+    confidence: float = 0.95,
+    bootstrap_resamples: int = 2000,
+    bootstrap_seed: int = 0,
 ) -> Mapping[str, Path]:
-    """Write the baseline figure and the comparison table for one run."""
+    """Write assets with reproducible, nominal percentile-bootstrap intervals."""
 
     source = Path(results_path)
 
@@ -112,18 +115,43 @@ def write_run_assets(
         )
 
     rows = read_results(source)
-    summaries = summarize_methods(rows)
+    summaries = summarize_methods(
+        rows,
+        "upper_bound",
+        confidence,
+        interval_method="percentile_bootstrap",
+        resamples=bootstrap_resamples,
+        seed=bootstrap_seed,
+    )
     directory = Path(output_directory)
 
     figure = write_svg(
         directory / "baseline-comparison.svg",
-        baseline_comparison_svg(bars_from_summaries(summaries)),
+        baseline_comparison_svg(
+            bars_from_summaries(summaries),
+            title=(
+                f"Certified upper risk; nominal {confidence:.0%} "
+                "percentile-bootstrap intervals"
+            ),
+            description=(
+                f"Mean certified upper risk; pooled across stored cells. "
+                f"Nominal {confidence:.0%} percentile bootstrap, "
+                f"{bootstrap_resamples} resamples, seed {bootstrap_seed}. "
+                "Pooled multi-stratum intervals are descriptive and are not "
+                "finite-sample coverage guarantees."
+            ),
+        ),
     )
     table = write_table(
         directory / "baseline-comparison.tex",
         comparison_table(
             summaries,
-            caption=caption or "Certified worst-case risk by method",
+            caption=(caption.rstrip(" .") + "; " if caption else "") + (
+                f"Mean certified upper risk; nominal {confidence:.0%} "
+                f"percentile-bootstrap intervals, {bootstrap_resamples} "
+                f"resamples, seed {bootstrap_seed}; pooled across stored "
+                "cells; not finite-sample coverage guarantees."
+            ),
             label="tab:baseline-comparison",
         ),
     )

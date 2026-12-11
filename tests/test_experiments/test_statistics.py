@@ -199,6 +199,30 @@ class TestPairedComparison(unittest.TestCase):
         with self.assertRaises(ValueError):
             paired_comparison(rows, "robust-certified", "static", "median")
 
+    def test_bootstrap_resamples_paired_differences_and_records_provenance(self):
+        rows = [
+            row("cell-1", "static", "1/1"),
+            row("cell-1", "robust-certified", "1/2"),
+            row("cell-2", "static", "1/2"),
+            row("cell-2", "robust-certified", "1/4"),
+        ]
+
+        comparison = paired_comparison(
+            rows,
+            "robust-certified",
+            "static",
+            interval_method="percentile_bootstrap",
+            resamples=100,
+            seed=19,
+        )
+
+        self.assertEqual(comparison.interval_method, "percentile_bootstrap")
+        self.assertEqual(comparison.interval_resamples, 100)
+        self.assertEqual(comparison.interval_seed, 19)
+        self.assertEqual(comparison.interval_status, "computed")
+        self.assertLessEqual(comparison.lower, comparison.mean_difference)
+        self.assertGreaterEqual(comparison.upper, comparison.mean_difference)
+
 
 class TestSummarizeMethods(unittest.TestCase):
 
@@ -229,6 +253,46 @@ class TestSummarizeMethods(unittest.TestCase):
 
         self.assertEqual(summary["metric"], "nominal_risk")
         self.assertAlmostEqual(summary["mean"], 0.25)
+
+    def test_bootstrap_interval_reports_seed_resamples_and_is_reproducible(self):
+        rows = [
+            row("cell-1", "static", "1/2"),
+            row("cell-1", "robust-certified", "1/4"),
+            row("cell-2", "static", "1/3"),
+            row("cell-2", "robust-certified", "1/5"),
+        ]
+
+        first = summarize_methods(
+            rows,
+            interval_method="percentile_bootstrap",
+            resamples=100,
+            seed=17,
+        )
+        second = summarize_methods(
+            rows,
+            interval_method="percentile_bootstrap",
+            resamples=100,
+            seed=17,
+        )
+
+        self.assertEqual(first, second)
+        self.assertEqual(first[0]["interval_method"], "percentile_bootstrap")
+        self.assertEqual(first[0]["interval_resamples"], 100)
+        self.assertEqual(first[0]["interval_seed"], 17)
+        self.assertEqual(first[0]["interval_status"], "computed")
+        self.assertIsNotNone(first[0]["lower"])
+        self.assertIsNotNone(first[0]["upper"])
+
+    def test_bootstrap_interval_is_unavailable_for_one_cell(self):
+        summary = summarize_methods(
+            [row("cell-1", "static", "1/2")],
+            interval_method="percentile_bootstrap",
+            resamples=100,
+        )[0]
+
+        self.assertEqual(summary["interval_status"], "insufficient_sample")
+        self.assertIsNone(summary["lower"])
+        self.assertIsNone(summary["upper"])
 
 
 class TestEffectSizeLabel(unittest.TestCase):

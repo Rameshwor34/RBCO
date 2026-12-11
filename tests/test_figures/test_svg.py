@@ -71,6 +71,14 @@ class TestBars(unittest.TestCase):
         with self.assertRaises(ValueError):
             Bar("", 0.1, 0.0, 0.2)
 
+    def test_a_missing_interval_is_drawn_as_unavailable(self):
+        bar = Bar("single-seed", 0.5, None, None)
+
+        text = baseline_comparison_svg([bar])
+
+        self.assertIn("CI unavailable", text)
+        self.assertNotIn("nan", text.lower())
+
 
 class TestBaselineFigure(unittest.TestCase):
 

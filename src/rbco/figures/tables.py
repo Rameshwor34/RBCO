@@ -68,12 +68,14 @@ def comparison_table(
     ]
 
     for row in rows:
+        low = "n/a" if row["lower"] is None else f"{float(row['lower']):.{digits}f}"
+        high = "n/a" if row["upper"] is None else f"{float(row['upper']):.{digits}f}"
         lines.append(
-            "{} & {:.{digits}f} & {:.{digits}f} & {:.{digits}f} & {} \\\\".format(
+            "{} & {:.{digits}f} & {} & {} & {} \\\\".format(
                 latex_escape(row["method"]),
                 float(row["mean"]),
-                float(row["lower"]),
-                float(row["upper"]),
+                low,
+                high,
                 int(row["cells"]),
                 digits=digits,
             )

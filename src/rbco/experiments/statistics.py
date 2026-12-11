@@ -10,12 +10,12 @@ metric is a rational stored as ``numerator/denominator``, so it is parsed
 exactly and only converted to float at the point where the arithmetic is
 reported.
 
-The interval is the normal approximation ``mean +/- z * sd / sqrt(n)``,
-with ``z`` from the inverse normal CDF. It is an approximation for more
-than about thirty samples and a crude one below that; the row count is
-always reported next to it so a reader can judge. The paired effect size
-is Cohen's ``d_z``, the mean of the per-cell differences divided by their
-sample standard deviation.
+The exploratory summary defaults to the normal approximation
+``mean +/- z * sd / sqrt(n)``. Run reports and paper assets can request the
+seeded percentile bootstrap instead; its settings are recorded and its
+nominal confidence level is not presented as a finite-sample guarantee. The
+paired effect size is Cohen's ``d_z``, the mean of the per-cell differences
+divided by their sample standard deviation.
 """
 
 from __future__ import annotations
@@ -30,6 +30,7 @@ from typing import Callable, Iterable, Mapping, Sequence
 from rbco.experiments.runner import read_results
 
 METRICS = ("nominal_risk", "lower_bound", "upper_bound")
+INTERVAL_METHODS = ("normal_approximation", "percentile_bootstrap")
 
 
 def normal_quantile(probability: float) -> float:
@@ -177,11 +178,11 @@ def mean_and_interval(
 class BootstrapInterval:
     """A mean with a seeded percentile bootstrap interval.
 
-    The normal-approximation interval assumes a roughly symmetric sampling
-    distribution. Risk values are bounded in [0, 1] and sit near a boundary
-    often enough that the assumption is worth checking against a method
-    that does not make it. The seed is stored with the interval so the
-    number can be reproduced exactly.
+    Risk values are bounded in [0, 1] and can be skewed near a boundary, so
+    this percentile interval uses the observed resampling distribution
+    instead of a symmetric normal approximation. It is nominal: this
+    implementation does not establish finite-sample coverage. The seed is
+    stored so the calculation can be reproduced.
     """
 
     count: int
@@ -297,12 +298,17 @@ class PairedComparison:
     metric: str
     cells: int
     mean_difference: float
-    lower: float
-    upper: float
+    lower: float | None
+    upper: float | None
     effect_size: float
     treatment_better: int
     treatment_worse: int
     tied: int
+    interval_method: str = "normal_approximation"
+    confidence: float = 0.95
+    interval_resamples: int | None = None
+    interval_seed: int | None = None
+    interval_status: str = "computed"
 
     def __post_init__(self) -> None:
         if self.cells < 1:
@@ -332,6 +338,10 @@ def paired_comparison(
     control: str,
     metric: str = "upper_bound",
     confidence: float = 0.95,
+    *,
+    interval_method: str = "normal_approximation",
+    resamples: int = 2000,
+    seed: int = 0,
 ) -> PairedComparison:
     """Compare two methods cell by cell, pairing on the cell fingerprint.
 
@@ -384,6 +394,14 @@ def paired_comparison(
         )
 
     summary = mean_and_interval(differences, confidence)
+    interval_seed = seed
+    lower, upper, interval_status = _interval_bounds(
+        differences,
+        confidence,
+        interval_method,
+        resamples,
+        interval_seed,
+    )
     stdev = summary.stdev
     effect_size = (
         summary.mean / stdev if stdev > 0 else 0.0
@@ -395,12 +413,17 @@ def paired_comparison(
         metric=metric,
         cells=len(differences),
         mean_difference=summary.mean,
-        lower=summary.lower,
-        upper=summary.upper,
+        lower=lower,
+        upper=upper,
         effect_size=effect_size,
         treatment_better=better,
         treatment_worse=worse,
         tied=tied,
+        interval_method=interval_method,
+        confidence=confidence,
+        interval_resamples=resamples if interval_method == "percentile_bootstrap" else None,
+        interval_seed=interval_seed if interval_method == "percentile_bootstrap" else None,
+        interval_status=interval_status,
     )
 
 
@@ -408,8 +431,17 @@ def summarize_methods(
     rows: Sequence[Mapping[str, str]],
     metric: str = "upper_bound",
     confidence: float = 0.95,
+    *,
+    interval_method: str = "normal_approximation",
+    resamples: int = 2000,
+    seed: int = 0,
 ) -> tuple[dict[str, object], ...]:
-    """Return one mean-and-interval row per method, in stored order."""
+    """Return one mean-and-interval row per method, in stored order.
+
+    ``percentile_bootstrap`` records the supplied seed and resample count.
+    With fewer than two observations it reports no interval instead of
+    presenting a zero-width interval as if the sample supported one.
+    """
 
     grouped: dict[str, list[float]] = {}
     order: list[str] = []
@@ -426,7 +458,16 @@ def summarize_methods(
     summaries = []
 
     for method in order:
-        summary = mean_and_interval(grouped[method], confidence)
+        sample = grouped[method]
+        summary = mean_and_interval(sample, confidence)
+        interval_seed = seed
+        lower, upper, interval_status = _interval_bounds(
+            sample,
+            confidence,
+            interval_method,
+            resamples,
+            interval_seed,
+        )
 
         summaries.append(
             {
@@ -434,10 +475,15 @@ def summarize_methods(
                 "metric": metric,
                 "cells": summary.count,
                 "mean": summary.mean,
-                "lower": summary.lower,
-                "upper": summary.upper,
+                "lower": lower,
+                "upper": upper,
                 "stdev": summary.stdev,
-                "z": summary.z,
+                "z": summary.z if interval_method == "normal_approximation" else None,
+                "interval_method": interval_method,
+                "confidence": confidence,
+                "interval_resamples": resamples if interval_method == "percentile_bootstrap" else None,
+                "interval_seed": interval_seed if interval_method == "percentile_bootstrap" else None,
+                "interval_status": interval_status,
             }
         )
 
@@ -451,23 +497,89 @@ def summarize_run(
     control: str = "static",
     metric: str = "upper_bound",
     confidence: float = 0.95,
+    interval_method: str = "percentile_bootstrap",
+    resamples: int = 2000,
+    seed: int = 0,
 ) -> dict[str, object]:
-    """Read a stored results file and return both summaries in one mapping."""
+    """Read stored results and return disclosed nominal interval summaries.
+
+    Percentile-bootstrap intervals are descriptive estimates; this function
+    does not establish finite-sample coverage. The paired interval resamples
+    matched cell differences together.
+    """
 
     rows = read_results(results_path)
 
     return {
         "metric": metric,
         "confidence": confidence,
-        "methods": summarize_methods(rows, metric, confidence),
+        "methods": summarize_methods(
+            rows,
+            metric,
+            confidence,
+            interval_method=interval_method,
+            resamples=resamples,
+            seed=seed,
+        ),
         "paired": paired_comparison(
             rows,
             treatment,
             control,
             metric,
             confidence,
+            interval_method=interval_method,
+            resamples=resamples,
+            seed=seed,
         ),
+        "interval_method": interval_method,
+        "interval_resamples": resamples if interval_method == "percentile_bootstrap" else None,
+        "interval_seed": seed if interval_method == "percentile_bootstrap" else None,
     }
+
+
+def _validate_seed(seed: int) -> None:
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise TypeError("seed must be an integer and not Boolean.")
+
+
+def _interval_bounds(
+    values: Sequence[float],
+    confidence: float,
+    interval_method: str,
+    resamples: int,
+    seed: int,
+) -> tuple[float | None, float | None, str]:
+    _validate_seed(seed)
+
+    if interval_method not in INTERVAL_METHODS:
+        raise ValueError(
+            f"interval_method must be one of {INTERVAL_METHODS!r}; "
+            f"got {interval_method!r}."
+        )
+
+    if not 0.0 < confidence < 1.0:
+        raise ValueError("confidence must lie strictly between 0 and 1.")
+
+    if isinstance(resamples, bool) or not isinstance(resamples, int):
+        raise TypeError("resamples must be an integer and not Boolean.")
+
+    if resamples < 1:
+        raise ValueError("resamples must be positive.")
+
+    if interval_method == "normal_approximation":
+        summary = mean_and_interval(values, confidence)
+        return summary.lower, summary.upper, "computed"
+
+    if len(values) < 2:
+        return None, None, "insufficient_sample"
+
+    interval = bootstrap_interval(
+        values,
+        confidence=confidence,
+        resamples=resamples,
+        seed=seed,
+    )
+    return interval.lower, interval.upper, "computed"
 
 
 def effect_size_label(value: float) -> str:

@@ -97,6 +97,13 @@ class TestReproduction(unittest.TestCase):
                 encoding="utf-8"
             ),
         )
+        table = (self.root / "assets" / "baseline-comparison.tex").read_text(
+            encoding="utf-8"
+        )
+        figure_text = figure.read_text(encoding="utf-8")
+        self.assertIn("n/a", table)
+        self.assertIn("CI unavailable", figure_text)
+        self.assertIn("finite-sample coverage guarantees", figure_text)
 
     def test_the_budget_curve_has_one_mark_per_budget(self):
         build_assets(self.results, self.root / "assets", self.scaling)

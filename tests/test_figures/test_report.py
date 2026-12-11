@@ -59,6 +59,9 @@ class TestRunReport(unittest.TestCase):
         self.assertTrue(text.startswith("# Run report: run-a"))
         self.assertIn("- Cells: 2 (declared 2)", text)
         self.assertIn("- Rows: 10", text)
+        self.assertIn("nominal 95% percentile bootstrap", text)
+        self.assertIn("2000 resamples; base seed 0", text)
+        self.assertIn("not a finite-sample coverage guarantee", text)
 
     def test_the_commit_comes_from_the_manifest(self):
         import json

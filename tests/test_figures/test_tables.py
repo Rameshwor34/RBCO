@@ -80,6 +80,21 @@ class TestComparisonTable(unittest.TestCase):
         self.assertIn("0.50 & 0.45 & 0.55", text)
         self.assertNotIn("0.5000", text)
 
+    def test_missing_interval_is_reported_as_unavailable(self):
+        rows = [
+            {
+                "method": "single-seed",
+                "mean": 0.5,
+                "lower": None,
+                "upper": None,
+                "cells": 1,
+            }
+        ]
+
+        text = comparison_table(rows)
+
+        self.assertIn("single-seed & 0.5000 & n/a & n/a & 1", text)
+
     def test_invalid_input_is_rejected(self):
         with self.assertRaises(ValueError):
             comparison_table([])
