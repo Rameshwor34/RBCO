@@ -93,8 +93,8 @@ class TestBaselineRegistryShapeb1b6(unittest.TestCase):
             "B1": "static",
             "B2": BASELINE_NAME,
             "B3": "greedy",
-            "B4": "sample-average",
-            "B5": "static-robust",
+            "B4": None,
+            "B5": None,
             "B6": "risk-agnostic",
         }
         for label, name in expected.items():

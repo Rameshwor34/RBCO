@@ -1,8 +1,7 @@
 """EB-44 baseline registry with the brief labels.
 
-The backlog item wants a `rbco baselines` command that lists B1-B6 and the
-proposed method, and verifies that every brief label maps to a stored method
-name that actually exists in the tree.
+The command lists B1-B6 and the proposed method, and distinguishes labels
+with implementations from labels that are still unimplemented.
 
 This test is the acceptance gate. It fails before the command exists and
 passes once the command is added and the registry is wired through it.
@@ -20,8 +19,8 @@ EXPECTED_NAMES = {
     "B1": "static",
     "B2": "centrality-hardening",
     "B3": "greedy",
-    "B4": "sample-average",
-    "B5": "static-robust",
+    "B4": None,
+    "B5": None,
     "B6": "risk-agnostic",
     "robust-certified": "robust-certified",
 }
@@ -44,14 +43,16 @@ class TestBaselineCommandExists(unittest.TestCase):
                 self.assertIn(label, output)
 
         self.assertIn("robust-certified", output)
+        self.assertIn("NOT IMPLEMENTED: sample-average/CVaR optimizer", output)
+        self.assertIn("NOT IMPLEMENTED: static robust comparator", output)
 
 
 class TestBaselineRegistryMapsLabelsToStoredNames(unittest.TestCase):
-    def test_every_brief_label_maps_to_a_stored_name(self):
+    def test_missing_baselines_have_no_stored_method_name(self):
         for label in BRIEF_LABELS:
             with self.subTest(label=label):
                 name = BRIEF_TO_NAME[label]
-                self.assertIn(name, EXPECTED_NAMES.values())
+                self.assertEqual(name, EXPECTED_NAMES[label])
 
     def test_proposed_method_maps_to_itself(self):
         self.assertEqual(BRIEF_TO_NAME["robust-certified"], "robust-certified")

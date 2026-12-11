@@ -1,7 +1,7 @@
 """`rbco baselines` command.
 
-It prints the brief B1-B6 baseline labels and the proposed method, and
-verifies that every label maps to a stored method name.
+It prints the brief B1-B6 baseline labels and the proposed method. Labels
+that do not have an implementation are shown as ``NOT IMPLEMENTED``.
 """
 
 from __future__ import annotations
@@ -12,18 +12,18 @@ BRIEF_DESCRIPTION = {
     "B1": "static no-reallocation reference",
     "B2": "centrality-hardening revoked-grant floor",
     "B3": "greedy nominal coordinate descent",
-    "B4": "sample-average budgeted nominal sample",
-    "B5": "static-robust budgeted certified baseline",
+    "B4": "NOT IMPLEMENTED: sample-average/CVaR optimizer",
+    "B5": "NOT IMPLEMENTED: static robust comparator",
     "B6": "risk-agnostic nominal optimum",
     "robust-certified": "proposed method",
 }
 
-EXPECTED_METHOD_NAMES = {
+EXPECTED_METHOD_NAMES: dict[str, str | None] = {
     "B1": "static",
     "B2": "centrality-hardening",
     "B3": "greedy",
-    "B4": "sample-average",
-    "B5": "static-robust",
+    "B4": None,
+    "B5": None,
     "B6": "risk-agnostic",
     "robust-certified": "robust-certified",
 }
@@ -35,7 +35,7 @@ def baselines_main() -> int:
     print("-" * 70)
 
     for label in BRIEF_LABELS:
-        name = BRIEF_TO_NAME[label]
+        name = BRIEF_TO_NAME[label] or "NOT IMPLEMENTED"
         print(f"{label:10} {name:22} {BRIEF_DESCRIPTION[label]}")
 
     print(
@@ -47,11 +47,11 @@ def baselines_main() -> int:
     problems = []
     for label in BRIEF_LABELS:
         name = BRIEF_TO_NAME[label]
-        if name not in EXPECTED_METHOD_NAMES.values():
+        if name != EXPECTED_METHOD_NAMES[label]:
             problems.append(label)
 
     for label in EXPECTED_METHOD_NAMES:
-        if label not in BRIEF_TO_NAME:
+        if label not in BRIEF_TO_NAME or BRIEF_TO_NAME[label] != EXPECTED_METHOD_NAMES[label]:
             problems.append(label)
 
     if problems:

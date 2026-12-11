@@ -15,7 +15,6 @@ from rbco.baselines.comparison import (
     greedy_schedule,
     random_schedule,
     risk_agnostic_schedule,
-    sample_average_schedule,
     static_schedule,
 )
 from rbco.baselines.centrality_hardening import (
@@ -37,7 +36,6 @@ __all__ = [
     "greedy_schedule",
     "random_schedule",
     "risk_agnostic_schedule",
-    "sample_average_schedule",
     "static_schedule",
     "BASELINE_NAME",
     "BRIEF_LABELS",

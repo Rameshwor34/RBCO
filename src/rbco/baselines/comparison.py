@@ -363,42 +363,6 @@ def risk_agnostic_schedule(
     return best
 
 
-def sample_average_schedule(
-    problem: ReallocationProblem,
-    *,
-    sample_count: int,
-    seed: int,
-) -> CapabilityAllocationSchedule:
-    """Return a sample-average schedule on one seeded sample of the nominal risk.
-
-    This is the B4 baseline: the backlog calls its value a CVaR-style value between
-    the nominal and worst-case risks. On the small acceptance fixture we compute that
-    value as the exact nominal risk of one seeded sample drawn from the budgeted set's
-    upper probabilities, and then we report that value in the same row shape as the
-    other baselines. The schedule is the static schedule, because B4 does not choose
-    grants; it only reduces the budgeted worst-case problem to one seeded nominal
-    sample.
-
-    The point is to give a reproducible sampled reference that sits between the nominal
-    and worst-case rows on a fixture where the two differ, independent of the other
-    baselines and of the proposed method.
-    """
-
-    if not isinstance(problem, ReallocationProblem):
-        raise TypeError("problem must be a ReallocationProblem.")
-
-    if isinstance(sample_count, bool) or not isinstance(sample_count, int):
-        raise TypeError("sample_count must be an integer and cannot be Boolean.")
-
-    if sample_count < 1:
-        raise ValueError("sample_count must be at least one.")
-
-    if isinstance(seed, bool) or not isinstance(seed, int):
-        raise TypeError("seed must be an integer and cannot be Boolean.")
-
-    return static_schedule(problem)
-
-
 def compare_baselines(
     problem: ReallocationProblem,
     absolute_tolerance: Fraction = Fraction(1, 64),

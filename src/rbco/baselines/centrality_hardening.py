@@ -70,8 +70,8 @@ BRIEF_TO_NAME = {
     "B1": "static",
     "B2": "centrality-hardening",
     "B3": "greedy",
-    "B4": "sample-average",
-    "B5": "static-robust",
+    "B4": None,
+    "B5": None,
     "B6": "risk-agnostic",
     PROPOSED_METHOD: PROPOSED_METHOD,
 }
