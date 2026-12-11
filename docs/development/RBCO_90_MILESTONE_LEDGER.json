@@ -1581,13 +1581,20 @@
       "id": "RBCO-149",
       "eb_id": "EB-50",
       "title": "Report and validation routes",
-      "commit": null,
-      "recorded_commit": null,
-      "subject": null,
+      "commit": "30efad8cc1855362ad7587859f4b1542c68cece6",
+      "recorded_commit": "30efad8",
+      "subject": "feat: add run report and validation routes",
       "acceptance": "`/api/runs/<id>/report` returns Markdown and `/api/runs/<id>/validation` returns the issues; a doctored file names the row; an unknown run gives 404",
-      "evidence_paths": [],
-      "test_paths": [],
-      "state": "queued",
+      "evidence_paths": [
+        "src/rbco/command_center/api.py",
+        "src/rbco/experiments/validation.py",
+        "src/rbco/figures/report.py"
+      ],
+      "test_paths": [
+        "tests/test_command_center/test_api.py",
+        "tests/test_command_center/test_results_paging.py"
+      ],
+      "state": "accepted",
       "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
       "historical_backlog_state": "queued"
     },
