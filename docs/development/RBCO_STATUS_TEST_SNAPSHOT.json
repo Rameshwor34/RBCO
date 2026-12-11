@@ -1,0 +1,15 @@
+{
+  "command": [
+    "C:\\Users\\LENOVO\\Desktop\\RBCO\\.venv\\Scripts\\python.exe",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "tests"
+  ],
+  "return_code": 0,
+  "source_commit": "c52848732928",
+  "source_digest": "2b707ee43b304665c7a017bb9047ee65e38a64a92d38bc9c00ff305f1ea0dea8",
+  "test_status": "passed",
+  "tests_run": 1392
+}
