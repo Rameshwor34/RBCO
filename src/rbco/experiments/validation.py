@@ -20,7 +20,15 @@ from fractions import Fraction
 from pathlib import Path
 
 from rbco.attackers import ATTACKER_MODES
-from rbco.experiments.runner import CSV_FIELDS, SCHEMA_VERSION, GridConfig
+from rbco.experiments.runner import (
+    CSV_FIELDS,
+    PROVENANCE_FIELDS,
+    SCHEMA_VERSION,
+    SCHEMA_VERSION_V1,
+    GridConfig,
+    config_sha256,
+    provenance_sha256,
+)
 
 CERTIFICATE_STATUSES = (
     "exact_optimum",
@@ -113,7 +121,7 @@ def _parameters_issue(value: str) -> str | None:
     return None
 
 
-MANIFEST_REQUIRED_FIELDS = (
+MANIFEST_V1_REQUIRED_FIELDS = (
     "schema_version",
     "config",
     "cells",
@@ -125,6 +133,13 @@ MANIFEST_REQUIRED_FIELDS = (
     "created_at",
     "results_path",
     "manifest_path",
+)
+MANIFEST_REQUIRED_FIELDS = MANIFEST_V1_REQUIRED_FIELDS + (
+    "config_sha256",
+    "seeds",
+    "solver_versions",
+    "hardware",
+    "provenance_sha256",
 )
 
 
@@ -261,19 +276,22 @@ def validate_manifest(manifest_path: str | Path) -> ValidationReport:
 
     issues: list[ValidationIssue] = []
 
-    for name in MANIFEST_REQUIRED_FIELDS:
+    schema_version = payload.get("schema_version")
+    if schema_version == SCHEMA_VERSION_V1:
+        required_fields = MANIFEST_V1_REQUIRED_FIELDS
+    else:
+        required_fields = MANIFEST_REQUIRED_FIELDS
+
+    for name in required_fields:
         if name not in payload:
             issues.append(_manifest_issue(name, "missing field"))
 
-    if (
-        "schema_version" in payload
-        and payload["schema_version"] != SCHEMA_VERSION
-    ):
+    if schema_version not in (SCHEMA_VERSION_V1, SCHEMA_VERSION):
         issues.append(
             _manifest_issue(
                 "schema_version",
-                f"expected {SCHEMA_VERSION!r}, "
-                f"found {payload['schema_version']!r}",
+                f"expected {SCHEMA_VERSION_V1!r} or {SCHEMA_VERSION!r}, "
+                f"found {schema_version!r}",
             )
         )
 
@@ -292,6 +310,9 @@ def validate_manifest(manifest_path: str | Path) -> ValidationReport:
     if "config" in payload:
         issues.extend(_validate_manifest_config(payload["config"], cells))
 
+    if schema_version == SCHEMA_VERSION:
+        _validate_v2_provenance(payload, issues)
+
     commit = payload.get("commit")
 
     if "commit" in payload and not (
@@ -300,6 +321,82 @@ def validate_manifest(manifest_path: str | Path) -> ValidationReport:
         issues.append(_manifest_issue("commit", "must be a nonempty string"))
 
     return ValidationReport(path, cell_rows, tuple(issues))
+
+
+def _validate_v2_provenance(
+    payload: dict[str, object], issues: list[ValidationIssue]
+) -> None:
+    config = payload.get("config")
+    recorded_config_hash = payload.get("config_sha256")
+    if (
+        not isinstance(recorded_config_hash, str)
+        or len(recorded_config_hash) != 64
+        or any(character not in "0123456789abcdef" for character in recorded_config_hash)
+    ):
+        issues.append(_manifest_issue("config_sha256", "must be a 64-character SHA-256 hex digest"))
+    elif isinstance(config, dict) and config_sha256(config) != recorded_config_hash:
+        issues.append(_manifest_issue("config_sha256", "does not match the canonical config"))
+
+    seeds = payload.get("seeds")
+    config_seeds = config.get("seeds") if isinstance(config, dict) else None
+    valid_seeds = (
+        isinstance(seeds, list)
+        and all(type(seed) is int for seed in seeds)
+        and seeds == config_seeds
+    )
+    if not valid_seeds:
+        issues.append(_manifest_issue("seeds", "must match the integer seed list in config"))
+
+    solver_data = payload.get("solver_versions")
+    if not isinstance(solver_data, dict):
+        issues.append(_manifest_issue("solver_versions", "must be an object"))
+    else:
+        in_package = solver_data.get("in_package")
+        external = solver_data.get("external")
+        if not isinstance(in_package, dict) or not in_package:
+            issues.append(_manifest_issue("solver_versions.in_package", "must list the in-package solvers"))
+        else:
+            for name, entry in in_package.items():
+                if (
+                    not isinstance(name, str)
+                    or not isinstance(entry, dict)
+                    or not isinstance(entry.get("implementation"), str)
+                    or not isinstance(entry.get("package_version"), str)
+                ):
+                    issues.append(_manifest_issue("solver_versions.in_package", "each solver needs implementation and package_version"))
+                    break
+        if not isinstance(external, dict):
+            issues.append(_manifest_issue("solver_versions.external", "must be an object; empty means no external solver"))
+
+    hardware = payload.get("hardware")
+    if not isinstance(hardware, dict):
+        issues.append(_manifest_issue("hardware", "must be an object"))
+    else:
+        for name in ("platform", "machine", "processor"):
+            if not isinstance(hardware.get(name), str) or not hardware[name]:
+                issues.append(_manifest_issue(f"hardware.{name}", "must be a nonempty string"))
+        cpu_count = hardware.get("logical_cpu_count")
+        if cpu_count is not None and (isinstance(cpu_count, bool) or not isinstance(cpu_count, int)):
+            issues.append(_manifest_issue("hardware.logical_cpu_count", "must be an integer or null"))
+        gpu_probe = hardware.get("gpu_probe")
+        if (
+            not isinstance(gpu_probe, dict)
+            or not isinstance(gpu_probe.get("tool"), str)
+            or not isinstance(gpu_probe.get("status"), str)
+            or not isinstance(gpu_probe.get("devices"), list)
+        ):
+            issues.append(_manifest_issue("hardware.gpu_probe", "must record probe tool, status, and device list"))
+
+    if all(name in payload for name in PROVENANCE_FIELDS):
+        recorded_provenance_hash = payload.get("provenance_sha256")
+        if (
+            not isinstance(recorded_provenance_hash, str)
+            or len(recorded_provenance_hash) != 64
+            or any(character not in "0123456789abcdef" for character in recorded_provenance_hash)
+        ):
+            issues.append(_manifest_issue("provenance_sha256", "must be a 64-character SHA-256 hex digest"))
+        elif provenance_sha256(payload) != recorded_provenance_hash:
+            issues.append(_manifest_issue("provenance_sha256", "does not match the recorded run provenance"))
 
 
 def validate_results(results_path: str | Path) -> ValidationReport:

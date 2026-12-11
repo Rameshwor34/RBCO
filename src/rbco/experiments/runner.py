@@ -5,9 +5,10 @@ parameters) request. Each cell runs the baseline comparison and writes one
 CSV row per method. Two files describe a run:
 
 - ``manifest.json``: the configuration, the seed list, the repository
-  commit, the package version, the interpreter, the creation time, and the
-  output paths. It is written before the first cell runs, so a crashed run
-  still leaves an account of what it was trying to do.
+  commit, package and solver identifiers, interpreter, host/hardware probe,
+  canonical configuration/provenance hashes, creation time, and output paths.
+  It is written before the first cell runs, so a crashed run still leaves an
+  account of what it was trying to do.
 - ``results.csv``: the rows. Each row carries the cell fingerprint, so a
   resumed run can skip cells that are already present.
 
@@ -25,6 +26,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import os
 import platform
 import subprocess
 import sys
@@ -45,7 +47,8 @@ from rbco.baselines.comparison import compare_baselines
 from rbco.reallocation.search import ReallocationProblem, allocation_supersets
 from rbco.scenarios.generators import Scenario, build_scenario
 
-SCHEMA_VERSION = "rbco-experiment-v1"
+SCHEMA_VERSION_V1 = "rbco-experiment-v1"
+SCHEMA_VERSION = "rbco-experiment-v2"
 MANIFEST_NAME = "manifest.json"
 RESULTS_NAME = "results.csv"
 
@@ -62,6 +65,17 @@ CSV_FIELDS = (
     "grants_per_transition",
     "commit",
     "recorded_at",
+)
+
+PROVENANCE_FIELDS = (
+    "config_sha256",
+    "seeds",
+    "commit",
+    "package_version",
+    "python",
+    "platform",
+    "solver_versions",
+    "hardware",
 )
 
 
@@ -290,6 +304,93 @@ def _fraction_pair(value: Fraction) -> str:
     return f"{value.numerator}/{value.denominator}"
 
 
+def _canonical_sha256(value: object) -> str:
+    encoded = json.dumps(
+        value,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def config_sha256(config: Mapping[str, Any]) -> str:
+    """Hash a canonical grid configuration for run provenance."""
+    return _canonical_sha256(config)
+
+
+def provenance_sha256(manifest: Mapping[str, Any]) -> str:
+    """Hash the run identity and runtime details bound to its result rows."""
+    return _canonical_sha256({key: manifest[key] for key in PROVENANCE_FIELDS})
+
+
+def solver_versions(package_version: str) -> dict[str, Any]:
+    """Describe in-package solvers and make external-solver absence explicit."""
+    return {
+        "in_package": {
+            "allocation": {
+                "implementation": "rbco.reallocation.search.solve_reallocation",
+                "package_version": package_version,
+            },
+            "risk": {
+                "implementation": "rbco.risk.robust_optimizer.maximize_robust_risk",
+                "package_version": package_version,
+            },
+        },
+        "external": {},
+    }
+
+
+def hardware_provenance() -> dict[str, Any]:
+    """Capture available host details without claiming unobserved devices."""
+    gpu_probe: dict[str, Any] = {
+        "tool": "nvidia-smi",
+        "status": "unavailable",
+        "devices": [],
+    }
+    try:
+        completed = subprocess.run(
+            [
+                "nvidia-smi",
+                "--query-gpu=name,driver_version,memory.total",
+                "--format=csv,noheader",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=3,
+        )
+        if completed.returncode == 0:
+            devices = []
+            for line in completed.stdout.splitlines():
+                fields = next(csv.reader([line], skipinitialspace=True))
+                if fields:
+                    devices.append({
+                        "name": fields[0].strip(),
+                        "driver_version": fields[1].strip() if len(fields) > 1 else "unknown",
+                        "memory_total": fields[2].strip() if len(fields) > 2 else "unknown",
+                    })
+            gpu_probe = {
+                "tool": "nvidia-smi",
+                "status": "reported" if devices else "empty",
+                "devices": devices,
+            }
+        else:
+            gpu_probe["status"] = "failed"
+    except subprocess.TimeoutExpired:
+        gpu_probe["status"] = "timeout"
+    except OSError:
+        pass
+
+    return {
+        "platform": platform.platform(),
+        "machine": platform.machine() or "unknown",
+        "processor": platform.processor() or "unknown",
+        "logical_cpu_count": os.cpu_count(),
+        "gpu_probe": gpu_probe,
+    }
+
+
 def _read_completed(
     results_path: Path,
 ) -> tuple[set[str], list[dict[str, str]]]:
@@ -364,25 +465,38 @@ def execute(
     completed, existing_rows = _read_completed(results_path)
     created_at = datetime.now(timezone.utc).isoformat()
     commit = git_commit()
+    config_data = config.as_dict()
+    package_version = _package_version()
 
     manifest = {
         "schema_version": SCHEMA_VERSION,
-        "config": config.as_dict(),
+        "config": config_data,
+        "config_sha256": config_sha256(config_data),
         "cells": [cell.request() for cell in config.cells()],
         "cell_count": len(config.cells()),
+        "seeds": list(config.seeds),
         "commit": commit,
-        "package_version": _package_version(),
+        "package_version": package_version,
         "python": sys.version.split()[0],
         "platform": platform.platform(),
+        "solver_versions": solver_versions(package_version),
+        "hardware": hardware_provenance(),
         "created_at": created_at,
         "results_path": str(results_path),
         "manifest_path": str(manifest_path),
     }
+    manifest["provenance_sha256"] = provenance_sha256(manifest)
 
     previous_footholds: dict[str, Any] = {}
 
     if manifest_path.is_file():
         previous = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+        if previous.get("schema_version") != SCHEMA_VERSION:
+            raise ValueError(
+                "The output directory uses a different manifest schema; "
+                "use a new directory for this provenance version."
+            )
 
         if previous.get("config") != manifest["config"]:
             raise ValueError(
@@ -390,12 +504,46 @@ def execute(
                 "different configuration. Use a new directory."
             )
 
+        if previous.get("cells") != manifest["cells"] or previous.get("cell_count") != manifest["cell_count"]:
+            raise ValueError(
+                "The output directory manifest has cells that do not match "
+                "its declared configuration. Use a new directory."
+            )
+
+        changed_provenance = [
+            key for key in (*PROVENANCE_FIELDS, "provenance_sha256")
+            if previous.get(key) != manifest[key]
+        ]
+        if changed_provenance:
+            raise ValueError(
+                "The output directory has different run provenance for "
+                f"{changed_provenance!r}. Use a new directory."
+            )
+
+        expected_fingerprints = {cell.fingerprint for cell in config.cells()}
+        for row_number, row in enumerate(existing_rows, start=2):
+            if row["commit"] != previous.get("commit"):
+                raise ValueError(
+                    f"Results row {row_number} has a commit that differs "
+                    "from the run manifest. Use a new directory."
+                )
+            if row["cell_fingerprint"] not in expected_fingerprints:
+                raise ValueError(
+                    f"Results row {row_number} names a cell outside the "
+                    "run manifest. Use a new directory."
+                )
+
         manifest["created_at"] = previous.get("created_at", created_at)
         stored_footholds = previous.get("footholds", {})
 
         if isinstance(stored_footholds, dict):
             previous_footholds = dict(stored_footholds)
     else:
+        if results_path.exists():
+            raise ValueError(
+                "The output directory has results but no manifest to bind "
+                "their provenance. Use a new directory."
+            )
         manifest_path.write_text(
             json.dumps(manifest, indent=2, sort_keys=True) + "\n",
             encoding="utf-8",

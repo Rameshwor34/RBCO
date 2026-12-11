@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from rbco.experiments import (
     CSV_FIELDS,
@@ -176,7 +177,7 @@ class TestExecute(unittest.TestCase):
             (self.directory / MANIFEST_NAME).read_text(encoding="utf-8")
         )
 
-        self.assertEqual(manifest["schema_version"], "rbco-experiment-v1")
+        self.assertEqual(manifest["schema_version"], "rbco-experiment-v2")
         self.assertEqual(manifest["cell_count"], 1)
         self.assertEqual(manifest["config"]["families"], ["chain"])
         self.assertEqual(manifest["config"]["seeds"], [0])
@@ -189,6 +190,12 @@ class TestExecute(unittest.TestCase):
         self.assertEqual(manifest["results_path"], str(summary.results_path))
         self.assertEqual(manifest["python"].count("."), 2)
         self.assertEqual(manifest["cells"][0]["family"], "chain")
+        self.assertEqual(len(manifest["config_sha256"]), 64)
+        self.assertEqual(len(manifest["provenance_sha256"]), 64)
+        self.assertEqual(manifest["seeds"], [0])
+        self.assertIn("allocation", manifest["solver_versions"]["in_package"])
+        self.assertEqual(manifest["solver_versions"]["external"], {})
+        self.assertIn("gpu_probe", manifest["hardware"])
 
     def test_commit_is_available_in_this_repository(self):
         self.assertNotEqual(git_commit(), "unavailable")
@@ -229,6 +236,42 @@ class TestExecute(unittest.TestCase):
             (self.directory / MANIFEST_NAME).read_text(encoding="utf-8")
         )
         self.assertEqual(manifest["config"]["seeds"], [0])
+
+    def test_resume_rejects_changed_runtime_provenance(self):
+        execute(config(), self.directory)
+        with patch(
+            "rbco.experiments.runner.hardware_provenance",
+            return_value={
+                "platform": "different host",
+                "machine": "different arch",
+                "processor": "different processor",
+                "logical_cpu_count": 1,
+                "gpu_probe": {"tool": "nvidia-smi", "status": "empty", "devices": []},
+            },
+        ):
+            with self.assertRaisesRegex(ValueError, "different run provenance"):
+                execute(config(), self.directory)
+
+    def test_resume_rejects_rows_with_an_unbound_commit(self):
+        summary = execute(config(), self.directory)
+        rows = list(read_results(summary.results_path))
+        rows[0]["commit"] = "0" * 40
+        with summary.results_path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS)
+            writer.writeheader()
+            writer.writerows(rows)
+
+        with self.assertRaisesRegex(ValueError, "differs from the run manifest"):
+            execute(config(), self.directory)
+
+    def test_results_without_manifest_cannot_be_resumed(self):
+        self.directory.mkdir(parents=True)
+        with (self.directory / RESULTS_NAME).open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS)
+            writer.writeheader()
+
+        with self.assertRaisesRegex(ValueError, "no manifest to bind"):
+            execute(config(), self.directory)
 
     def test_a_partially_finished_cell_is_the_only_one_rerun(self):
         grid = config(seeds=(0, 1))

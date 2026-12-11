@@ -54,6 +54,35 @@ class TestManifestValidation(unittest.TestCase):
         self.assertTrue(report.ok, report.issues)
         self.assertEqual(report.rows, 2)
 
+    def test_v1_manifest_remains_readable_without_v2_provenance_fields(self):
+        payload = self._payload()
+        payload["schema_version"] = "rbco-experiment-v1"
+        for field in ("config_sha256", "seeds", "solver_versions", "hardware", "provenance_sha256"):
+            payload.pop(field, None)
+        self._write(payload)
+
+        report = validate_manifest(self.manifest)
+
+        self.assertTrue(report.ok, report.issues)
+
+    def test_v2_manifest_detects_changed_host_metadata(self):
+        payload = self._payload()
+        payload["hardware"]["processor"] = "edited after run"
+        self._write(payload)
+
+        report = validate_manifest(self.manifest)
+
+        self.assertIn("provenance_sha256", {issue.field for issue in report.issues})
+
+    def test_v2_manifest_rejects_non_hex_config_hash(self):
+        payload = self._payload()
+        payload["config_sha256"] = "g" * 64
+        self._write(payload)
+
+        report = validate_manifest(self.manifest)
+
+        self.assertIn("config_sha256", {issue.field for issue in report.issues})
+
     def test_a_missing_manifest_is_an_error(self):
         with self.assertRaises(FileNotFoundError):
             validate_manifest(self.run / "absent.json")
