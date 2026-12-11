@@ -1655,13 +1655,20 @@
       "id": "RBCO-153",
       "eb_id": "EB-54",
       "title": "Reproducibility bundle",
-      "commit": null,
-      "recorded_commit": null,
-      "subject": null,
+      "commit": "09193a36c6c3f35ec410e904a00c224d94e60248",
+      "recorded_commit": "09193a3",
+      "subject": "feat: add checksummed run bundles",
       "acceptance": "`rbco bundle --run --out` writes the manifest, report, figures and a checksum index; the index verifies every file; a missing run exits 2",
-      "evidence_paths": [],
-      "test_paths": [],
-      "state": "queued",
+      "evidence_paths": [
+        "src/rbco/figures/bundle.py",
+        "src/rbco/cli.py",
+        "README.md"
+      ],
+      "test_paths": [
+        "tests/test_figures/test_bundle.py",
+        "tests/test_cli.py"
+      ],
+      "state": "accepted",
       "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
       "historical_backlog_state": "queued"
     }
