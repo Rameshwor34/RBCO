@@ -1618,13 +1618,20 @@
       "id": "RBCO-151",
       "eb_id": "EB-52",
       "title": "Attacker choice in the API",
-      "commit": null,
-      "recorded_commit": null,
-      "subject": null,
+      "commit": "274b3a0d2d15db827d39ab3792066d9e0e925b5b",
+      "recorded_commit": "274b3a0",
+      "subject": "feat: add attacker choice to scenario API",
       "acceptance": "`/api/scenarios/<family>?attacker=` returns the chosen foothold set; an unknown attacker gives 400; the defaults stay unchanged",
-      "evidence_paths": [],
-      "test_paths": [],
-      "state": "queued",
+      "evidence_paths": [
+        "src/rbco/command_center/api.py",
+        "src/rbco/attackers.py",
+        "src/rbco/command_center/scenarios.py"
+      ],
+      "test_paths": [
+        "tests/test_command_center/test_scenarios.py",
+        "tests/test_attackers.py"
+      ],
+      "state": "accepted",
       "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
       "historical_backlog_state": "queued"
     },
