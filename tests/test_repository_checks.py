@@ -35,7 +35,7 @@ class TestRepositoryChecks(unittest.TestCase):
         ]
         verdicts = [line for line in lines if line.startswith(("PASS", "FAIL"))]
 
-        self.assertEqual(len(verdicts), 9)
+        self.assertEqual(len(verdicts), 10)
         self.assertTrue(all(line.startswith("PASS") for line in verdicts))
         self.assertTrue(
             any(line.startswith("INFO") and "tracked files" in line for line in lines)

@@ -66,7 +66,7 @@ def tracked_files() -> list[str]:
     return [
         name
         for name in completed.stdout.decode("utf-8").split("\0")
-        if name
+        if name and (REPOSITORY / name).is_file()
     ]
 
 
@@ -387,6 +387,21 @@ def check_gitignore_covers_local_state() -> bool:
     )
 
 
+def check_generated_status_is_current() -> bool:
+    """Generated status/backlog must be bound to the current source tree."""
+    try:
+        from project_status import check_generated_status
+
+        current = check_generated_status()
+    except Exception as error:
+        return _report(False, f"generated status check runs ({type(error).__name__})")
+
+    return _report(
+        current,
+        "generated status and backlog match the current source snapshot",
+    )
+
+
 def main() -> int:
     files = tracked_files()
     print(f"INFO {len(files)} tracked files")
@@ -401,6 +416,7 @@ def main() -> int:
         check_readme_dependencies(),
         check_readme_structure_imports(),
         check_gitignore_covers_local_state(),
+        check_generated_status_is_current(),
     ]
 
     failed = results.count(False)

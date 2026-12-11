@@ -1,0 +1,1648 @@
+{
+  "schema": "rbco.milestone-ledger.v1",
+  "target_count": 90,
+  "historical_claim": {
+    "completed": 79,
+    "at_commit": "f3070c7",
+    "note": "Superseded where current acceptance evidence is absent."
+  },
+  "history_anchors": {
+    "1-40": {
+      "commit": "b2a773f",
+      "path": "docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    "41-50": {
+      "commit": "c2ac46b",
+      "path": "docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    "51-79": {
+      "commit": "f3070c7",
+      "path": "docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    "81-90": {
+      "commit": "074cff4",
+      "path": "docs/EXPANSION_BACKLOG.md"
+    }
+  },
+  "milestones": [
+    {
+      "ordinal": 1,
+      "id": "RBCO-061",
+      "title": "Model invariants contract and domain assertion",
+      "commit": "0aa9fa05c92f7e5190e1c8fb9ae9aca4fc2d6de1",
+      "recorded_commit": "0aa9fa0",
+      "subject": "docs: add RBCO model invariants contract module",
+      "acceptance": "import + contract assertion probe (passed); full suite 593 OK",
+      "evidence_paths": [
+        "src/rbco/model.py",
+        "docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+      ],
+      "test_paths": [],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 2,
+      "id": "RBCO-062",
+      "title": "Structured model-domain validator",
+      "commit": "1d4dafc1e04b584efe2d280a043388a4e2753d74",
+      "recorded_commit": "1d4dafc",
+      "subject": "feat: add structured model-domain validation layer",
+      "acceptance": "validation probe (passed); full suite 619 OK",
+      "evidence_paths": [
+        "src/rbco/model_validation.py"
+      ],
+      "test_paths": [],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 3,
+      "id": "RBCO-063",
+      "title": "Independent small-instance model consistency fixtures",
+      "commit": "7e3a9732442ff37e9f4a7ce34eb656e2671a7101",
+      "recorded_commit": "7e3a973",
+      "subject": "test: add independent RBCO model consistency fixtures",
+      "acceptance": "26 new fixtures (passed); full suite 619 OK",
+      "evidence_paths": [
+        "tests/test_risk/test_model_consistency.py"
+      ],
+      "test_paths": [
+        "tests/test_risk/test_model_consistency.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 4,
+      "id": "RBCO-064",
+      "title": "Strengthen probability-domain validation at materialization boundary",
+      "commit": "722e781ff6504255cda49c5bb0d0239000465c8b",
+      "recorded_commit": "722e781",
+      "subject": "fix: strengthen propagation probability domain validation",
+      "acceptance": "materialization probe (passed); full suite 636 OK",
+      "evidence_paths": [
+        "src/rbco/uncertainty/types.py"
+      ],
+      "test_paths": [],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 5,
+      "id": "RBCO-065",
+      "title": "Strengthen probability-domain validation and exact normalization boundaries",
+      "commit": "a9a8de0becf4aa2f5162fd8aaf925c4bcfad8316",
+      "recorded_commit": "a9a8de0",
+      "subject": "test: cover exact probability boundary conditions",
+      "acceptance": "17 new fixtures (passed); full suite 636 OK",
+      "evidence_paths": [
+        "tests/test_risk/test_probability_boundaries.py"
+      ],
+      "test_paths": [
+        "tests/test_risk/test_probability_boundaries.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 6,
+      "id": "RBCO-066",
+      "title": "Document binary-float interpretation and exact rational guarantees",
+      "commit": "e793ff473c7afb7f2d604e1f4726e207d0fca4ed",
+      "recorded_commit": "e793ff4",
+      "subject": "docs: specify probability representation and exactness guarantees",
+      "acceptance": "1 doc (passed); full suite 636 OK",
+      "evidence_paths": [
+        "docs/research/probability_representation.md"
+      ],
+      "test_paths": [],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 7,
+      "id": "RBCO-067",
+      "title": "Propagation channel identity validation (replacement)",
+      "commit": "54c175d5468257ebc3292b5ac7149e15b60991dc",
+      "recorded_commit": "54c175d",
+      "subject": "fix: validate propagation channel identity when requested",
+      "acceptance": "15 new fixtures (passed); full suite 651 OK",
+      "evidence_paths": [
+        "src/rbco/graphs/types.py",
+        "tests/test_propagation/test_channel_identity.py"
+      ],
+      "test_paths": [
+        "tests/test_propagation/test_channel_identity.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 8,
+      "id": "RBCO-068",
+      "title": "Independent temporal graph construction fixtures",
+      "commit": "41e28bd8da5fb6eb37fbfc03ffe28ad079fb705e",
+      "recorded_commit": "41e28bd",
+      "subject": "test: add independent temporal graph reference fixtures",
+      "acceptance": "10 new fixtures (passed); full suite 661 OK",
+      "evidence_paths": [
+        "tests/test_propagation/test_temporal_graph_reference.py"
+      ],
+      "test_paths": [
+        "tests/test_propagation/test_temporal_graph_reference.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 9,
+      "id": "RBCO-069",
+      "title": "Temporal graph diagnostics",
+      "commit": "b315fdb401580cea221b0e81a6a83cae5e743c28",
+      "recorded_commit": "b315fdb",
+      "subject": "feat: add temporal propagation model diagnostics",
+      "acceptance": "14 new fixtures (passed); full suite 675 OK",
+      "evidence_paths": [
+        "src/rbco/graphs/diagnostics.py",
+        "tests/test_propagation/test_temporal_diagnostics.py"
+      ],
+      "test_paths": [
+        "tests/test_propagation/test_temporal_diagnostics.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 10,
+      "id": "RBCO-070",
+      "title": "Deterministic compromise-state identity",
+      "commit": "34f261b9c1bc68bb9ff14a2119d82fe1d9636ef4",
+      "recorded_commit": "34f261b",
+      "subject": "refactor: standardize compromise state representation",
+      "acceptance": "17 new fixtures (passed); full suite 692 OK",
+      "evidence_paths": [
+        "src/rbco/propagation/types.py",
+        "tests/test_propagation/test_state_identity.py"
+      ],
+      "test_paths": [
+        "tests/test_propagation/test_state_identity.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 11,
+      "id": "RBCO-071",
+      "title": "Exhaustive small-state transition equivalence",
+      "commit": "e35bfab143dd36ec7a13ff18659aafb070a5dce6",
+      "recorded_commit": "e35bfab",
+      "subject": "test: verify exhaustive small-state transition equivalence",
+      "acceptance": "6 fixtures, 96+128+16+32 enumerated cases (passed); full suite 698 OK",
+      "evidence_paths": [
+        "tests/test_propagation/test_exhaustive_transition.py"
+      ],
+      "test_paths": [
+        "tests/test_propagation/test_exhaustive_transition.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 12,
+      "id": "RBCO-072",
+      "title": "Explicit state-space resource accounting",
+      "commit": "356406b99a78f4680949667614009b592b97433c",
+      "recorded_commit": "356406b",
+      "subject": "feat: add explicit state-space resource accounting",
+      "acceptance": "22 new fixtures (passed); full suite 720 OK",
+      "evidence_paths": [
+        "src/rbco/propagation/state_space.py",
+        "tests/test_propagation/test_state_space.py"
+      ],
+      "test_paths": [
+        "tests/test_propagation/test_state_space.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 13,
+      "id": "RBCO-073",
+      "title": "Canonical protected-event horizon evaluation",
+      "commit": "9b54bdc230f35e3c2a515f1647eef016c5326cba",
+      "recorded_commit": "9b54bdc",
+      "subject": "fix: clarify protected-resource event evaluation",
+      "acceptance": "behaviour-preserving consolidation; full suite 720 OK unchanged",
+      "evidence_paths": [
+        "src/rbco/risk/protected_event.py",
+        "src/rbco/risk/exact.py",
+        "src/rbco/risk/robust_objective.py",
+        "src/rbco/risk/__init__.py"
+      ],
+      "test_paths": [],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 14,
+      "id": "RBCO-074",
+      "title": "Independent protected-event reference fixtures",
+      "commit": "9da089869f20f55ab21ceb934d10387f41c8d4ea",
+      "recorded_commit": "9da0898",
+      "subject": "test: add independent protected-event reference tests",
+      "acceptance": "13 fixtures, 16 enumerated attempt vectors each (passed); full suite 733 OK",
+      "evidence_paths": [
+        "tests/test_risk/test_protected_event_reference.py"
+      ],
+      "test_paths": [
+        "tests/test_risk/test_protected_event_reference.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 15,
+      "id": "RBCO-075",
+      "title": "Protected-event horizon semantics specification",
+      "commit": "215563c3653ad22a4ddd4bab845963c852af4a9f",
+      "recorded_commit": "215563c",
+      "subject": "docs: formalize protected-event horizon semantics",
+      "acceptance": "1 doc; repository checks 7 passed, 0 failed",
+      "evidence_paths": [
+        "docs/research/protected_event_semantics.md"
+      ],
+      "test_paths": [],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 16,
+      "id": "RBCO-076",
+      "title": "Single protected-resource rule set (replacement)",
+      "commit": "d01ea245af363d2a929a02863d7c14c1eca96c28",
+      "recorded_commit": "d01ea24",
+      "subject": "refactor: consolidate protected-resource domain validation",
+      "acceptance": "13 parity fixtures (passed); full suite 746 OK",
+      "evidence_paths": [
+        "src/rbco/risk/_validation.py",
+        "src/rbco/model.py",
+        "src/rbco/model_validation.py",
+        "tests/test_risk/test_protected_domain.py"
+      ],
+      "test_paths": [
+        "tests/test_risk/test_protected_domain.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 17,
+      "id": "RBCO-077",
+      "title": "Portable certificate encoding (replacement)",
+      "commit": "4500d61680e330f4803baf106c3fd4cb655bd562",
+      "recorded_commit": "4500d61",
+      "subject": "feat: add canonical certificate encoding",
+      "acceptance": "encoding probe at depth 4001 (passed); full suite 746 OK",
+      "evidence_paths": [
+        "src/rbco/risk/robust_certificate.py",
+        "src/rbco/risk/__init__.py"
+      ],
+      "test_paths": [],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 18,
+      "id": "RBCO-078",
+      "title": "Encoding losslessness and tamper rejection",
+      "commit": "697afa3d4abc17618d7fdd52fd970ae3986979ff",
+      "recorded_commit": "697afa3",
+      "subject": "test: verify certificate encoding round trips and rejects tampering",
+      "acceptance": "15 tamper cases + 3 status round trips (passed); full suite 758 OK",
+      "evidence_paths": [
+        "tests/test_risk/test_certificate_encoding.py"
+      ],
+      "test_paths": [
+        "tests/test_risk/test_certificate_encoding.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 19,
+      "id": "RBCO-079",
+      "title": "Exact risk for deterministic configurations (replacement)",
+      "commit": "f8a179e47991640c128f34b3f698b47ad8b84cf1",
+      "recorded_commit": "f8a179e",
+      "subject": "fix: report exact risk for deterministic configurations",
+      "acceptance": "single-simulation path; full suite 758 OK",
+      "evidence_paths": [
+        "src/rbco/risk/estimator.py",
+        "src/rbco/risk/__init__.py"
+      ],
+      "test_paths": [],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 20,
+      "id": "RBCO-080",
+      "title": "Certificate fingerprint over the canonical encoding",
+      "commit": "5c2fa5508c6af52d481ab753e4b415350e1d049c",
+      "recorded_commit": "5c2fa55",
+      "subject": "feat: add a certificate fingerprint over the canonical encoding",
+      "acceptance": "7 digest fixtures, 16 mutated fields, 1500-level partition (passed); full suite 765 OK",
+      "evidence_paths": [
+        "src/rbco/risk/robust_certificate.py",
+        "src/rbco/risk/__init__.py",
+        "tests/test_risk/test_certificate_digest.py"
+      ],
+      "test_paths": [
+        "tests/test_risk/test_certificate_digest.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 21,
+      "id": "RBCO-081",
+      "title": "Sampled estimator against the exact event walk (replacement)",
+      "commit": "4a43eb19c791c5eb2d5df4ae1df766b68f9cc618",
+      "recorded_commit": "4a43eb1",
+      "subject": "test: tie the sampled estimator to the exact protected-event walk",
+      "acceptance": "16 fixtures, 8 enumerated assignments (passed); full suite 781 OK",
+      "evidence_paths": [
+        "tests/test_risk/test_estimator_reference.py"
+      ],
+      "test_paths": [
+        "tests/test_risk/test_estimator_reference.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 22,
+      "id": "RBCO-082",
+      "title": "Exact interval enclosure collapses on zero-width leaves and skips budget-infeasible leaves (re-scoped)",
+      "commit": "c8dfc7c9f4e87a5365f6916f0061d6faa117c249",
+      "recorded_commit": "c8dfc7c",
+      "subject": "test: verify the interval enclosure collapses on zero-width leaves and skips budget-infeasible leaves",
+      "acceptance": "6 new fixtures: zero-width degeneracy equals point value and Bernstein bound, box validation, monotone x*y certificate has zero slack on every leaf, check_leaf_bounds visits a budget-infeasible bounded leaf and rejects a truly over-bound leaf; full suite 787 OK",
+      "evidence_paths": [
+        "tests/test_risk/test_interval_bounds.py"
+      ],
+      "test_paths": [
+        "tests/test_risk/test_interval_bounds.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 23,
+      "id": "RBCO-083",
+      "title": "Coverage audit and verifier disagree on a budget-infeasible bounded leaf (replacement)",
+      "commit": "c2a8578a60c08167ac908747529247e91e8e6179",
+      "recorded_commit": "c2a8578",
+      "subject": "test: demonstrate the coverage audit and verifier can disagree on a budget-infeasible bounded leaf",
+      "acceptance": "3 new fixtures: forged 3-leaf partition passes coverage but fails verifier on budget-infeasible bounded leaf, 2-leaf wrong-bound forgery, sound 3-leaf both accept; full suite 790 OK",
+      "evidence_paths": [
+        "tests/test_risk/test_partition_disagreement.py"
+      ],
+      "test_paths": [
+        "tests/test_risk/test_partition_disagreement.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 24,
+      "id": "RBCO-084",
+      "title": "Exact fixed-tensor evaluator is coordinate-wise monotone (replacement)",
+      "commit": "830e6a51630ae7f059e81a3086ab07e37aab810f",
+      "recorded_commit": "830e6a5",
+      "subject": "test: tie the exact fixed-tensor evaluator to the polynomial's coordinate-wise monotonicity",
+      "acceptance": "5 new fixtures: cross-graph monotonicity at 4 starts x 3 deltas, initial-compromised boundary, 0-to-1/2-to-1 chain, blocked-allocation trivial case, below-cap check; full suite 795 OK",
+      "evidence_paths": [
+        "tests/test_risk/test_exact_monotonicity.py"
+      ],
+      "test_paths": [
+        "tests/test_risk/test_exact_monotonicity.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 25,
+      "id": "RBCO-085",
+      "title": "Exact Bernstein bound equals an independent corner oracle and the interval enclosure on a zero-width box (replacement)",
+      "commit": "7c3ae42b4fc1bf277c28cf260a5d2f8c4659e55b",
+      "recorded_commit": "7c3ae42",
+      "subject": "test: pin the exact Bernstein box bound to an independent multilinear corner oracle and to the interval enclosure on one zero-width case",
+      "acceptance": "3 new fixtures: 12 hand-built 4-coordinate boxes and 40 random boxes up to 4 coordinates where the production coefficients equal an independent corner enumeration, plus one zero-width box where the interval enclosure equals the Bernstein lower and upper bound; full suite 798 OK",
+      "evidence_paths": [
+        "tests/test_risk/test_bernstein_identity.py",
+        "docs/research/ROBUST_OPTIMIZER_DETERMINISM_PROBE.md"
+      ],
+      "test_paths": [
+        "tests/test_risk/test_bernstein_identity.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 26,
+      "id": "RBCO-086",
+      "title": "Benchmark audit sweep pinned to its verified certificates and analytical optima",
+      "commit": "339479c3bce7e1dd56f73e7a56757db0119910fe",
+      "recorded_commit": "339479c",
+      "subject": "test: pin the benchmark audit sweep and run the skipped benchmark tests",
+      "acceptance": "5 new fixtures: the five documented cases, every certificate verified with its analytical optimum enclosed, the mixed interior optimum at 1/2, the single node-limited case as resource_limit with a gap above the tolerance, and summary aggregates matching the rows. The package marker also makes eight previously skipped benchmark schema tests run; full suite 811 OK",
+      "evidence_paths": [
+        "tests/test_benchmarks/test_audit_sweep.py",
+        "tests/test_benchmarks/__init__.py"
+      ],
+      "test_paths": [
+        "tests/test_benchmarks/test_audit_sweep.py",
+        "tests/test_benchmarks/__init__.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 27,
+      "id": "RBCO-087",
+      "title": "Benchmark memory report and process RSS helper contract (re-scoped)",
+      "commit": "91853ce18c3dbd155779f8570d3775611d27d4f5",
+      "recorded_commit": "91853ce",
+      "subject": "test: pin the benchmark memory report and the process RSS helper contract",
+      "acceptance": "7 new fixtures: tracing limited to N in {2, 3}, a positive tracemalloc peak on every row, RSS as a positive count or `unavailable` and never zero, every row still verified, the measure-memory and audit-sweep combination, and the helper returning a positive byte count or None; full suite 818 OK",
+      "evidence_paths": [
+        "tests/test_benchmarks/test_memory_report.py"
+      ],
+      "test_paths": [
+        "tests/test_benchmarks/test_memory_report.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 28,
+      "id": "RBCO-088",
+      "title": "Curated facade exports the certificate encoding and digest (re-scoped)",
+      "commit": "5a606f00d31df29f57d555d61fa8ebf7fe217590",
+      "recorded_commit": "5a606f0",
+      "subject": "feat: export the certificate encoding and digest from the curated facade and pin the facade contract",
+      "acceptance": "6 new fixtures: no module is exported, every exported class or function is defined outside the facade, the risk package exports only its own definitions, the facade re-exports the same objects, the certificate lifecycle is exported, and a facade-only encode/decode/digest/verify round trip; full suite 825 OK",
+      "evidence_paths": [
+        "src/rbco/api/__init__.py",
+        "tests/test_public_api_contract.py"
+      ],
+      "test_paths": [
+        "tests/test_public_api_contract.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 29,
+      "id": "RBCO-089",
+      "title": "Bernoulli sampler consumption contract",
+      "commit": "6808b9406d1e855212aa3f8966b6eca3bd4defa5",
+      "recorded_commit": "6808b94",
+      "subject": "test: pin the Bernoulli sampler to one draw per edge in identifier order",
+      "acceptance": "5 new fixtures: the result is read-only, the draw sequence equals one manual draw per edge in identifier order at five seeds, declaration order does not change the outcomes, 200 seeds at endpoint probabilities never flip, and a snapshot without probabilities is rejected; full suite 830 OK",
+      "evidence_paths": [
+        "tests/test_propagation/test_sampler_contract.py"
+      ],
+      "test_paths": [
+        "tests/test_propagation/test_sampler_contract.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 30,
+      "id": "RBCO-090",
+      "title": "v1 schema compatibility with a foreign writer (re-scoped)",
+      "commit": "2629466fec17f1623c717d37c83582cea6869197",
+      "recorded_commit": "2629466",
+      "subject": "test: pin cross-writer compatibility for the v1 uncertainty schema",
+      "acceptance": "5 new fixtures: a non-canonical payload with whitespace, unreduced rational pairs and a non-ASCII identifier decodes, re-encodes to the same bytes and digest, coordinate lists may arrive in another order, surrounding whitespace is not part of the schema, and an unknown schema is still rejected; full suite 835 OK",
+      "evidence_paths": [
+        "tests/test_uncertainty/test_schema_compatibility.py"
+      ],
+      "test_paths": [
+        "tests/test_uncertainty/test_schema_compatibility.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 31,
+      "id": "RBCO-091",
+      "title": "Diagnostics count agrees with the polynomial domain (re-scoped)",
+      "commit": "a85dc349282decd7d69a3aab2702b23da6971d02",
+      "recorded_commit": "a85dc34",
+      "subject": "test: tie the graph diagnostics coordinate count to the polynomial domain",
+      "acceptance": "4 new fixtures: a reused-identifier chain, an empty middle transition, a transition with no edges, and a terminal edge that must stay out of the domain; each compares the diagnostic count with the uncertainty size and the polynomial coordinates; full suite 839 OK",
+      "evidence_paths": [
+        "tests/test_propagation/test_diagnostics_domain.py"
+      ],
+      "test_paths": [
+        "tests/test_propagation/test_diagnostics_domain.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 32,
+      "id": "RBCO-092",
+      "title": "Empty protected set is exactly zero risk on every path",
+      "commit": "c98b83ea0334cf73a48b6f9f2eb969b8e1df3c80",
+      "recorded_commit": "c98b83e",
+      "subject": "test: pin the empty protected set to exactly zero risk on every evaluation path",
+      "acceptance": "10 new fixtures: the canonical walk never reports the event for either assignment while the same trajectory does reach the vault, the exact evaluator returns 0 against a 1/2 anchor for a named resource, the polynomial has all-zero coefficients and evaluates to 0 at three feasible deviations, branch and bound certifies an exact zero optimum that re-verifies and re-validates, and the estimator returns an exact zero-width result versus a positive sampled estimate for a named resource; full suite 857 OK",
+      "evidence_paths": [
+        "tests/test_risk/test_empty_protected_set.py"
+      ],
+      "test_paths": [
+        "tests/test_risk/test_empty_protected_set.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 33,
+      "id": "RBCO-093",
+      "title": "Model-domain validator reports every violation when a coordinate is missing (defect fix)",
+      "commit": "5b39c3883adf3821fa5899e9ae49d76eed680e88",
+      "recorded_commit": "5b39c38",
+      "subject": "fix: report every model-domain violation when a coordinate is missing",
+      "acceptance": "8 new fixtures: the missing-coordinate KeyError path, canonical missing/unexpected order, horizon first and coordinate limit last, edge-declaration and caller-order independence, repeated-call determinism, protected issues in sorted order, and a valid domain reporting nothing under two declaration orders; full suite 857 OK",
+      "evidence_paths": [
+        "src/rbco/model_validation.py",
+        "tests/test_risk/test_validation_error_order.py"
+      ],
+      "test_paths": [
+        "tests/test_risk/test_validation_error_order.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 34,
+      "id": "RBCO-094",
+      "title": "Seeded scenario generators for four graph families",
+      "commit": "a058fd06e02d9d1c195ca41ef2c2a97039ffc617",
+      "recorded_commit": "a058fd0",
+      "subject": "feat: add seeded scenario generators for four graph families",
+      "acceptance": "23 new fixtures: chain/fanout/layered/mesh shapes, model-domain validity of every family, seeded equality and seed sensitivity, exact budget Fraction, coordinate count equal to the propagation edge count, request validation, provenance JSON, and one end-to-end polynomial plus certificate; full suite 880 OK",
+      "evidence_paths": [
+        "src/rbco/scenarios/",
+        "tests/test_scenarios/"
+      ],
+      "test_paths": [
+        "tests/test_scenarios/"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 35,
+      "id": "RBCO-095",
+      "title": "Certified schedule search over an explicit candidate set",
+      "commit": "9470a4d9ef3c753d2c1f9f1357c1b3415245f3ca",
+      "recorded_commit": "9470a4d",
+      "subject": "feat: add a certified capability-schedule search over an explicit candidate set",
+      "acceptance": "20 new fixtures: hand-computed 9/16 worst case for the granted schedule against a certified zero-risk optimum, tie handling, resource-limited ambiguity, capability floor, candidate validation, JSON summary; full suite 900 OK",
+      "evidence_paths": [
+        "src/rbco/reallocation/",
+        "tests/test_reallocation/"
+      ],
+      "test_paths": [
+        "tests/test_reallocation/"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 36,
+      "id": "RBCO-096",
+      "title": "Four baselines behind one like-for-like comparison",
+      "commit": "1f5bd466b83894aa9e367812d16225ab5ccc77f6",
+      "recorded_commit": "1f5bd46",
+      "subject": "feat: add four schedule baselines behind one like-for-like comparison",
+      "acceptance": "15 new fixtures: static, greedy, random (seeded), and risk-agnostic rules; on the quiet-edge/loud-edge fixture the nominal-only rule certifies 1 and the proposed method certifies 0.4, with every other result at or above that bound; full suite 915 OK",
+      "evidence_paths": [
+        "src/rbco/baselines/",
+        "tests/test_baselines/"
+      ],
+      "test_paths": [
+        "tests/test_baselines/"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 37,
+      "id": "RBCO-097",
+      "title": "Resumable experiment runner with manifests and cell fingerprints",
+      "commit": "c8f110f85eb78df3cbf2c589af789fcedfafb436",
+      "recorded_commit": "c8f110f",
+      "subject": "feat: add a resumable experiment runner with manifests and cell fingerprints",
+      "acceptance": "21 new fixtures: grid product, fingerprint sensitivity, manifest config/commit/paths, five-method rows, resume without duplicates, partial-grid completion, manifest guard, header schema; full suite 936 OK",
+      "evidence_paths": [
+        "src/rbco/experiments/",
+        "scripts/run_experiments.py",
+        "tests/test_experiments/",
+        ".gitignore"
+      ],
+      "test_paths": [
+        "tests/test_experiments/"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 38,
+      "id": "RBCO-098",
+      "title": "Batched numpy Monte Carlo estimator",
+      "commit": "8231e8a204001f47470d9b3f035c4ab274be5353",
+      "recorded_commit": "8231e8a",
+      "subject": "feat: add a batched numpy Monte Carlo estimator with CPU-only batching",
+      "acceptance": "17 new fixtures: exact 7/16 agreement within the Hoeffding radius including the both-paths overlap, five seeds, endpoint probabilities, blocked schedule, batch-size invariance, tensor override, rejections; numpy pinned as a declared dependency; full suite 964 OK",
+      "evidence_paths": [
+        "src/rbco/risk/vectorized.py",
+        "tests/test_risk/test_vectorized_estimator.py",
+        "pyproject.toml"
+      ],
+      "test_paths": [
+        "tests/test_risk/test_vectorized_estimator.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 39,
+      "id": "RBCO-099",
+      "title": "Measured scaling curves and report",
+      "commit": "622c4b9e8df6f686b6a65663a05125ef9360de61",
+      "recorded_commit": "622c4b9",
+      "subject": "docs: record the measured scaling curves for the exact, search and sampling stages",
+      "acceptance": "11 harness fixtures; measured table from a real run: exact 0.001 s at N=4 to 0.860 s at N=12, search 43 to 115 nodes on N=3..5, batched estimator about 90 ns per trial with 0.189864 against an exact 0.1898540843 at radius 0.001358; full suite 964 OK",
+      "evidence_paths": [
+        "src/rbco/benchmarks/scaling.py",
+        "scripts/scaling_benchmark.py",
+        "tests/test_benchmarks/test_scaling.py",
+        "docs/development/RBCO_SCALING_REPORT.md"
+      ],
+      "test_paths": [
+        "tests/test_benchmarks/test_scaling.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 40,
+      "id": "RBCO-100",
+      "title": "Mean, interval and paired effect-size statistics over stored runs",
+      "commit": "59f524a29d072c2c6dab1e042280083b8c29cd09",
+      "recorded_commit": "59f524a",
+      "subject": "feat: add mean, interval and paired effect-size statistics over stored runs",
+      "acceptance": "20 new fixtures: exact rational parsing, inverse normal CDF values and symmetry, hand-computed two-value interval, paired 1/2 and 1/4 differences giving d_z = 0.375/(0.25/sqrt 2), win/loss/tie accounting, method skipping, magnitude labels, and an end-to-end summarization of a stored run; full suite 984 OK",
+      "evidence_paths": [
+        "src/rbco/experiments/statistics.py",
+        "tests/test_experiments/test_statistics.py"
+      ],
+      "test_paths": [
+        "tests/test_experiments/test_statistics.py"
+      ],
+      "state": "accepted",
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 41,
+      "id": "RBCO-101",
+      "title": "Edge-list loader and checksummed data cache",
+      "commit": "f5c8a9d1e0590ea5a59fb56e0057eb607632d4ac",
+      "recorded_commit": "f5c8a9d",
+      "subject": "feat: load edge-list CSVs into scenarios and account for a local data cache",
+      "acceptance": "25 fixtures: derived nodes, structure, grants, model validity, row-order independence, digest against hashlib, nested totals, ceiling and warning bands; full suite 1009 OK",
+      "evidence_paths": [
+        "src/rbco/datasets/",
+        "tests/test_datasets/"
+      ],
+      "test_paths": [
+        "tests/test_datasets/"
+      ],
+      "state": "accepted",
+      "history_source": "c2ac46b:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 42,
+      "id": "RBCO-102",
+      "title": "Verifiable certificate for the chosen schedule",
+      "commit": "a63440efe9a21abcf6bc269fcfe63f14f1d104fd",
+      "recorded_commit": "a63440e",
+      "subject": "feat: add a verifiable certificate for the chosen capability schedule",
+      "acceptance": "12 fixtures: fresh certificate verifies, digest stability, foreign candidate set, out-of-product schedule, tampered bound, better competitor, false optimality claim, tampered robust certificate; full suite 1021 OK",
+      "evidence_paths": [
+        "src/rbco/reallocation/certificate.py",
+        "tests/test_reallocation/test_certificate.py"
+      ],
+      "test_paths": [
+        "tests/test_reallocation/test_certificate.py"
+      ],
+      "state": "accepted",
+      "history_source": "c2ac46b:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 43,
+      "id": "RBCO-103",
+      "title": "Local JSON API over stored runs",
+      "commit": "7e601ee7a5a033298f86515f35e81f7214500ebb",
+      "recorded_commit": "7e601ee",
+      "subject": "feat: serve stored runs, results and summaries over a local JSON API",
+      "acceptance": "17 fixtures: discovery, routes, summaries, unknown path and run, traversal attempts, method refusal, loopback-only binding; full suite 1038 OK",
+      "evidence_paths": [
+        "src/rbco/command_center/",
+        "tests/test_command_center/"
+      ],
+      "test_paths": [
+        "tests/test_command_center/"
+      ],
+      "state": "accepted",
+      "history_source": "c2ac46b:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 44,
+      "id": "RBCO-104",
+      "title": "Scenario data model and routes",
+      "commit": "64b8171dc2e74a654ced2bd98e2a91aaec14fa8c",
+      "recorded_commit": "64b8171",
+      "subject": "feat: describe a scenario as JSON and route it from the command-centre API",
+      "acceptance": "15 fixtures: node types, declared endpoints, stored probabilities, grants, JSON round trip, family list, seeded request, 404 and 400 paths; full suite 1053 OK",
+      "evidence_paths": [
+        "src/rbco/command_center/scenarios.py",
+        "tests/test_command_center/test_scenarios.py"
+      ],
+      "test_paths": [
+        "tests/test_command_center/test_scenarios.py"
+      ],
+      "state": "accepted",
+      "history_source": "c2ac46b:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 45,
+      "id": "RBCO-105",
+      "title": "Offline command-centre page",
+      "commit": "95eac643f4a4aa7b3001b6ad9ebde10d5338671c",
+      "recorded_commit": "95eac64",
+      "subject": "feat: serve an offline command-centre page with a seeded replay and comparison table",
+      "acceptance": "8 fixtures: content types, drawing surfaces, script balance, own routes only, no network references, alias, unknown asset; full suite 1061 OK",
+      "evidence_paths": [
+        "src/rbco/command_center/frontend.py",
+        "tests/test_command_center/test_frontend.py"
+      ],
+      "test_paths": [
+        "tests/test_command_center/test_frontend.py"
+      ],
+      "state": "accepted",
+      "history_source": "c2ac46b:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 46,
+      "id": "RBCO-106",
+      "title": "SVG baseline and budget figures",
+      "commit": "013fb0880458c341b6e56754c26eb6bc5dfd2439",
+      "recorded_commit": "013fb08",
+      "subject": "feat: draw the baseline comparison and the budget curve as vector SVG",
+      "acceptance": "17 fixtures parsing the XML: one bar and hatch per method, width order, interval marks, ink palette, escaped labels, monotone axes, rejections; full suite 1078 OK",
+      "evidence_paths": [
+        "src/rbco/figures/svg.py",
+        "tests/test_figures/test_svg.py"
+      ],
+      "test_paths": [
+        "tests/test_figures/test_svg.py"
+      ],
+      "state": "accepted",
+      "history_source": "c2ac46b:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 47,
+      "id": "RBCO-107",
+      "title": "LaTeX comparison table",
+      "commit": "2c112394033d5cb87c6171339a9d955c9ac85e9b",
+      "recorded_commit": "2c11239",
+      "subject": "feat: write the comparison table as LaTeX from stored summary rows",
+      "acceptance": "8 fixtures: every special character escaped, booktabs rules, row count, caption and label escaping, digit control, rejections; full suite 1086 OK",
+      "evidence_paths": [
+        "src/rbco/figures/tables.py",
+        "tests/test_figures/test_tables.py"
+      ],
+      "test_paths": [
+        "tests/test_figures/test_tables.py"
+      ],
+      "state": "accepted",
+      "history_source": "c2ac46b:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 48,
+      "id": "RBCO-108",
+      "title": "Budget curve from real certificates and run assets",
+      "commit": "1f52d612b6cd98f2674f701fd0def5ade6c5ffce",
+      "recorded_commit": "1f52d61",
+      "subject": "feat: compute the budget curve from real certificates and write run assets",
+      "acceptance": "9 fixtures: one point per budget, zero-budget witness equals the exact nominal risk, monotone bounds, unique and range checks, figure marks, assets from a real run, missing-file failure; full suite 1095 OK",
+      "evidence_paths": [
+        "src/rbco/figures/evidence.py",
+        "tests/test_figures/test_evidence.py"
+      ],
+      "test_paths": [
+        "tests/test_figures/test_evidence.py"
+      ],
+      "state": "accepted",
+      "history_source": "c2ac46b:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 49,
+      "id": "RBCO-109",
+      "title": "One-command reproduction",
+      "commit": "f8eca02ed01c8f743a37cfbef58727a1965e4f45",
+      "recorded_commit": "f8eca02",
+      "subject": "feat: rebuild every stored figure and table with one command",
+      "acceptance": "8 fixtures: run discovery, three assets written and parsed, five budget marks, each missing input, script exit statuses 2 and 0; full suite 1103 OK",
+      "evidence_paths": [
+        "src/rbco/figures/reproduction.py",
+        "scripts/reproduce_all.py",
+        "tests/test_figures/test_reproduction.py"
+      ],
+      "test_paths": [
+        "tests/test_figures/test_reproduction.py"
+      ],
+      "state": "accepted",
+      "history_source": "c2ac46b:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 50,
+      "id": "RBCO-110",
+      "title": "Repeated scaling measurements with spread",
+      "commit": "80d6228b41508e5cb385244c4cbc71f200630a50",
+      "recorded_commit": "80d6228",
+      "subject": "feat: repeat the scaling measurements and report their spread",
+      "acceptance": "8 fixtures on hand-computed spreads; measured five repetitions show about 50% relative spread and 0.88 s to 4.30 s at twelve coordinates, recorded in the report; full suite 1112 OK",
+      "evidence_paths": [
+        "src/rbco/benchmarks/scaling.py",
+        "scripts/scaling_benchmark.py",
+        "tests/test_benchmarks/test_repeats.py",
+        "docs/development/RBCO_SCALING_REPORT.md"
+      ],
+      "test_paths": [
+        "tests/test_benchmarks/test_repeats.py"
+      ],
+      "state": "accepted",
+      "history_source": "c2ac46b:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 51,
+      "id": "RBCO-114",
+      "title": "Installed `rbco` command with `info` and `run`",
+      "commit": "c406f8cbab3231436a203fece839fdba6a6aeed6",
+      "recorded_commit": "c406f8c",
+      "subject": null,
+      "acceptance": "an unknown command exits 2; a failed grid exits non-zero with one error line",
+      "evidence_paths": [
+        "docs/EXPANSION_BACKLOG.md",
+        "pyproject.toml",
+        "src/rbco/__main__.py",
+        "src/rbco/cli.py",
+        "tests/test_cli.py"
+      ],
+      "test_paths": [
+        "tests/test_cli.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 52,
+      "id": "RBCO-115",
+      "title": "`rbco replay` recomputes a stored cell and compares it",
+      "commit": "55b375c3113dfdba80a2c11bf44933bdd60e02e4",
+      "recorded_commit": "55b375c",
+      "subject": null,
+      "acceptance": "an edited risk value is named by cell and field, exit status 3",
+      "evidence_paths": [
+        "src/rbco/cli.py",
+        "src/rbco/experiments/__init__.py",
+        "src/rbco/experiments/replay.py",
+        "src/rbco/experiments/runner.py",
+        "tests/test_experiments/test_replay.py"
+      ],
+      "test_paths": [
+        "tests/test_experiments/test_replay.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 53,
+      "id": "RBCO-116",
+      "title": "Results-schema validation for stored runs",
+      "commit": "c88893303c421fc9fcb95607595b18fe9064f950",
+      "recorded_commit": "c888933",
+      "subject": null,
+      "acceptance": "a wrong header, a bad fraction, a bad status and a duplicate row are each rejected with the row number",
+      "evidence_paths": [
+        "src/rbco/cli.py",
+        "src/rbco/experiments/__init__.py",
+        "src/rbco/experiments/validation.py",
+        "tests/test_experiments/test_validation.py"
+      ],
+      "test_paths": [
+        "tests/test_experiments/test_validation.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 54,
+      "id": "RBCO-117",
+      "title": "Worst-case attribution to edge-time coordinates",
+      "commit": "7275ddf4c4f40b04164e248d9f72d8f2e1db326c",
+      "recorded_commit": "7275ddf",
+      "subject": null,
+      "acceptance": "the parts sum to the worst-case risk; on the bilinear fixture each marginal is 0 and the interaction is 1/4",
+      "evidence_paths": [
+        "src/rbco/risk/__init__.py",
+        "src/rbco/risk/attribution.py",
+        "tests/test_risk/test_attribution.py"
+      ],
+      "test_paths": [
+        "tests/test_risk/test_attribution.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 55,
+      "id": "RBCO-118",
+      "title": "Exact deviation plan from a global budget",
+      "commit": "32df7f3a4d65ab6f00643a161c1ce456aed889fe",
+      "recorded_commit": "32df7f3",
+      "subject": null,
+      "acceptance": "the plan sums to the budget, every deviation is in [0, 1], a budget above the coordinate count is rejected",
+      "evidence_paths": [
+        "src/rbco/uncertainty/__init__.py",
+        "src/rbco/uncertainty/plan.py",
+        "tests/test_uncertainty/test_plan.py"
+      ],
+      "test_paths": [
+        "tests/test_uncertainty/test_plan.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 56,
+      "id": "RBCO-119",
+      "title": "Seeded percentile bootstrap interval",
+      "commit": "c98c9408f7a3dda7ad133102ae7b6fb3b64bbc02",
+      "recorded_commit": "c98c940",
+      "subject": null,
+      "acceptance": "same seed gives the same interval; it holds the mean on a skewed fixture and narrows as the sample grows",
+      "evidence_paths": [
+        "src/rbco/experiments/__init__.py",
+        "src/rbco/experiments/statistics.py",
+        "tests/test_experiments/test_bootstrap.py"
+      ],
+      "test_paths": [
+        "tests/test_experiments/test_bootstrap.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 57,
+      "id": "RBCO-120",
+      "title": "Scaling curves as vector SVG from stored rows",
+      "commit": "1d0cb6978986dab3627b15b55625909c33ade9a1",
+      "recorded_commit": "1d0cb69",
+      "subject": null,
+      "acceptance": "one polyline per sweep with increasing abscissa; decade ticks; empty, duplicate or negative input rejected",
+      "evidence_paths": [
+        "src/rbco/figures/__init__.py",
+        "src/rbco/figures/scaling.py",
+        "tests/test_figures/test_scaling_figure.py"
+      ],
+      "test_paths": [
+        "tests/test_figures/test_scaling_figure.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 58,
+      "id": "RBCO-121",
+      "title": "Markdown run report from stored results",
+      "commit": "88e854e952dcc4c151da12860f05156c1f43a111",
+      "recorded_commit": "88e854e",
+      "subject": null,
+      "acceptance": "every method, the cell count and the commit; a pipe in a label is escaped; a missing file is an error",
+      "evidence_paths": [
+        "src/rbco/figures/__init__.py",
+        "src/rbco/figures/report.py",
+        "tests/test_figures/test_report.py"
+      ],
+      "test_paths": [
+        "tests/test_figures/test_report.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 59,
+      "id": "RBCO-122",
+      "title": "Cross-run comparison route in the API",
+      "commit": "858eda6a3038a0d1d4172558583bbdfb44f2cbab",
+      "recorded_commit": "858eda6",
+      "subject": null,
+      "acceptance": "two stored runs return aligned rows; fewer than two names give 400; an unknown run gives 404",
+      "evidence_paths": [
+        "src/rbco/command_center/api.py",
+        "tests/test_command_center/test_compare.py"
+      ],
+      "test_paths": [
+        "tests/test_command_center/test_compare.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 60,
+      "id": "RBCO-123",
+      "title": "Documentation consistency enforced by a check",
+      "commit": "b8ab7c70fa3785184fbf6b00111c4caf98612fd4",
+      "recorded_commit": "b8ab7c7",
+      "subject": null,
+      "acceptance": "the README dependency sentence matches `pyproject.toml` and all 14 modules in its structure section import; a doctored copy fails",
+      "evidence_paths": [
+        "README.md",
+        "scripts/check_repository.py",
+        "tests/test_readme_consistency.py",
+        "tests/test_repository_checks.py"
+      ],
+      "test_paths": [
+        "tests/test_readme_consistency.py",
+        "tests/test_repository_checks.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 61,
+      "id": "RBCO-124",
+      "title": "Manifest validation, and `rbco validate` checks both files",
+      "commit": "47163456d9b75010530064a9e246d1fc5877a94b",
+      "recorded_commit": "4716345",
+      "subject": null,
+      "acceptance": "a cell count that disagrees, an unknown schema and a config that rebuilds other cells are each reported; exit 4 on a doctored manifest",
+      "evidence_paths": [
+        "src/rbco/cli.py",
+        "src/rbco/experiments/__init__.py",
+        "src/rbco/experiments/validation.py",
+        "tests/test_experiments/test_manifest_validation.py"
+      ],
+      "test_paths": [
+        "tests/test_experiments/test_manifest_validation.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 62,
+      "id": "RBCO-125",
+      "title": "`rbco compare`",
+      "commit": "0bdd59bf2a09a2f5e2b70e921477b65883eb4507",
+      "recorded_commit": "0bdd59b",
+      "subject": null,
+      "acceptance": "two runs print aligned method rows; one name, a duplicate and an unknown run exit 2",
+      "evidence_paths": [
+        "README.md",
+        "src/rbco/cli.py",
+        "src/rbco/command_center/__init__.py",
+        "tests/test_cli_compare.py"
+      ],
+      "test_paths": [
+        "tests/test_cli_compare.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 63,
+      "id": "RBCO-126",
+      "title": "Whole-run replay with `rbco verify`",
+      "commit": "7b1054d3b17a372ecfc602ef8d72e629c0c375cc",
+      "recorded_commit": "7b1054d",
+      "subject": null,
+      "acceptance": "an edited row is named by cell, method and field; exit 3 on a mismatch, 0 on an honest run",
+      "evidence_paths": [
+        "src/rbco/cli.py",
+        "src/rbco/experiments/__init__.py",
+        "src/rbco/experiments/replay.py",
+        "tests/test_experiments/test_verify_run.py"
+      ],
+      "test_paths": [
+        "tests/test_experiments/test_verify_run.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 64,
+      "id": "RBCO-127",
+      "title": "`rbco validate-uncertainty`",
+      "commit": "9ba2ea28009839a2df9de769e09fdc50ce8cedc8",
+      "recorded_commit": "9ba2ea2",
+      "subject": null,
+      "acceptance": "every defect in a canonical file is reported with a location in one pass; exit 4",
+      "evidence_paths": [
+        "src/rbco/cli.py",
+        "src/rbco/uncertainty/__init__.py",
+        "src/rbco/uncertainty/serialization.py",
+        "tests/test_uncertainty/test_canonical_validation.py"
+      ],
+      "test_paths": [
+        "tests/test_uncertainty/test_canonical_validation.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 65,
+      "id": "RBCO-128",
+      "title": "`rbco diagnose`",
+      "commit": "4bcca266143469aae3f6adf593b6da39951ae4ac",
+      "recorded_commit": "4bcca26",
+      "subject": null,
+      "acceptance": "the horizon, coordinate count and review flags print as text and as JSON; an unknown family exits 2",
+      "evidence_paths": [
+        "src/rbco/cli.py",
+        "tests/test_cli_diagnose.py"
+      ],
+      "test_paths": [
+        "tests/test_cli_diagnose.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 66,
+      "id": "RBCO-129",
+      "title": "Comparison over shared cells only",
+      "commit": "91cf8e56ee459297c816001cfa3accb21bf04d8a",
+      "recorded_commit": "91cf8e5",
+      "subject": null,
+      "acceptance": "restricted means match a hand-filtered summary; the default is unchanged; the route and the command both take the flag",
+      "evidence_paths": [
+        "src/rbco/cli.py",
+        "src/rbco/command_center/api.py",
+        "tests/test_command_center/test_compare_common.py"
+      ],
+      "test_paths": [
+        "tests/test_command_center/test_compare_common.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 67,
+      "id": "RBCO-130",
+      "title": "Scenario diagnostics route",
+      "commit": "76d6f77353ea4148c107fe1c6ce513d1ae9871d0",
+      "recorded_commit": "76d6f77",
+      "subject": null,
+      "acceptance": "the object matches the module field by field; 404 and 400 paths",
+      "evidence_paths": [
+        "src/rbco/command_center/__init__.py",
+        "src/rbco/command_center/api.py",
+        "src/rbco/command_center/scenarios.py",
+        "tests/test_command_center/test_scenario_diagnostics.py"
+      ],
+      "test_paths": [
+        "tests/test_command_center/test_scenario_diagnostics.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 68,
+      "id": "RBCO-131",
+      "title": "Installed-backend range check",
+      "commit": "e1df822c3cb8f21508cffed3b19e254065bd0cad",
+      "recorded_commit": "e1df822",
+      "subject": null,
+      "acceptance": "versions at and outside both bounds; exit 1 and the range on stderr when unsatisfied",
+      "evidence_paths": [
+        "src/rbco/cli.py",
+        "src/rbco/dependencies.py",
+        "tests/test_cli_dependencies.py"
+      ],
+      "test_paths": [
+        "tests/test_cli_dependencies.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 69,
+      "id": "RBCO-132",
+      "title": "Paging on the results route",
+      "commit": "022b1d04d00d74f1c5c4a257ecdcebde312a7567",
+      "recorded_commit": "022b1d0",
+      "subject": null,
+      "acceptance": "limit, offset, total, and 400 for a bad value",
+      "evidence_paths": [
+        "src/rbco/command_center/api.py",
+        "tests/test_command_center/test_results_paging.py"
+      ],
+      "test_paths": [
+        "tests/test_command_center/test_results_paging.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 70,
+      "id": "RBCO-133",
+      "title": "`rbco certificate` encoding check",
+      "commit": "2b5ee77e6e126c7629c9febc78814b1b42a70378",
+      "recorded_commit": "2b5ee77",
+      "subject": null,
+      "acceptance": "a valid file prints its status and digest; a doctored witness exits 3 and names the check; non-JSON exits 2",
+      "evidence_paths": [
+        "README.md",
+        "src/rbco/cli.py",
+        "tests/test_cli_certificate.py"
+      ],
+      "test_paths": [
+        "tests/test_cli_certificate.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 71,
+      "id": "RBCO-134",
+      "title": "ErdÅ‘s-RÃ©nyi and BarabÃ¡si-Albert families",
+      "commit": "ef5e21df9f99c879429e481abf09660c9b2daaf6",
+      "recorded_commit": "ef5e21d",
+      "subject": null,
+      "acceptance": "0% leaves only the vault edges, 100% is complete both ways, BA has n-1 base edges, and an over-limit graph is rejected",
+      "evidence_paths": [
+        "src/rbco/command_center/scenarios.py",
+        "src/rbco/scenarios/__init__.py",
+        "src/rbco/scenarios/generators.py",
+        "tests/test_scenarios/test_random_families.py"
+      ],
+      "test_paths": [
+        "tests/test_scenarios/test_random_families.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 72,
+      "id": "RBCO-135",
+      "title": "Watts-Strogatz and stochastic-block families",
+      "commit": "6ad800b285b0fc50ee099a1824c19c18d297e098",
+      "recorded_commit": "6ad800b",
+      "subject": null,
+      "acceptance": "zero rewiring keeps the ring, rewiring keeps the edge count, one block is complete, and a zero-probability graph has only vault edges",
+      "evidence_paths": [
+        "src/rbco/command_center/scenarios.py",
+        "src/rbco/scenarios/__init__.py",
+        "src/rbco/scenarios/generators.py",
+        "tests/test_scenarios/test_ring_block_families.py"
+      ],
+      "test_paths": [
+        "tests/test_scenarios/test_ring_block_families.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 73,
+      "id": "RBCO-136",
+      "title": "Degree, betweenness and PageRank for one snapshot",
+      "commit": "c599496f3bfc24c8cba30842feaf31cdf3e58009",
+      "recorded_commit": "c599496",
+      "subject": null,
+      "acceptance": "path and triangle fixtures match hand-computed values; betweenness is exact; dangling PageRank mass sums to one",
+      "evidence_paths": [
+        "src/rbco/graphs/centrality.py",
+        "tests/test_graphs/__init__.py",
+        "tests/test_graphs/test_centrality.py"
+      ],
+      "test_paths": [
+        "tests/test_graphs/__init__.py",
+        "tests/test_graphs/test_centrality.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 74,
+      "id": "RBCO-137",
+      "title": "Random, centrality and worst-case foothold choice",
+      "commit": "3b028c535124adb01079e486fec23dd1f247fcb9",
+      "recorded_commit": "3b028c5",
+      "subject": null,
+      "acceptance": "the same seed repeats, the size is respected, and the worst case certifies at least as high as the central choice",
+      "evidence_paths": [
+        "src/rbco/attackers.py",
+        "tests/test_attackers.py"
+      ],
+      "test_paths": [
+        "tests/test_attackers.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 75,
+      "id": "RBCO-138",
+      "title": "`rbco run --attacker` with the choice in the manifest",
+      "commit": "e40c8d23e6596f4c16d2e41633aec87a0d28ad29",
+      "recorded_commit": "e40c8d2",
+      "subject": null,
+      "acceptance": "the chosen set becomes the initial state and a stored bound moves on a two-wide fanout; the default writes no extra manifest keys and still replays; an unknown strategy exits 2",
+      "evidence_paths": [
+        "src/rbco/attackers.py",
+        "src/rbco/cli.py",
+        "src/rbco/experiments/replay.py",
+        "src/rbco/experiments/runner.py",
+        "src/rbco/experiments/validation.py",
+        "tests/test_attackers.py",
+        "tests/test_cli_attacker.py"
+      ],
+      "test_paths": [
+        "tests/test_attackers.py",
+        "tests/test_cli_attacker.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 76,
+      "id": "RBCO-139",
+      "title": "Walk union bound with its derivation",
+      "commit": "d0e3775179704b7ada0a2224a4939813d452303d",
+      "recorded_commit": "d0e3775",
+      "subject": null,
+      "acceptance": "the bound dominates the exact nominal risk, the all-upper risk and the certified lower bound on five fixtures; it equals the risk on a single walk; a revoked grant removes the walk; a cycle stays finite",
+      "evidence_paths": [
+        "src/rbco/risk/__init__.py",
+        "src/rbco/risk/walk_bound.py",
+        "tests/test_risk/test_walk_bound.py"
+      ],
+      "test_paths": [
+        "tests/test_risk/test_walk_bound.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 77,
+      "id": "RBCO-140",
+      "title": "B2 centrality-hardening baseline with a revoked central-grant floor",
+      "commit": "c547a16b0ed6a22d6c736617de1dc95bcb69bd8e",
+      "recorded_commit": "c547a16",
+      "subject": null,
+      "acceptance": "the baseline revokes the grants that touch the top-k central nodes and its certified bound is reported like the others",
+      "evidence_paths": [
+        "src/rbco/baselines/__init__.py",
+        "src/rbco/baselines/centrality_hardening.py",
+        "src/rbco/baselines/comparison.py",
+        "tests/test_baselines/test_centrality_hardening.py"
+      ],
+      "test_paths": [
+        "tests/test_baselines/test_centrality_hardening.py"
+      ],
+      "state": "accepted",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+    },
+    {
+      "ordinal": 78,
+      "id": "RBCO-141",
+      "title": "B5 static-robust baseline",
+      "commit": "4341bbbc7214d44bb818e7656bfd62cd0822d8ea",
+      "recorded_commit": "4341bbb",
+      "subject": null,
+      "acceptance": "one schedule is certified once and reported as the no-receding-horizon variant; its result differs from the static row",
+      "evidence_paths": [
+        "src/rbco/baselines/__init__.py",
+        "src/rbco/baselines/comparison.py",
+        "tests/test_baselines/test_greedy_budgeted.py"
+      ],
+      "test_paths": [
+        "tests/test_baselines/test_greedy_budgeted.py"
+      ],
+      "state": "reopened",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md",
+      "audit_reason": "B5 static-robust is explicitly unimplemented in the current registry."
+    },
+    {
+      "ordinal": 79,
+      "id": "RBCO-142",
+      "title": "B4 sample-average baseline on one fixture",
+      "commit": "5450f3c6d15d9d974dd4722edd53b423dc72ca96",
+      "recorded_commit": "5450f3c",
+      "subject": null,
+      "acceptance": "a seeded sample gives a value that is strictly above the static nominal risk and repeats exactly",
+      "evidence_paths": [
+        "src/rbco/baselines/__init__.py",
+        "src/rbco/baselines/comparison.py",
+        "tests/test_baselines/test_sample_average.py"
+      ],
+      "test_paths": [
+        "tests/test_baselines/test_sample_average.py"
+      ],
+      "state": "reopened",
+      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md",
+      "audit_reason": "The deleted B4 sample-average test showed a static schedule; no B4 optimizer is registered."
+    },
+    {
+      "ordinal": 80,
+      "id": "RBCO-143",
+      "eb_id": "EB-44",
+      "title": "Baseline registry with the brief labels",
+      "commit": "074cff4bf03e3fd338934861dcfb49de4d5d71a1",
+      "recorded_commit": null,
+      "subject": null,
+      "acceptance": "`rbco baselines` lists B1-B6 and the proposed method, and every label maps to a stored method name",
+      "evidence_paths": [
+        "src/rbco/baselines/centrality_hardening.py",
+        "src/rbco/baselines/command.py"
+      ],
+      "test_paths": [
+        "tests/test_cli/test_baselines_command.py"
+      ],
+      "state": "in_progress",
+      "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
+      "historical_backlog_state": "queued"
+    },
+    {
+      "ordinal": 81,
+      "id": "RBCO-144",
+      "eb_id": "EB-45",
+      "title": "Receding-horizon reallocation",
+      "commit": null,
+      "recorded_commit": null,
+      "subject": null,
+      "acceptance": "each step chooses from the current candidates, applies the choice, and reports the trajectory; an infeasible step is reported, never silent",
+      "evidence_paths": [],
+      "test_paths": [],
+      "state": "queued",
+      "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
+      "historical_backlog_state": "queued"
+    },
+    {
+      "ordinal": 82,
+      "id": "RBCO-145",
+      "eb_id": "EB-46",
+      "title": "Event log for reallocation steps",
+      "commit": null,
+      "recorded_commit": null,
+      "subject": null,
+      "acceptance": "the JSONL log records step, grants, revocations and the accepted risk; a reader returns the same events; a corrupt line is rejected",
+      "evidence_paths": [],
+      "test_paths": [],
+      "state": "queued",
+      "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
+      "historical_backlog_state": "queued"
+    },
+    {
+      "ordinal": 83,
+      "id": "RBCO-146",
+      "eb_id": "EB-47",
+      "title": "Print the event log timeline",
+      "commit": null,
+      "recorded_commit": null,
+      "subject": null,
+      "acceptance": "`rbco trace --file` prints one line per step with grants and risk; a missing file exits 2",
+      "evidence_paths": [],
+      "test_paths": [],
+      "state": "queued",
+      "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
+      "historical_backlog_state": "queued"
+    },
+    {
+      "ordinal": 84,
+      "id": "RBCO-147",
+      "eb_id": "EB-48",
+      "title": "Run configuration file",
+      "commit": null,
+      "recorded_commit": null,
+      "subject": null,
+      "acceptance": "`rbco run --config` reads a validated JSON grid, rejects an unknown key, and stores the file digest in the manifest",
+      "evidence_paths": [],
+      "test_paths": [],
+      "state": "queued",
+      "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
+      "historical_backlog_state": "queued"
+    },
+    {
+      "ordinal": 85,
+      "id": "RBCO-148",
+      "eb_id": "EB-49",
+      "title": "Reporting and asset commands",
+      "commit": null,
+      "recorded_commit": null,
+      "subject": null,
+      "acceptance": "`rbco report` writes the Markdown report and `rbco assets` rebuilds the figure, table and budget curve; a missing results file exits 2",
+      "evidence_paths": [],
+      "test_paths": [],
+      "state": "queued",
+      "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
+      "historical_backlog_state": "queued"
+    },
+    {
+      "ordinal": 86,
+      "id": "RBCO-149",
+      "eb_id": "EB-50",
+      "title": "Report and validation routes",
+      "commit": null,
+      "recorded_commit": null,
+      "subject": null,
+      "acceptance": "`/api/runs/<id>/report` returns Markdown and `/api/runs/<id>/validation` returns the issues; a doctored file names the row; an unknown run gives 404",
+      "evidence_paths": [],
+      "test_paths": [],
+      "state": "queued",
+      "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
+      "historical_backlog_state": "queued"
+    },
+    {
+      "ordinal": 87,
+      "id": "RBCO-150",
+      "eb_id": "EB-51",
+      "title": "3D graph explorer",
+      "commit": null,
+      "recorded_commit": null,
+      "subject": null,
+      "acceptance": "the served page holds a canvas view driven by `/api/scenarios/<family>`; the projection returns finite screen points for every node; the asset loads without a network call",
+      "evidence_paths": [],
+      "test_paths": [],
+      "state": "queued",
+      "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
+      "historical_backlog_state": "queued"
+    },
+    {
+      "ordinal": 88,
+      "id": "RBCO-151",
+      "eb_id": "EB-52",
+      "title": "Attacker choice in the API",
+      "commit": null,
+      "recorded_commit": null,
+      "subject": null,
+      "acceptance": "`/api/scenarios/<family>?attacker=` returns the chosen foothold set; an unknown attacker gives 400; the defaults stay unchanged",
+      "evidence_paths": [],
+      "test_paths": [],
+      "state": "queued",
+      "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
+      "historical_backlog_state": "queued"
+    },
+    {
+      "ordinal": 89,
+      "id": "RBCO-152",
+      "eb_id": "EB-53",
+      "title": "Pinned deployment",
+      "commit": null,
+      "recorded_commit": null,
+      "subject": null,
+      "acceptance": "a Dockerfile and compose file pin Python and the one dependency; a health check calls `/api/health`; the files pass the repository checks",
+      "evidence_paths": [],
+      "test_paths": [],
+      "state": "queued",
+      "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
+      "historical_backlog_state": "queued"
+    },
+    {
+      "ordinal": 90,
+      "id": "RBCO-153",
+      "eb_id": "EB-54",
+      "title": "Reproducibility bundle",
+      "commit": null,
+      "recorded_commit": null,
+      "subject": null,
+      "acceptance": "`rbco bundle --run --out` writes the manifest, report, figures and a checksum index; the index verifies every file; a missing run exits 2",
+      "evidence_paths": [],
+      "test_paths": [],
+      "state": "queued",
+      "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
+      "historical_backlog_state": "queued"
+    }
+  ]
+}

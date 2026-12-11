@@ -1,0 +1,23 @@
+{
+  "schema": "rbco.reference-bundle.v1",
+  "brief": {
+    "path": "docs/reference/source/RBCO_Risk_Bounded_Capability_Reallocation_Project_Brief.pdf",
+    "sha256": "656c062904f2e46129dd1150a3b8bb23adaaf37a9a8e67a0a8e18fc2cd0970fe",
+    "pages": 2
+  },
+  "target_diagrams": [
+    {"path": "docs/reference/target_diagrams/01_system_architecture.png", "sha256": "3886e9bc8d4516286e0080456f948f1d8c8222ee13bf61907773cb22605f246d"},
+    {"path": "docs/reference/target_diagrams/02_math_model.png", "sha256": "a7c3eb15621649ab1e145b8745fddfca4253da8f5dbfbc2b51f0d92b50000d2d"},
+    {"path": "docs/reference/target_diagrams/03_algorithm_loop.png", "sha256": "c392cf90aa1430321237086153cd93ba7c4824d6dc0bbe84c588a27d980c30e8"},
+    {"path": "docs/reference/target_diagrams/04_experiment_program.png", "sha256": "3ca0d7648bb03f644dbfddf26526e29044331f4c5428d0807620fddc6b4b30bc"},
+    {"path": "docs/reference/target_diagrams/05_ui_live_ops.png", "sha256": "3f1c338dbcc929ceef77d57f77f8a2c058d0a9a979e9738a8fb3d3fd4f7adb1e"},
+    {"path": "docs/reference/target_diagrams/06_ui_whatif_certificate.png", "sha256": "006938be9e8b82c9067afa09353b0e9e12d1020f9406b5d53d806982da1953c9"},
+    {"path": "docs/reference/target_diagrams/07_data_storage_plan.png", "sha256": "0fe632c7c0539014026ea9c3cf4384960e532496b0a1f0a329f7a43264128ed2"},
+    {"path": "docs/reference/target_diagrams/08_repo_milestones_gates.png", "sha256": "cf7d7511a30c31945b9026f60375d253662f819bc6cad7be52888e27b6ecf5e9"}
+  ],
+  "verification": {
+    "pdf_text_extraction": "Poppler pdftotext -layout; extraction used for navigation only",
+    "pdf_visual_review": "Both pages rendered with pdftoppm and visually inspected",
+    "source_disclaimer": "The source PDF is present. Mathematical claims in the cached-extraction WP1 review remain pending proof-level revalidation."
+  }
+}
