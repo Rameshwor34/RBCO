@@ -9,16 +9,23 @@ the manifest records its SHA-256 and the hashes of all eight diagrams.
 [`SPECIFICATION_GAP_MAP.md`](../reference/SPECIFICATION_GAP_MAP.md) records
 the PDF-to-code and diagram-to-code comparison.
 
+## WP1 source review completed
+
+`docs/research/WP1_PROOF_OBLIGATION_REVIEW.md` was replaced after a
+page-rendered review of the actual two-page PDF. The review maps its source
+references to PDF §§4–6 and records conditional proofs, source limits, and an
+explicit fallback for the under-specified full allocation-hardness claim.
+The expanded §§20–21 in the repository's propagation model are identified as
+repository-authored formalization, not sections of the source PDF.
+
 ## Cached-extraction markers still active
 
-This artifact was drafted from the cached extraction and has not yet
-been reconciled with the supplied PDF. The original PDF's presence alone does
-not clear these warnings.
+The original PDF's presence does not validate pilot measurements made before
+it was supplied. The remaining active cached-source disclaimer is:
 
 | Location | Why the warning remains | Required action |
 |---|---|---|
-| `docs/research/WP1_PROOF_OBLIGATION_REVIEW.md` | Proof labels cite sections 16, 20.3–20.4, and 21.5 that do not exist in the supplied two-page brief. | After the user's xhigh switch, compare each proof obligation to PDF §§5–6 and determine whether it is in scope, partial, or not specified. Do not attempt a proof at High. |
-| `docs/development/STORAGE_PILOT_AUDIT.md` | It preserves the pilot's source disclaimer because the measurement artifacts were created from cached extraction before the PDF was supplied. | Keep the warning attached to the pilot; replace only with a new source-verified, approved storage pilot. |
+| `docs/development/STORAGE_PILOT_AUDIT.md` and its linked pilot artifacts | Measurements were created from cached extraction before the source PDF was supplied; the run also uses a pilot-only approximation. | Keep `cached-extraction-source` and `pilot-approximation` labels attached. Replace the claim only with a source-verified, approved serialized-chunk pilot. |
 
 ## Historical or ignored artifacts
 

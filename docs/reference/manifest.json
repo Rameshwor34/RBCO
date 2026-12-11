@@ -18,6 +18,6 @@
   "verification": {
     "pdf_text_extraction": "Poppler pdftotext -layout; extraction used for navigation only",
     "pdf_visual_review": "Both pages rendered with pdftoppm and visually inspected",
-    "source_disclaimer": "The source PDF is present. Mathematical claims in the cached-extraction WP1 review remain pending proof-level revalidation."
+    "source_disclaimer": "The source PDF is present and WP1 proof obligations were reconciled in a rendered review. The historical storage pilot remains labeled as cached-extraction-source and pilot-approximation."
   }
 }

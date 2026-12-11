@@ -8,6 +8,13 @@
 
 **Validation status:** Every claim in the implemented sections is exercised by the repository test suite, which runs with `python -m unittest discover -s tests` from an editable install. The milestone ledger records the test count at each stage; see the robust-optimization design record for the audit's specific commands and limits.
 
+**Source alignment:** This repository document expands and formalizes parts
+of the supplied two-page brief. Its local section numbering, including
+Sections 20–21, is not PDF section numbering. The PDF-to-repository mapping
+and the source-verified proof review are in
+`docs/reference/SPECIFICATION_GAP_MAP.md` and
+`docs/research/WP1_PROOF_OBLIGATION_REVIEW.md`.
+
 ---
 
 ## 1. Purpose and scope
