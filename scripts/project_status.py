@@ -325,7 +325,7 @@ def render_status(snapshot: dict[str, object]) -> str:
         _test_line(snapshot), "",
         milestone_ledger_line(snapshot), "",
         reference_bundle_line(),
-        "Proof-level source reconciliation is tracked in `docs/development/SPEC_SOURCE_REVALIDATION.md`; its pending xhigh review is not represented as closed here.", "",
+        "The source-verified WP1 proof-obligation review and its conditional results are documented in `docs/research/WP1_PROOF_OBLIGATION_REVIEW.md`; the remaining source-provenance checklist is in `docs/development/SPEC_SOURCE_REVALIDATION.md`.", "",
         "## DONE", "",
         "### Verified repository work by work package", "",
     ]
