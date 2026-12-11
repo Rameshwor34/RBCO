@@ -46,18 +46,6 @@ from rbco.uncertainty.types import (
 
 CAPABILITY_ID = "invoke"
 
-SCENARIO_FAMILIES = (
-    "chain",
-    "fanout",
-    "layered",
-    "mesh",
-    "erdos-renyi",
-    "barabasi-albert",
-    "watts-strogatz",
-    "stochastic-block",
-)
-
-
 @dataclass(frozen=True, slots=True)
 class Scenario:
     """One complete, validated evaluation input.
@@ -786,29 +774,31 @@ def mesh_scenario(
     )
 
 
+SCENARIO_BUILDERS = {
+    "chain": chain_scenario,
+    "fanout": fanout_scenario,
+    "layered": layered_scenario,
+    "mesh": mesh_scenario,
+    "erdos-renyi": erdos_renyi_scenario,
+    "barabasi-albert": barabasi_albert_scenario,
+    "watts-strogatz": watts_strogatz_scenario,
+    "stochastic-block": stochastic_block_scenario,
+}
+SCENARIO_FAMILIES = tuple(SCENARIO_BUILDERS)
+
+
 def build_scenario(family: str, seed: int = 0, **parameters: int) -> Scenario:
     """Build a scenario by family name, forwarding the family parameters."""
 
     if not isinstance(family, str):
         raise TypeError("family must be a string.")
 
-    builders = {
-        "chain": chain_scenario,
-        "fanout": fanout_scenario,
-        "layered": layered_scenario,
-        "mesh": mesh_scenario,
-        "erdos-renyi": erdos_renyi_scenario,
-        "barabasi-albert": barabasi_albert_scenario,
-        "watts-strogatz": watts_strogatz_scenario,
-        "stochastic-block": stochastic_block_scenario,
-    }
-
     try:
-        builder = builders[family]
+        builder = SCENARIO_BUILDERS[family]
     except KeyError as exc:
         raise ValueError(
             f"Unknown scenario family: {family!r}. "
-            f"Known families: {sorted(builders)!r}."
+            f"Known families: {sorted(SCENARIO_BUILDERS)!r}."
         ) from exc
 
     return builder(seed=seed, **parameters)

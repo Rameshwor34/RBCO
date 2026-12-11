@@ -8,6 +8,7 @@ arguments. A test that calls ``main`` directly would pass even if
 
 from __future__ import annotations
 
+import hashlib
 import json
 from fractions import Fraction
 from pathlib import Path
@@ -139,6 +140,84 @@ class TestRunCommand(unittest.TestCase):
         lines = [line for line in completed.stderr.splitlines() if line]
         self.assertEqual(len(lines), 1)
         self.assertTrue(lines[0].startswith("ERROR "))
+
+    def test_a_config_file_runs_the_grid_and_binds_its_digest(self):
+        config_path = Path(self._temporary.name) / "grid.json"
+        config_bytes = (
+            json.dumps(
+                {
+                    "families": ["chain"],
+                    "seeds": [0],
+                    "family_parameters": {"chain": {"length": 2}},
+                    "absolute_tolerance": "1/64",
+                },
+                indent=2,
+            )
+            + "\n"
+        ).encode("utf-8")
+        config_path.write_bytes(config_bytes)
+
+        completed = run_cli(
+            "run", "--config", str(config_path), "--out", str(self.out)
+        )
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("cells total=1 run=1 skipped=0", completed.stdout)
+        digest = hashlib.sha256(config_bytes).hexdigest()
+        self.assertIn(f"config sha256 {digest}", completed.stdout)
+        manifest = json.loads((self.out / MANIFEST_NAME).read_text(encoding="utf-8"))
+        self.assertEqual(manifest["config_file_sha256"], digest)
+        validation = run_cli("validate", "--run", str(self.out))
+        self.assertEqual(validation.returncode, 0, validation.stderr)
+        self.assertIn("manifest cells 1 valid", validation.stdout)
+
+        resumed = run_cli(
+            "run", "--config", str(config_path), "--out", str(self.out)
+        )
+        self.assertEqual(resumed.returncode, 0, resumed.stderr)
+        self.assertIn("run=0 skipped=1", resumed.stdout)
+
+        config_path.write_bytes(config_bytes + b" ")
+        changed_source = run_cli(
+            "run", "--config", str(config_path), "--out", str(self.out)
+        )
+        self.assertEqual(changed_source.returncode, 2)
+        self.assertIn("config_file_sha256", changed_source.stderr)
+
+    def test_a_config_file_rejects_unknown_keys_before_creating_output(self):
+        config_path = Path(self._temporary.name) / "invalid.json"
+        config_path.write_text(
+            '{"families":["chain"],"seeds":[0],"unknown":true}',
+            encoding="utf-8",
+        )
+
+        completed = run_cli(
+            "run", "--config", str(config_path), "--out", str(self.out)
+        )
+
+        self.assertEqual(completed.returncode, 2)
+        self.assertIn("unknown grid config key", completed.stderr)
+        self.assertFalse(self.out.exists())
+
+    def test_a_config_file_cannot_be_combined_with_inline_grid_options(self):
+        config_path = Path(self._temporary.name) / "grid.json"
+        config_path.write_text(
+            '{"families":["chain"],"seeds":[0]}', encoding="utf-8"
+        )
+
+        completed = run_cli(
+            "run",
+            "--config",
+            str(config_path),
+            "--families",
+            "chain",
+            "--out",
+            str(self.out),
+        )
+
+        self.assertEqual(completed.returncode, 2)
+        self.assertIn("cannot be combined", completed.stderr)
+        self.assertFalse(self.out.exists())
 
     def test_a_bad_tolerance_is_a_usage_error(self):
         completed = run_cli(

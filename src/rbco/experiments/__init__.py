@@ -46,6 +46,7 @@ from rbco.experiments.runner import (
     problem_for_scenario,
     read_results,
 )
+from rbco.experiments.config import load_grid_config
 
 __all__ = [
     "CSV_FIELDS",
@@ -86,4 +87,5 @@ __all__ = [
     "parse_fraction",
     "summarize_methods",
     "summarize_run",
+    "load_grid_config",
 ]

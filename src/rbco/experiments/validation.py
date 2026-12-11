@@ -337,6 +337,20 @@ def _validate_v2_provenance(
     elif isinstance(config, dict) and config_sha256(config) != recorded_config_hash:
         issues.append(_manifest_issue("config_sha256", "does not match the canonical config"))
 
+    if "config_file_sha256" in payload:
+        config_file_hash = payload["config_file_sha256"]
+        if (
+            not isinstance(config_file_hash, str)
+            or len(config_file_hash) != 64
+            or any(character not in "0123456789abcdef" for character in config_file_hash)
+        ):
+            issues.append(
+                _manifest_issue(
+                    "config_file_sha256",
+                    "must be a 64-character SHA-256 hex digest",
+                )
+            )
+
     seeds = payload.get("seeds")
     config_seeds = config.get("seeds") if isinstance(config, dict) else None
     valid_seeds = (

@@ -4,6 +4,7 @@ Thirteen commands, each a thin layer over a module that already has tests:
 
 - ``info``    report the version, the commit and the numeric backend;
 - ``run``     run a resumable experiment grid and print where it wrote;
+  ``--config`` loads a strict JSON grid and records its exact file digest;
   ``--attacker`` selects the initial foothold set and records it;
 - ``replay``  recompute one stored cell and compare it to the stored row;
 - ``validate``check the manifest and the rows of a stored run;
@@ -108,27 +109,62 @@ def _fraction(text: str) -> Fraction:
 
 
 def _run(arguments: argparse.Namespace) -> int:
-    families = tuple(
-        name.strip() for name in arguments.families.split(",") if name.strip()
-    )
-    seeds = tuple(
-        int(value) for value in arguments.seeds.split(",") if value.strip()
-    )
-
-    if not families:
-        print("ERROR at least one family is required.", file=sys.stderr)
-        return 2
-
     try:
-        config = GridConfig(
-            families=families,
-            seeds=seeds,
-            absolute_tolerance=arguments.tolerance,
-            attacker=arguments.attacker,
-            attacker_size=arguments.attacker_size,
-            attacker_seed=arguments.attacker_seed,
+        inline_options = (
+            arguments.families,
+            arguments.seeds,
+            arguments.tolerance,
+            arguments.attacker,
+            arguments.attacker_size,
+            arguments.attacker_seed,
         )
-        summary = execute(config, arguments.out)
+        config_file_sha256 = None
+        if arguments.config is not None:
+            if any(value is not None for value in inline_options):
+                raise ValueError("--config cannot be combined with inline grid options")
+            from rbco.experiments.config import load_grid_config
+
+            config, config_file_sha256 = load_grid_config(arguments.config)
+        else:
+            family_names = (
+                "chain" if arguments.families is None else arguments.families
+            )
+            seed_values = "0" if arguments.seeds is None else arguments.seeds
+            families = tuple(
+                name.strip()
+                for name in family_names.split(",")
+                if name.strip()
+            )
+            seeds = tuple(
+                int(value)
+                for value in seed_values.split(",")
+                if value.strip()
+            )
+            config = GridConfig(
+                families=families,
+                seeds=seeds,
+                absolute_tolerance=(
+                    Fraction(1, 64)
+                    if arguments.tolerance is None
+                    else arguments.tolerance
+                ),
+                attacker=(
+                    DEFAULT_ATTACKER
+                    if arguments.attacker is None
+                    else arguments.attacker
+                ),
+                attacker_size=(
+                    1 if arguments.attacker_size is None else arguments.attacker_size
+                ),
+                attacker_seed=(
+                    0 if arguments.attacker_seed is None else arguments.attacker_seed
+                ),
+            )
+        summary = execute(
+            config,
+            arguments.out,
+            config_file_sha256=config_file_sha256,
+        )
     except (TypeError, ValueError, OSError) as error:
         print(f"ERROR {error}", file=sys.stderr)
         return 2
@@ -142,11 +178,14 @@ def _run(arguments: argparse.Namespace) -> int:
     print(f"results {summary.results_path}")
     print(f"commit {summary.manifest['commit']}")
 
-    if arguments.attacker != DEFAULT_ATTACKER:
+    if config_file_sha256 is not None:
+        print(f"config sha256 {config_file_sha256}")
+
+    if config.attacker != DEFAULT_ATTACKER:
         print(
-            f"attacker {arguments.attacker} "
-            f"size={arguments.attacker_size} "
-            f"seed={arguments.attacker_seed}"
+            f"attacker {config.attacker} "
+            f"size={config.attacker_size} "
+            f"seed={config.attacker_seed}"
         )
 
     for fingerprint, choice in sorted(summary.footholds.items()):
@@ -546,25 +585,30 @@ def build_parser() -> argparse.ArgumentParser:
         help="run a resumable experiment grid",
     )
     run.add_argument(
+        "--config",
+        default=None,
+        help="JSON grid configuration file (exclusive with inline grid options)",
+    )
+    run.add_argument(
         "--families",
-        default="chain",
+        default=None,
         help="comma-separated scenario families (default: chain)",
     )
     run.add_argument(
         "--seeds",
-        default="0",
+        default=None,
         help="comma-separated integer seeds (default: 0)",
     )
     run.add_argument(
         "--tolerance",
         type=_fraction,
-        default=Fraction(1, 64),
+        default=None,
         help="certified gap tolerance as a fraction (default: 1/64)",
     )
     run.add_argument(
         "--attacker",
         choices=ATTACKER_MODES,
-        default=DEFAULT_ATTACKER,
+        default=None,
         help=(
             "initial foothold strategy: none keeps the generator's set "
             f"(default: {DEFAULT_ATTACKER})"
@@ -573,13 +617,13 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--attacker-size",
         type=int,
-        default=1,
+        default=None,
         help="number of initial footholds (default: 1)",
     )
     run.add_argument(
         "--attacker-seed",
         type=int,
-        default=0,
+        default=None,
         help="seed for the random strategy (default: 0)",
     )
     run.add_argument(

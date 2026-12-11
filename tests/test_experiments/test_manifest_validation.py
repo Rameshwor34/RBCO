@@ -18,6 +18,7 @@ from rbco.experiments import (
     execute,
     validate_manifest,
 )
+from rbco.experiments.runner import provenance_sha256
 
 
 def run_cli(*arguments: str) -> subprocess.CompletedProcess:
@@ -82,6 +83,21 @@ class TestManifestValidation(unittest.TestCase):
         report = validate_manifest(self.manifest)
 
         self.assertIn("config_sha256", {issue.field for issue in report.issues})
+
+    def test_optional_source_config_digest_is_format_checked_and_provenance_bound(self):
+        payload = self._payload()
+        payload["config_file_sha256"] = "a" * 64
+        payload["provenance_sha256"] = provenance_sha256(payload)
+        self._write(payload)
+
+        report = validate_manifest(self.manifest)
+        self.assertTrue(report.ok, report.issues)
+
+        payload["config_file_sha256"] = "g" * 64
+        payload["provenance_sha256"] = provenance_sha256(payload)
+        self._write(payload)
+        report = validate_manifest(self.manifest)
+        self.assertIn("config_file_sha256", {issue.field for issue in report.issues})
 
     def test_a_missing_manifest_is_an_error(self):
         with self.assertRaises(FileNotFoundError):

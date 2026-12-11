@@ -129,7 +129,28 @@ python -m venv .venv
 # .venv/bin/python -m pip install -e .          # POSIX
 ```
 
-## 6. Command-line reports and assets
+## 6. Command-line runs, reports, and assets
+
+`rbco run --config` reads a strict JSON grid. `families` and `seeds` are
+required; `family_parameters`, `absolute_tolerance` (a rational string), and
+attacker settings are optional. Unknown keys and duplicate JSON keys are
+rejected before a run directory is created. The manifest stores the SHA-256
+of the exact config file bytes and includes it in the run provenance digest.
+
+For example, `experiment-grid.json` can contain:
+
+```json
+{
+  "families": ["chain"],
+  "seeds": [0],
+  "family_parameters": {"chain": {"length": 2}},
+  "absolute_tolerance": "1/64"
+}
+```
+
+```bash
+rbco run --config experiment-grid.json --out experiments/results/config-run
+```
 
 `rbco report` writes a Markdown report from a run's stored manifest and
 `results.csv`. By default, it saves `report.md` in that run directory. The

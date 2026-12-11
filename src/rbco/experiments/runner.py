@@ -321,7 +321,10 @@ def config_sha256(config: Mapping[str, Any]) -> str:
 
 def provenance_sha256(manifest: Mapping[str, Any]) -> str:
     """Hash the run identity and runtime details bound to its result rows."""
-    return _canonical_sha256({key: manifest[key] for key in PROVENANCE_FIELDS})
+    fields = {key: manifest[key] for key in PROVENANCE_FIELDS}
+    if "config_file_sha256" in manifest:
+        fields["config_file_sha256"] = manifest["config_file_sha256"]
+    return _canonical_sha256(fields)
 
 
 def solver_versions(package_version: str) -> dict[str, Any]:
@@ -450,11 +453,22 @@ def _problem_for(scenario: Scenario) -> ReallocationProblem:
 def execute(
     config: GridConfig,
     output_directory: str | Path,
+    *,
+    config_file_sha256: str | None = None,
 ) -> RunSummary:
     """Run every unfinished cell of the grid and return what happened."""
 
     if not isinstance(config, GridConfig):
         raise TypeError("config must be a GridConfig.")
+    if config_file_sha256 is not None and (
+        not isinstance(config_file_sha256, str)
+        or len(config_file_sha256) != 64
+        or any(
+            character not in "0123456789abcdef"
+            for character in config_file_sha256
+        )
+    ):
+        raise ValueError("config_file_sha256 must be a SHA-256 hex digest.")
 
     directory = Path(output_directory)
     directory.mkdir(parents=True, exist_ok=True)
@@ -485,6 +499,8 @@ def execute(
         "results_path": str(results_path),
         "manifest_path": str(manifest_path),
     }
+    if config_file_sha256 is not None:
+        manifest["config_file_sha256"] = config_file_sha256
     manifest["provenance_sha256"] = provenance_sha256(manifest)
 
     previous_footholds: dict[str, Any] = {}
@@ -510,9 +526,13 @@ def execute(
                 "its declared configuration. Use a new directory."
             )
 
+        provenance_fields = [*PROVENANCE_FIELDS, "provenance_sha256"]
+        if "config_file_sha256" in previous or "config_file_sha256" in manifest:
+            provenance_fields.append("config_file_sha256")
         changed_provenance = [
-            key for key in (*PROVENANCE_FIELDS, "provenance_sha256")
-            if previous.get(key) != manifest[key]
+            key
+            for key in provenance_fields
+            if previous.get(key) != manifest.get(key)
         ]
         if changed_provenance:
             raise ValueError(
