@@ -18,6 +18,7 @@ not clear these warnings.
 | Location | Why the warning remains | Required action |
 |---|---|---|
 | `docs/research/WP1_PROOF_OBLIGATION_REVIEW.md` | Proof labels cite sections 16, 20.3–20.4, and 21.5 that do not exist in the supplied two-page brief. | After the user's xhigh switch, compare each proof obligation to PDF §§5–6 and determine whether it is in scope, partial, or not specified. Do not attempt a proof at High. |
+| `docs/development/STORAGE_PILOT_AUDIT.md` | It preserves the pilot's source disclaimer because the measurement artifacts were created from cached extraction before the PDF was supplied. | Keep the warning attached to the pilot; replace only with a new source-verified, approved storage pilot. |
 
 ## Historical or ignored artifacts
 

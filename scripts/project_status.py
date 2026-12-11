@@ -68,6 +68,7 @@ WORK_PACKAGES = {
 }
 
 BACKLOG = (
+    ("P3 Storage", "The current pilot measures only summary CSV/manifest bytes, not the planned corpus. Build and measure a representative serialized chunk, apply the 40% deviation stop against 45 GB, and obtain escalation confirmation before bulk generation if out of tolerance."),
     ("WP1", "Close proof obligations and model-validation gaps; complete prior-work survey before making novelty claims."),
     ("WP2", "Validate M1 fidelity and probability calibration; document limits and retain model-conditional labels."),
     ("WP3", "After WP1 closes, implement and validate the PDF §6 MILP/cut loop and critical-task fallback. Do not infer a cross-horizon guarantee."),

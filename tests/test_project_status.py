@@ -52,6 +52,7 @@ class TestReferenceBundle(unittest.TestCase):
         self.assertIn("Programme ledger (90)", report)
         self.assertIn("B4 and B5 have been reopened", report)
         self.assertIn("does not rerun each historical milestone probe", report)
+        self.assertIn("P3 Storage", report)
         self.assertIn("Last committed implementation revision", report)
         self.assertNotIn("Git HEAD at generation", report)
         self.assertNotIn("canonical project brief PDF was not found", report)
