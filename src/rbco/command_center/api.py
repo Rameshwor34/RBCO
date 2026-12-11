@@ -1,9 +1,9 @@
 """A dependency-free JSON API over stored experiment runs.
 
 The command centre needs the same data in a browser that the experiment
-files already hold on disk. This module exposes that data as JSON without
-adding a web framework: a small request router with no sockets in it, and
-a thin HTTP server wrapper around the standard library.
+files already hold on disk. This module exposes run data as JSON and reports
+as Markdown without adding a web framework: a small request router with no
+sockets in it, and a thin HTTP server wrapper around the standard library.
 
 Every run is a directory that holds ``manifest.json`` and ``results.csv``,
 as written by :mod:`rbco.experiments`. A run identifier is the directory
@@ -330,6 +330,43 @@ def handle(store: RunStore, method: str, target: str) -> tuple[int, Any]:
                 return 200, {
                     "run_id": run_id,
                     "manifest": store.manifest(run_id),
+                }
+
+            if len(parts) == 5 and parts[4] == "report":
+                directory = store._run_directory(run_id)
+                from rbco.figures.report import run_report_markdown
+
+                return 200, {
+                    "content_type": "text/markdown; charset=utf-8",
+                    "text": run_report_markdown(directory / RESULTS_NAME),
+                }
+
+            if len(parts) == 5 and parts[4] == "validation":
+                directory = store._run_directory(run_id)
+                from rbco.experiments.validation import (
+                    validate_manifest,
+                    validate_results,
+                )
+
+                manifest_report = validate_manifest(directory / MANIFEST_NAME)
+                results_report = validate_results(directory / RESULTS_NAME)
+                issues = []
+
+                for source, report in (
+                    ("manifest", manifest_report),
+                    ("results", results_report),
+                ):
+                    for issue in report.issues:
+                        item = issue.as_dict()
+                        item["source"] = source
+                        issues.append(item)
+
+                return 200, {
+                    "run_id": run_id,
+                    "valid": not issues,
+                    "manifest_cells": manifest_report.rows,
+                    "result_rows": results_report.rows,
+                    "issues": issues,
                 }
 
             if len(parts) == 5 and parts[4] == "results":

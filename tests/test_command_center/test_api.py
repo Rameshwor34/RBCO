@@ -7,6 +7,7 @@ the real experiment runner into a temporary directory.
 
 from __future__ import annotations
 
+import csv
 from fractions import Fraction
 import json
 from pathlib import Path
@@ -14,7 +15,7 @@ import tempfile
 import unittest
 
 from rbco.command_center import RunStore, fixtures_query, handle, serve
-from rbco.experiments import GridConfig, execute
+from rbco.experiments import GridConfig, RESULTS_NAME, execute
 
 
 class CommandCenterTest(unittest.TestCase):
@@ -108,6 +109,48 @@ class TestRoutes(CommandCenterTest):
         self.assertLessEqual(entry["lower"], entry["mean"])
         self.assertGreaterEqual(entry["upper"], entry["mean"])
 
+    def test_report_route_returns_markdown(self):
+        status, payload = self.get("/api/runs/run-a/report")
+
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["content_type"], "text/markdown; charset=utf-8")
+        self.assertTrue(payload["text"].startswith("# Run report: run-a"))
+
+    def test_validation_route_returns_a_clean_result(self):
+        status, payload = self.get("/api/runs/run-a/validation")
+
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["valid"])
+        self.assertEqual(payload["manifest_cells"], 1)
+        self.assertEqual(payload["result_rows"], 5)
+        self.assertEqual(payload["issues"], [])
+
+    def test_validation_route_names_the_row_in_a_doctored_results_file(self):
+        results_path = self.root / "run-a" / RESULTS_NAME
+        with results_path.open("r", encoding="utf-8", newline="") as handle:
+            reader = csv.DictReader(handle)
+            fieldnames = reader.fieldnames
+            rows = list(reader)
+
+        rows[0]["upper_bound"] = "2/1"
+        with results_path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=fieldnames)
+            writer.writeheader()
+            writer.writerows(rows)
+
+        status, payload = self.get("/api/runs/run-a/validation")
+
+        self.assertEqual(status, 200)
+        self.assertFalse(payload["valid"])
+        self.assertTrue(
+            any(
+                issue["source"] == "results"
+                and issue["row"] == 1
+                and issue["field"] == "upper_bound"
+                for issue in payload["issues"]
+            )
+        )
+
     def test_the_payload_is_json_serialisable(self):
         for target in (
             "/api/health",
@@ -115,6 +158,8 @@ class TestRoutes(CommandCenterTest):
             "/api/runs/run-a",
             "/api/runs/run-a/results",
             "/api/runs/run-a/summary",
+            "/api/runs/run-a/report",
+            "/api/runs/run-a/validation",
         ):
             with self.subTest(target=target):
                 status, payload = self.get(target)
@@ -142,10 +187,15 @@ class TestErrors(CommandCenterTest):
         self.assertIn("No route", payload["error"])
 
     def test_an_unknown_run_is_a_404(self):
-        status, payload = self.get("/api/runs/absent")
-
-        self.assertEqual(status, 404)
-        self.assertIn("Unknown run", payload["error"])
+        for target in (
+            "/api/runs/absent",
+            "/api/runs/absent/report",
+            "/api/runs/absent/validation",
+        ):
+            with self.subTest(target=target):
+                status, payload = self.get(target)
+                self.assertEqual(status, 404)
+                self.assertIn("Unknown run", payload["error"])
 
     def test_a_path_traversal_cannot_escape_the_root(self):
         for target in (
