@@ -25,6 +25,12 @@ from rbco.baselines.centrality_hardening import (
     centrality_hardening_schedule,
     compare_with_hardening,
 )
+from rbco.baselines.static_robust import (
+    BASELINE_NAME as STATIC_ROBUST_BASELINE_NAME,
+    static_robust_candidates,
+    static_robust_result,
+    static_robust_schedule,
+)
 
 __all__ = [
     "BASELINE_NAMES",
@@ -43,4 +49,8 @@ __all__ = [
     "centrality_hardening_candidates",
     "centrality_hardening_schedule",
     "compare_with_hardening",
+    "STATIC_ROBUST_BASELINE_NAME",
+    "static_robust_candidates",
+    "static_robust_result",
+    "static_robust_schedule",
 ]

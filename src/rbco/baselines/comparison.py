@@ -70,6 +70,9 @@ class BaselineResult:
     polynomial: RobustRiskPolynomial
     certificate: RobustRiskOptimizationCertificate
     nominal_risk: Fraction
+    selection_objective: str = "rule"
+    selection_score: Fraction | None = None
+    selection_proven: bool | None = None
 
     @property
     def lower_bound(self) -> Fraction:
@@ -142,6 +145,13 @@ class BaselineComparison:
                 "lower_bound": pair(result.lower_bound),
                 "upper_bound": pair(result.upper_bound),
                 "status": result.certificate.status,
+                "selection_objective": result.selection_objective,
+                "selection_score": (
+                    pair(result.selection_score)
+                    if result.selection_score is not None
+                    else None
+                ),
+                "selection_proven": result.selection_proven,
                 "grants_per_transition": [
                     len(allocation.grants)
                     for allocation in result.schedule.allocations
