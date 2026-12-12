@@ -73,6 +73,10 @@ class BaselineResult:
     selection_objective: str = "rule"
     selection_score: Fraction | None = None
     selection_proven: bool | None = None
+    selection_sample_count: int | None = None
+    selection_seed: int | None = None
+    selection_alpha: Fraction | None = None
+    selection_sampling: str | None = None
 
     @property
     def lower_bound(self) -> Fraction:
@@ -152,6 +156,14 @@ class BaselineComparison:
                     else None
                 ),
                 "selection_proven": result.selection_proven,
+                "selection_sample_count": result.selection_sample_count,
+                "selection_seed": result.selection_seed,
+                "selection_sampling": result.selection_sampling,
+                "selection_alpha": (
+                    pair(result.selection_alpha)
+                    if result.selection_alpha is not None
+                    else None
+                ),
                 "grants_per_transition": [
                     len(allocation.grants)
                     for allocation in result.schedule.allocations

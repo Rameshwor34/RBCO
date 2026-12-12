@@ -31,6 +31,13 @@ from rbco.baselines.static_robust import (
     static_robust_result,
     static_robust_schedule,
 )
+from rbco.baselines.sample_average import (
+    BASELINE_NAME as SAMPLE_AVERAGE_BASELINE_NAME,
+    draw_budget_deviations,
+    empirical_upper_cvar,
+    sample_average_cvar_result,
+    sample_average_cvar_schedule,
+)
 
 __all__ = [
     "BASELINE_NAMES",
@@ -53,4 +60,9 @@ __all__ = [
     "static_robust_candidates",
     "static_robust_result",
     "static_robust_schedule",
+    "SAMPLE_AVERAGE_BASELINE_NAME",
+    "draw_budget_deviations",
+    "empirical_upper_cvar",
+    "sample_average_cvar_result",
+    "sample_average_cvar_schedule",
 ]
