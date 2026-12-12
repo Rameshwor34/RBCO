@@ -22,6 +22,13 @@ from rbco.reallocation.search import (
     allocation_supersets,
     result_summary,
     solve_reallocation,
+    schedule_reconfiguration_cost,
+    schedule_task_utility,
+)
+from rbco.reallocation.controller import (
+    RecedingHorizonResult,
+    RecedingHorizonStep,
+    run_receding_horizon,
 )
 
 __all__ = [
@@ -32,6 +39,11 @@ __all__ = [
     "allocation_supersets",
     "result_summary",
     "solve_reallocation",
+    "schedule_reconfiguration_cost",
+    "schedule_task_utility",
+    "RecedingHorizonResult",
+    "RecedingHorizonStep",
+    "run_receding_horizon",
     "SCOPE",
     "ScheduleCertificate",
     "candidate_set_sha256",
