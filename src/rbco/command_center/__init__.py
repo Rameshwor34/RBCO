@@ -1,7 +1,8 @@
 """A local, dependency-free command centre over stored experiment runs.
 
 The router is a pure function of method and path; the HTTP server is a thin
-stdlib wrapper. Nothing binds to anything except loopback.
+stdlib wrapper. Serving binds to loopback unless remote binding is explicitly
+enabled by the caller.
 """
 
 from rbco.command_center.scenarios import (

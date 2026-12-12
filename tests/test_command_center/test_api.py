@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from rbco.command_center import RunStore, fixtures_query, handle, serve
 from rbco.experiments import GridConfig, RESULTS_NAME, execute
@@ -230,6 +231,19 @@ class TestServerWrapper(unittest.TestCase):
 
             with self.assertRaises(ValueError):
                 serve(store, host="0.0.0.0")
+
+    def test_remote_bind_requires_and_accepts_explicit_opt_in(self):
+        class FakeServer:
+            def __init__(self, address, handler):
+                self.address = address
+                self.handler = handler
+
+        with tempfile.TemporaryDirectory() as directory:
+            store = RunStore(directory)
+            with patch("http.server.ThreadingHTTPServer", FakeServer):
+                server = serve(store, host="0.0.0.0", allow_remote=True)
+
+        self.assertEqual(server.address, ("0.0.0.0", 8765))
 
     def test_a_bad_port_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:

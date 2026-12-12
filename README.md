@@ -195,6 +195,12 @@ uncertainty model, allocation decisions, risk intervals, edge outcomes, and
 provenance to `events.jsonl`. It does not add the controller trajectory to a
 confirmatory experiment matrix.
 
+Serve the local read-only Command Center over saved runs and verified
+controller events with `rbco serve --results experiments/results`. The server
+binds to loopback by default. A version-pinned Docker Compose setup is
+documented in [`docs/development/deployment.md`](docs/development/deployment.md);
+its host port is also restricted to loopback.
+
 ## 7. Tests
 
 ```bash

@@ -589,15 +589,21 @@ def serve(
     store: RunStore,
     host: str = "127.0.0.1",
     port: int = 8765,
+    *,
+    allow_remote: bool = False,
 ):
-    """Start a blocking HTTP server. Returns the server object."""
+    """Start the HTTP server; binding beyond loopback requires opt-in."""
 
     from http.server import ThreadingHTTPServer
 
-    if host != "127.0.0.1":
+    if not isinstance(host, str):
+        raise TypeError("host must be a string.")
+    if type(allow_remote) is not bool:
+        raise TypeError("allow_remote must be a bool.")
+    if host != "127.0.0.1" and not (host == "0.0.0.0" and allow_remote):
         raise ValueError(
-            "The command centre binds to the loopback address only; "
-            f"got host={host!r}."
+            "The command centre binds to loopback by default; binding to "
+            "0.0.0.0 requires allow_remote=True."
         )
 
     if not 1 <= port <= 65_535:

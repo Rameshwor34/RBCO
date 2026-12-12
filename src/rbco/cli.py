@@ -1,6 +1,6 @@
 """The installed command line: ``rbco``.
 
-Thirteen commands, each a thin layer over a module that already has tests:
+Sixteen commands, each a thin layer over a module that already has tests:
 
 - ``info``    report the version, the commit and the numeric backend;
 - ``run``     run a resumable experiment grid and print where it wrote;
@@ -15,6 +15,7 @@ Thirteen commands, each a thin layer over a module that already has tests:
 - ``certificate``check the encoding of a stored certificate file;
 - ``trace``    print a verified controller event-log timeline;
 - ``control``  run one receding-horizon controller trajectory and store it;
+- ``serve``    serve stored runs and verified controller events;
 - ``report``   write a Markdown report for one stored run;
 - ``assets``   rebuild figures and tables from stored results;
 - ``bundle``   create or verify a checksummed bundle for one stored run;
@@ -655,6 +656,31 @@ def _control(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def _serve(arguments: argparse.Namespace) -> int:
+    from rbco.command_center import RunStore, serve
+
+    try:
+        store = RunStore(Path(arguments.results))
+        server = serve(
+            store,
+            host=arguments.host,
+            port=arguments.port,
+            allow_remote=arguments.host == "0.0.0.0",
+        )
+    except (OSError, TypeError, ValueError) as error:
+        print(f"ERROR {error}", file=sys.stderr)
+        return 2
+
+    print(f"Serving Command Center at http://{arguments.host}:{arguments.port}")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:  # pragma: no cover - interactive shutdown
+        return 0
+    finally:
+        server.server_close()
+    return 0
+
+
 COMMANDS = (
     "info",
     "run",
@@ -667,6 +693,7 @@ COMMANDS = (
     "certificate",
     "trace",
     "control",
+    "serve",
     "baselines",
     "report",
     "assets",
@@ -909,6 +936,26 @@ def build_parser() -> argparse.ArgumentParser:
         help="directory for events.jsonl",
     )
     control.set_defaults(handler=_control)
+
+    command_center = subparsers.add_parser(
+        "serve",
+        help="serve stored runs and verified controller events",
+    )
+    command_center.add_argument(
+        "--results",
+        default="experiments/results",
+        help="root directory holding run and controller event directories",
+    )
+    command_center.add_argument(
+        "--host",
+        choices=("127.0.0.1", "0.0.0.0"),
+        default="127.0.0.1",
+        help="bind address; 0.0.0.0 opts into non-loopback access",
+    )
+    command_center.add_argument(
+        "--port", type=int, default=8765, help="TCP port (default: 8765)"
+    )
+    command_center.set_defaults(handler=_serve)
 
     baselines = subparsers.add_parser(
         "baselines",
