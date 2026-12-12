@@ -31,7 +31,13 @@ from typing import Callable, Iterable, Mapping, Sequence
 from rbco.experiments.runner import read_results
 
 METRICS = ("nominal_risk", "lower_bound", "upper_bound")
-INTERVAL_METHODS = ("normal_approximation", "percentile_bootstrap")
+INTERVAL_METHODS = (
+    "normal_approximation",
+    "student_t",
+    "percentile_bootstrap",
+    "studentized_bootstrap",
+)
+_BOOTSTRAP_INTERVAL_METHODS = ("percentile_bootstrap", "studentized_bootstrap")
 
 
 def normal_quantile(probability: float) -> float:
@@ -99,6 +105,92 @@ def normal_quantile(probability: float) -> float:
          + a[5]) * q
     ) / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r
          + 1.0)
+
+
+def _betacf(a: float, b: float, x: float) -> float:
+    """Continued fraction for the regularized incomplete beta function."""
+
+    max_iterations = 200
+    epsilon = 3.0e-12
+    fpmin = 1.0e-30
+    qab = a + b
+    qap = a + 1.0
+    qam = a - 1.0
+    c = 1.0
+    d = 1.0 - qab * x / qap
+    if abs(d) < fpmin:
+        d = fpmin
+    d = 1.0 / d
+    h = d
+    for m in range(1, max_iterations + 1):
+        m2 = 2 * m
+        aa = m * (b - m) * x / ((qam + m2) * (a + m2))
+        d = 1.0 + aa * d
+        if abs(d) < fpmin:
+            d = fpmin
+        c = 1.0 + aa / c
+        if abs(c) < fpmin:
+            c = fpmin
+        d = 1.0 / d
+        h *= d * c
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2))
+        d = 1.0 + aa * d
+        if abs(d) < fpmin:
+            d = fpmin
+        c = 1.0 + aa / c
+        if abs(c) < fpmin:
+            c = fpmin
+        d = 1.0 / d
+        delta = d * c
+        h *= delta
+        if abs(delta - 1.0) < epsilon:
+            break
+    return h
+
+
+def _regularized_incomplete_beta(a: float, b: float, x: float) -> float:
+    if x <= 0.0:
+        return 0.0
+    if x >= 1.0:
+        return 1.0
+    log_beta = math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b)
+    front = math.exp(log_beta + a * math.log(x) + b * math.log(1.0 - x))
+    if x < (a + 1.0) / (a + b + 2.0):
+        return front * _betacf(a, b, x) / a
+    return 1.0 - front * _betacf(b, a, 1.0 - x) / b
+
+
+def _student_t_cdf(t_value: float, df: int) -> float:
+    if t_value == 0.0:
+        return 0.5
+    x = df / (df + t_value * t_value)
+    tail = 0.5 * _regularized_incomplete_beta(0.5 * df, 0.5, x)
+    return 1.0 - tail if t_value > 0.0 else tail
+
+
+def student_t_quantile(probability: float, df: int) -> float:
+    """Return the Student's t quantile for a probability in (0, 1) and df >= 1."""
+
+    if not 0.0 < probability < 1.0:
+        raise ValueError("probability must lie strictly between 0 and 1.")
+    if isinstance(df, bool) or not isinstance(df, int) or df < 1:
+        raise ValueError("df must be a positive integer.")
+    if probability == 0.5:
+        return 0.0
+    if probability < 0.5:
+        return -student_t_quantile(1.0 - probability, df)
+
+    low = 0.0
+    high = 1.0
+    while _student_t_cdf(high, df) < probability:
+        high *= 2.0
+    for _ in range(80):
+        mid = 0.5 * (low + high)
+        if _student_t_cdf(mid, df) < probability:
+            low = mid
+        else:
+            high = mid
+    return 0.5 * (low + high)
 
 
 def parse_fraction(text: str) -> Fraction:
@@ -172,6 +264,58 @@ def mean_and_interval(
         upper=mean + half_width,
         stdev=stdev,
         z=z,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class StudentTInterval:
+    """A mean with a Student's t confidence interval."""
+
+    count: int
+    df: int
+    mean: float
+    lower: float
+    upper: float
+    stdev: float
+    t_critical: float
+
+    def __post_init__(self) -> None:
+        if self.count < 2:
+            raise ValueError("count must be at least two.")
+        if self.df != self.count - 1:
+            raise ValueError("df must equal count - 1.")
+        if self.lower > self.upper:
+            raise ValueError("lower must not exceed upper.")
+        if self.stdev < 0:
+            raise ValueError("stdev must be non-negative.")
+
+
+def student_t_interval(
+    values: Iterable[float],
+    confidence: float = 0.95,
+) -> StudentTInterval:
+    """Return the mean and Student's t confidence interval (df = n - 1)."""
+
+    if not 0.0 < confidence < 1.0:
+        raise ValueError("confidence must lie strictly between 0 and 1.")
+
+    sample = [float(value) for value in values]
+    if len(sample) < 2:
+        raise ValueError("values must contain at least two numbers.")
+
+    df = len(sample) - 1
+    t_critical = student_t_quantile(0.5 + confidence / 2.0, df)
+    mean = statistics.fmean(sample)
+    stdev = statistics.stdev(sample)
+    half_width = t_critical * stdev / math.sqrt(len(sample))
+    return StudentTInterval(
+        count=len(sample),
+        df=df,
+        mean=mean,
+        lower=mean - half_width,
+        upper=mean + half_width,
+        stdev=stdev,
+        t_critical=t_critical,
     )
 
 
@@ -270,8 +414,10 @@ def bootstrap_interval(
         raise ValueError("values must contain at least two numbers.")
 
     generator = random.Random(seed)
+    choices = generator.choices
+    inv_n = 1.0 / len(sample)
     means = [
-        statistics.fmean(generator.choices(sample, k=len(sample)))
+        sum(choices(sample, k=len(sample))) * inv_n
         for _ in range(resamples)
     ]
     means.sort()
@@ -284,6 +430,92 @@ def bootstrap_interval(
         mean=nominal_mean,
         lower=_percentile(means, tail),
         upper=_percentile(means, 1.0 - tail),
+        confidence=confidence,
+        resamples=resamples,
+        seed=seed,
+    )
+
+
+def studentized_bootstrap_interval(
+    values: Iterable[float],
+    confidence: float = 0.95,
+    resamples: int = 2000,
+    seed: int = 0,
+) -> BootstrapInterval:
+    """Return the mean and a seeded studentized (bootstrap-t) interval.
+
+    Pivot statistics ``t* = (mean* - mean) / se*`` adjust for skewness-induced
+    mean/variance correlation on bounded outcomes. When ``se == 0`` (a
+    constant sample), a degenerate zero-width interval at the mean is
+    returned. Resamples with ``se* == 0`` (e.g., under extreme zero-inflation
+    at small n) are skipped; if no non-degenerate resamples occur, the interval
+    falls back to the Student's t interval bounds.
+    """
+
+    if not 0.0 < confidence < 1.0:
+        raise ValueError("confidence must lie strictly between 0 and 1.")
+    if isinstance(resamples, bool) or not isinstance(resamples, int):
+        raise TypeError("resamples must be an integer and not Boolean.")
+    _validate_seed(seed)
+    if resamples < 1:
+        raise ValueError("resamples must be positive.")
+
+    sample = [float(value) for value in values]
+    n = len(sample)
+    if n < 2:
+        raise ValueError("values must contain at least two numbers.")
+
+    nominal_mean = statistics.fmean(sample)
+    nominal_sd = statistics.stdev(sample)
+    nominal_se = nominal_sd / math.sqrt(n)
+    if nominal_se == 0.0:
+        return BootstrapInterval(
+            count=n,
+            mean=nominal_mean,
+            lower=nominal_mean,
+            upper=nominal_mean,
+            confidence=confidence,
+            resamples=resamples,
+            seed=seed,
+        )
+
+    generator = random.Random(seed)
+    choices = generator.choices
+    inv_n = 1.0 / n
+    inv_n_minus_1 = 1.0 / (n - 1)
+    pivots: list[float] = []
+    for _ in range(resamples):
+        draw = choices(sample, k=n)
+        draw_mean = sum(draw) * inv_n
+        sse = 0.0
+        for value in draw:
+            diff = value - draw_mean
+            sse += diff * diff
+        draw_se = math.sqrt(sse * inv_n_minus_1 * inv_n)
+        if draw_se > 1e-15:
+            pivots.append((draw_mean - nominal_mean) / draw_se)
+
+    if not pivots:
+        t_fallback = student_t_interval(sample, confidence=confidence)
+        return BootstrapInterval(
+            count=n,
+            mean=nominal_mean,
+            lower=t_fallback.lower,
+            upper=t_fallback.upper,
+            confidence=confidence,
+            resamples=resamples,
+            seed=seed,
+        )
+
+    pivots.sort()
+    tail = (1.0 - confidence) / 2.0
+    q_low = _percentile(pivots, tail)
+    q_high = _percentile(pivots, 1.0 - tail)
+    return BootstrapInterval(
+        count=n,
+        mean=nominal_mean,
+        lower=nominal_mean - q_high * nominal_se,
+        upper=nominal_mean - q_low * nominal_se,
         confidence=confidence,
         resamples=resamples,
         seed=seed,
@@ -438,8 +670,8 @@ def paired_comparison(
         tied=tied,
         interval_method=interval_method,
         confidence=confidence,
-        interval_resamples=resamples if interval_method == "percentile_bootstrap" else None,
-        interval_seed=interval_seed if interval_method == "percentile_bootstrap" else None,
+        interval_resamples=resamples if interval_method in _BOOTSTRAP_INTERVAL_METHODS else None,
+        interval_seed=interval_seed if interval_method in _BOOTSTRAP_INTERVAL_METHODS else None,
         interval_status=interval_status,
     )
 
@@ -647,8 +879,8 @@ def summarize_methods(
                 "z": summary.z if interval_method == "normal_approximation" else None,
                 "interval_method": interval_method,
                 "confidence": confidence,
-                "interval_resamples": resamples if interval_method == "percentile_bootstrap" else None,
-                "interval_seed": interval_seed if interval_method == "percentile_bootstrap" else None,
+                "interval_resamples": resamples if interval_method in _BOOTSTRAP_INTERVAL_METHODS else None,
+                "interval_seed": interval_seed if interval_method in _BOOTSTRAP_INTERVAL_METHODS else None,
                 "interval_status": interval_status,
             }
         )
@@ -698,8 +930,8 @@ def summarize_run(
             seed=seed,
         ),
         "interval_method": interval_method,
-        "interval_resamples": resamples if interval_method == "percentile_bootstrap" else None,
-        "interval_seed": seed if interval_method == "percentile_bootstrap" else None,
+        "interval_resamples": resamples if interval_method in _BOOTSTRAP_INTERVAL_METHODS else None,
+        "interval_seed": seed if interval_method in _BOOTSTRAP_INTERVAL_METHODS else None,
     }
 
 
@@ -738,6 +970,19 @@ def _interval_bounds(
 
     if len(values) < 2:
         return None, None, "insufficient_sample"
+
+    if interval_method == "student_t":
+        interval = student_t_interval(values, confidence=confidence)
+        return interval.lower, interval.upper, "computed"
+
+    if interval_method == "studentized_bootstrap":
+        interval = studentized_bootstrap_interval(
+            values,
+            confidence=confidence,
+            resamples=resamples,
+            seed=seed,
+        )
+        return interval.lower, interval.upper, "computed"
 
     interval = bootstrap_interval(
         values,

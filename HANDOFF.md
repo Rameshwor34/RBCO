@@ -1,8 +1,8 @@
 # RBCO Engineering Handoff
 
 **Last audited:** 2026-12-12  
-**Branch:** `main` (ready for `RBCO-155` commit and push)  
-**Next milestone ID:** `RBCO-156` (P3: Interval-coverage gap resolution)
+**Branch:** `main` (ready for `RBCO-156` commit and push)  
+**Next milestone ID:** `RBCO-157` (P4: Synthetic task proxy & topology choice validation)
 
 ---
 
@@ -49,12 +49,11 @@
 - Documented closest prior work comparisons (ATAG, AgentCap/CaMeL, Miehling et al., RAO*, Bertsimas–Sim, Titi & Garloff) and an honest novelty statement scoped strictly to implemented code.
 - Updated `scripts/project_status.py` and verified via `--refresh` and `scripts/check_repository.py`.
 
-### P3 — Interval-Coverage Gap Resolution (`RBCO-156`)
-- **Scope:** Formally resolve and document the interval-coverage gap across:
-  1. Uncertainty-set / Bernstein certificate (`maximize_robust_risk`, root 9-coordinate certificate vs 8-coordinate BnB ceiling, `check_leaf_bounds` vs `partition_audit`, rational vs float64 boundary, M1 assumptions and fixed-foothold scope).
-  2. Statistical confidence interval coverage (currently nominal percentile bootstrap + asymptotic Wilcoxon; run a simulation coverage study across small/moderate seed counts `n` and skewed/boundary-concentrated `[0, 1]` distributions to measure actual empirical coverage vs nominal 95%, and specify exact finite-sample or bootstrap choices with stated assumptions).
-  3. Cross-check Bernstein/BnB optimization bounds and interval enclosures against exhaustive brute-force grid/vertex/LP/enumeration on small instances.
-- **Acceptance criteria:** Written analysis (`INTERVAL_COVERAGE_ANALYSIS.md` under `docs/research/`), coverage simulation script/module and brute-force cross-check tests passing in `tests/`, full suite green, committed and pushed.
+### P3 — Interval-Coverage Gap Resolution (`RBCO-156`) — COMPLETED
+- Documented assumptions, deterministic Bernstein certificate guarantees vs non-guarantees (coordinate ceiling, root-only fallback, `resource_limit`, float64-to-Fraction boundary, M1/fixed-$S_0$ scope) in `docs/research/INTERVAL_COVERAGE_ANALYSIS.md`.
+- Added `student_t_quantile`, `student_t_interval`, and `studentized_bootstrap_interval` to `src/rbco/experiments/statistics.py`, plus `src/rbco/experiments/coverage.py` and `scripts/run_coverage_study.py`.
+- Ran 1000-trial empirical 95% coverage study across $n \in \{10, 20, 30, 50\}$ and five bounded distributions, showing why normal-z and percentile bootstrap undercover (`0.921–0.929` at $n=30$ under skew/zero-inflation) while `student_t` + `studentized_bootstrap` at $n \ge 30$ restore ~93–97.5% coverage at practical widths.
+- Added `tests/test_risk/test_bruteforce_crosscheck.py` and `tests/test_experiments/test_coverage.py`, cross-checking BnB/Bernstein/interval enclosures against exhaustive grid, polytope vertex enumeration, and analytical KKT optima.
 
 ### P4 — Synthetic Task Proxy & Topology Choice Validation (`RBCO-157`)
 - **Scope:** Audit `src/rbco/experiments/runner.py::_problem_for` (`one-active-grant-per-transition-v1`) and all scenario generators (`chain`, `fanout`, `layered`, `mesh`, `erdos-renyi`, `barabasi-albert`, `watts-strogatz`, `stochastic-block`):
