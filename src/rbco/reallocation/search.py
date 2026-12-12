@@ -67,6 +67,9 @@ class ReallocationProblem:
     protected_node_ids: frozenset[str]
     initial_compromised_node_ids: frozenset[str]
     candidates: tuple[tuple[CapabilityAllocation, ...], ...]
+    task_grant_options: tuple[frozenset[tuple[str, str]], ...] | None = None
+    static_candidates: tuple[CapabilityAllocation, ...] | None = None
+    initial_allocation: CapabilityAllocation | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.graph, GraphSequence):
@@ -101,9 +104,67 @@ class ReallocationProblem:
                         "Every candidate must be a CapabilityAllocation."
                     )
 
+        task_options = self.task_grant_options
+        if task_options is not None:
+            task_options = tuple(frozenset(group) for group in task_options)
+            if len(task_options) != self.graph.horizon:
+                raise ValueError(
+                    "task_grant_options must supply one requirement set "
+                    "per transition."
+                )
+            for time_index, options in enumerate(task_options):
+                if not options:
+                    raise ValueError(
+                        f"Transition {time_index} has no task grant options."
+                    )
+                for grant in options:
+                    CapabilityAllocation({grant})
+                if any(
+                    not allocation.grants.intersection(options)
+                    for allocation in candidates[time_index]
+                ):
+                    raise ValueError(
+                        "Every dynamic candidate must meet the task grant "
+                        f"requirement at transition {time_index}."
+                    )
+
+        fixed = self.static_candidates
+        if fixed is not None:
+            fixed = tuple(fixed)
+            if not fixed:
+                raise ValueError(
+                    "static_candidates must not be empty when provided."
+                )
+            if any(
+                not isinstance(allocation, CapabilityAllocation)
+                for allocation in fixed
+            ):
+                raise TypeError(
+                    "Every static candidate must be a CapabilityAllocation."
+                )
+            if len(set(fixed)) != len(fixed):
+                raise ValueError("static_candidates must not contain duplicates.")
+            if task_options is not None:
+                for index, allocation in enumerate(fixed):
+                    if any(
+                        not allocation.grants.intersection(options)
+                        for options in task_options
+                    ):
+                        raise ValueError(
+                            f"Static candidate {index} does not meet every "
+                            "task grant requirement."
+                        )
+
+        initial = self.initial_allocation
+        if initial is not None and not isinstance(initial, CapabilityAllocation):
+            raise TypeError("initial_allocation must be a CapabilityAllocation.")
+
         self.uncertainty.validate_against(self.graph)
 
         object.__setattr__(self, "candidates", candidates)
+        object.__setattr__(self, "task_grant_options", task_options)
+        object.__setattr__(self, "static_candidates", fixed)
+        object.__setattr__(self, "initial_allocation", initial)
         object.__setattr__(
             self,
             "protected_node_ids",
@@ -123,6 +184,52 @@ class ReallocationProblem:
             total *= len(group)
 
         return total
+
+
+def schedule_task_utility(
+    problem: ReallocationProblem,
+    schedule: CapabilityAllocationSchedule,
+) -> Fraction | None:
+    """Return the fraction of modeled transition requirements satisfied."""
+
+    if not isinstance(problem, ReallocationProblem):
+        raise TypeError("problem must be a ReallocationProblem.")
+    if not isinstance(schedule, CapabilityAllocationSchedule):
+        raise TypeError("schedule must be a CapabilityAllocationSchedule.")
+    if schedule.horizon != problem.graph.horizon:
+        raise ValueError("schedule horizon must match the problem horizon.")
+    if problem.task_grant_options is None:
+        return None
+    satisfied = sum(
+        bool(allocation.grants.intersection(options))
+        for allocation, options in zip(
+            schedule.allocations,
+            problem.task_grant_options,
+        )
+    )
+    return Fraction(satisfied, problem.graph.horizon)
+
+
+def schedule_reconfiguration_cost(
+    problem: ReallocationProblem,
+    schedule: CapabilityAllocationSchedule,
+) -> int | None:
+    """Count unit grant additions/removals from the initial set and between steps."""
+
+    if not isinstance(problem, ReallocationProblem):
+        raise TypeError("problem must be a ReallocationProblem.")
+    if not isinstance(schedule, CapabilityAllocationSchedule):
+        raise TypeError("schedule must be a CapabilityAllocationSchedule.")
+    if schedule.horizon != problem.graph.horizon:
+        raise ValueError("schedule horizon must match the problem horizon.")
+    if problem.initial_allocation is None:
+        return None
+    previous = problem.initial_allocation.grants
+    cost = 0
+    for allocation in schedule.allocations:
+        cost += len(previous.symmetric_difference(allocation.grants))
+        previous = allocation.grants
+    return cost
 
 
 @dataclass(frozen=True, slots=True)
@@ -291,7 +398,10 @@ def _assess(
         problem.protected_node_ids,
         problem.uncertainty,
         problem.initial_compromised_node_ids,
-        max_coordinates=max_coordinates,
+        max_coordinates=max(
+            max_coordinates,
+            len(problem.uncertainty.coordinates),
+        ),
     )
 
     certificate = maximize_robust_risk(
@@ -349,13 +459,6 @@ def solve_reallocation(
         )
 
     coordinate_count = len(problem.uncertainty.coordinates)
-
-    if coordinate_count > max_coordinates:
-        raise ValueError(
-            "Exact reallocation search supports at most "
-            f"{max_coordinates} coordinates; the uncertainty set has "
-            f"{coordinate_count}."
-        )
 
     if coordinate_count > DEFAULT_MAX_EXACT_COORDINATES:
         raise ValueError(

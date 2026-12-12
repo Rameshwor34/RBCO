@@ -87,14 +87,22 @@ class TestRoutes(CommandCenterTest):
         self.assertEqual(payload["run_id"], "run-a")
         self.assertEqual(payload["manifest"]["cell_count"], 1)
 
-    def test_results_route_returns_five_method_rows(self):
+    def test_results_route_returns_seven_registered_method_rows(self):
         status, payload = self.get("/api/runs/run-a/results")
 
         self.assertEqual(status, 200)
-        self.assertEqual(len(payload["rows"]), 5)
+        self.assertEqual(len(payload["rows"]), 7)
         self.assertEqual(
             [row["method"] for row in payload["rows"]],
-            ["static", "greedy", "random", "risk-agnostic", "robust-certified"],
+            [
+                "static",
+                "centrality-hardening",
+                "greedy",
+                "sample-average-cvar",
+                "static-robust",
+                "risk-agnostic",
+                "robust-certified",
+            ],
         )
         self.assertIn("upper_bound", payload["rows"][0])
 
@@ -103,7 +111,7 @@ class TestRoutes(CommandCenterTest):
 
         self.assertEqual(status, 200)
         self.assertEqual(payload["run_id"], "run-a")
-        self.assertEqual(len(payload["methods"]), 5)
+        self.assertEqual(len(payload["methods"]), 7)
         entry = payload["methods"][0]
         self.assertEqual(entry["method"], "static")
         self.assertLessEqual(entry["lower"], entry["mean"])
@@ -122,7 +130,7 @@ class TestRoutes(CommandCenterTest):
         self.assertEqual(status, 200)
         self.assertTrue(payload["valid"])
         self.assertEqual(payload["manifest_cells"], 1)
-        self.assertEqual(payload["result_rows"], 5)
+        self.assertEqual(payload["result_rows"], 7)
         self.assertEqual(payload["issues"], [])
 
     def test_validation_route_names_the_row_in_a_doctored_results_file(self):

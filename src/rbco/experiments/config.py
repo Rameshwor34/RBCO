@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from rbco.attackers import ATTACKER_MODES, DEFAULT_ATTACKER
-from rbco.experiments.runner import GridConfig
+from rbco.experiments.runner import GridConfig, TASK_MODEL_VERSION
 from rbco.scenarios.generators import SCENARIO_BUILDERS
 
 CONFIG_KEYS = frozenset(
@@ -22,6 +22,10 @@ CONFIG_KEYS = frozenset(
         "attacker",
         "attacker_size",
         "attacker_seed",
+        "baseline_sample_count",
+        "baseline_seed",
+        "baseline_cvar_alpha",
+        "task_model",
     }
 )
 REQUIRED_CONFIG_KEYS = frozenset({"families", "seeds"})
@@ -130,6 +134,25 @@ def load_grid_config(path: str | Path) -> tuple[GridConfig, str]:
             "attacker_size and attacker_seed require a non-default attacker"
         )
 
+    baseline_sample_count = payload.get("baseline_sample_count", 30)
+    baseline_seed = payload.get("baseline_seed", 0)
+    if type(baseline_sample_count) is not int or baseline_sample_count < 1:
+        raise ValueError("baseline_sample_count must be a positive integer")
+    if type(baseline_seed) is not int:
+        raise ValueError("baseline_seed must be an integer")
+    baseline_alpha_text = payload.get("baseline_cvar_alpha", "9/10")
+    if not isinstance(baseline_alpha_text, str):
+        raise ValueError("baseline_cvar_alpha must be a rational string")
+    try:
+        baseline_alpha = Fraction(baseline_alpha_text)
+    except (ValueError, ZeroDivisionError) as error:
+        raise ValueError("baseline_cvar_alpha must be a valid rational string") from error
+    if not 0 <= baseline_alpha < 1:
+        raise ValueError("baseline_cvar_alpha must satisfy 0 <= alpha < 1")
+    task_model = payload.get("task_model", TASK_MODEL_VERSION)
+    if task_model != TASK_MODEL_VERSION:
+        raise ValueError(f"task_model must be {TASK_MODEL_VERSION!r}")
+
     try:
         config = GridConfig(
             families=tuple(families),
@@ -139,6 +162,10 @@ def load_grid_config(path: str | Path) -> tuple[GridConfig, str]:
             attacker=attacker,
             attacker_size=attacker_size,
             attacker_seed=attacker_seed,
+            baseline_sample_count=baseline_sample_count,
+            baseline_seed=baseline_seed,
+            baseline_cvar_alpha=baseline_alpha,
+            task_model=task_model,
         )
     except (TypeError, ValueError) as error:
         raise ValueError(f"invalid grid configuration: {error}") from error

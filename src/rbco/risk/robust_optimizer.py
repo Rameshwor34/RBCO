@@ -166,10 +166,68 @@ def maximize_robust_risk(
     coordinate_count = len(coordinates)
 
     if coordinate_count > max_coordinates:
-        raise ValueError(
-            "Exact robust-risk optimization supports at most "
-            f"{max_coordinates} coordinates; polynomial has "
-            f"{coordinate_count}."
+        if coordinate_count > DEFAULT_MAX_EXACT_COORDINATES:
+            raise ValueError(
+                "Exact robust-risk optimization cannot certify a root bound "
+                f"above {DEFAULT_MAX_EXACT_COORDINATES} coordinates."
+            )
+        zero_box = tuple(Fraction(0) for _ in coordinates)
+        unit_box = tuple(Fraction(1) for _ in coordinates)
+        lower_bound = polynomial.evaluate_deviations(
+            dict(zip(coordinates, zero_box))
+        )
+        root_bound = bernstein_box_bounds(
+            polynomial,
+            dict(zip(coordinates, zero_box)),
+            dict(zip(coordinates, unit_box)),
+            max_coordinates=coordinate_count,
+        ).upper_bound
+        if root_bound - lower_bound <= tolerance:
+            root = BernsteinPartitionNode(
+                None,
+                None,
+                None,
+                "gap_pruned",
+                root_bound,
+            )
+            resource_limited_boxes = 0
+            status, termination_reason = resolve_termination_status(
+                lower_bound,
+                root_bound,
+                tolerance,
+            )
+        else:
+            root = BernsteinPartitionNode(
+                None,
+                None,
+                None,
+                "resource_limit",
+                root_bound,
+            )
+            resource_limited_boxes = 1
+            status = "resource_limit"
+            termination_reason = "max_coordinates"
+        return RobustRiskOptimizationCertificate(
+            algorithm_version="bernstein-bnb-v1",
+            arithmetic_model="exact-fraction",
+            polynomial_sha256=robust_polynomial_sha256(polynomial),
+            coordinate_order=coordinates,
+            absolute_tolerance=tolerance,
+            max_nodes=max_nodes,
+            max_coordinates=coordinate_count,
+            root=root,
+            witness_deviations=zero_box,
+            lower_bound=lower_bound,
+            upper_bound=root_bound,
+            explored_boxes=1,
+            pruned_infeasible_boxes=0,
+            pruned_by_bound_boxes=(
+                1 if resource_limited_boxes == 0 else 0
+            ),
+            resource_limited_boxes=resource_limited_boxes,
+            subdivisions=0,
+            status=status,
+            termination_reason=termination_reason,
         )
 
     if coordinate_count > DEFAULT_MAX_EXACT_COORDINATES:

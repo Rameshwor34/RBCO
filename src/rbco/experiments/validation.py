@@ -22,9 +22,12 @@ from pathlib import Path
 from rbco.attackers import ATTACKER_MODES
 from rbco.experiments.runner import (
     CSV_FIELDS,
+    CSV_FIELDS_V2,
     PROVENANCE_FIELDS,
     SCHEMA_VERSION,
     SCHEMA_VERSION_V1,
+    SCHEMA_VERSION_V2,
+    TASK_MODEL_VERSION,
     GridConfig,
     config_sha256,
     provenance_sha256,
@@ -36,6 +39,12 @@ CERTIFICATE_STATUSES = (
     "resource_limit",
 )
 RISK_FIELDS = ("nominal_risk", "lower_bound", "upper_bound")
+EVIDENCE_CLASSES = (
+    "formal_guarantee",
+    "analytical_bound",
+    "simulation_estimate",
+    "observed_result",
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -225,6 +234,12 @@ def _validate_manifest_config(
             attacker=config.get("attacker", "none"),
             attacker_size=config.get("attacker_size", 1),
             attacker_seed=config.get("attacker_seed", 0),
+            baseline_sample_count=config.get("baseline_sample_count", 30),
+            baseline_seed=config.get("baseline_seed", 0),
+            baseline_cvar_alpha=Fraction(
+                *config.get("baseline_cvar_alpha", [9, 10])
+            ),
+            task_model=config.get("task_model", TASK_MODEL_VERSION),
         )
     except (KeyError, TypeError, ValueError) as error:
         return [_manifest_issue("config", f"cannot be read: {error}")]
@@ -286,11 +301,16 @@ def validate_manifest(manifest_path: str | Path) -> ValidationReport:
         if name not in payload:
             issues.append(_manifest_issue(name, "missing field"))
 
-    if schema_version not in (SCHEMA_VERSION_V1, SCHEMA_VERSION):
+    if schema_version not in (
+        SCHEMA_VERSION_V1,
+        SCHEMA_VERSION_V2,
+        SCHEMA_VERSION,
+    ):
         issues.append(
             _manifest_issue(
                 "schema_version",
-                f"expected {SCHEMA_VERSION_V1!r} or {SCHEMA_VERSION!r}, "
+                f"expected {SCHEMA_VERSION_V1!r}, {SCHEMA_VERSION_V2!r}, "
+                f"or {SCHEMA_VERSION!r}, "
                 f"found {schema_version!r}",
             )
         )
@@ -310,7 +330,7 @@ def validate_manifest(manifest_path: str | Path) -> ValidationReport:
     if "config" in payload:
         issues.extend(_validate_manifest_config(payload["config"], cells))
 
-    if schema_version == SCHEMA_VERSION:
+    if schema_version in (SCHEMA_VERSION_V2, SCHEMA_VERSION):
         _validate_v2_provenance(payload, issues)
 
     commit = payload.get("commit")
@@ -427,7 +447,7 @@ def validate_results(results_path: str | Path) -> ValidationReport:
         reader = csv.DictReader(handle)
         header = reader.fieldnames
 
-        if header != list(CSV_FIELDS):
+        if header not in (list(CSV_FIELDS), list(CSV_FIELDS_V2)):
             issues.append(
                 ValidationIssue(
                     None,
@@ -467,6 +487,9 @@ def validate_results(results_path: str | Path) -> ValidationReport:
             if problem is not None:
                 issues.append(ValidationIssue(index, field, problem))
 
+        if reader.fieldnames == list(CSV_FIELDS):
+            issues.extend(_validate_method_evidence(index, row))
+
         for field in ("cell_fingerprint", "family", "method"):
             if not row.get(field, "").strip():
                 issues.append(
@@ -488,3 +511,194 @@ def validate_results(results_path: str | Path) -> ValidationReport:
         seen.add(key)
 
     return ValidationReport(path, len(rows), tuple(issues))
+
+
+def _validate_method_evidence(
+    row_number: int,
+    row: dict[str, str],
+) -> list[ValidationIssue]:
+    issues: list[ValidationIssue] = []
+    risk_class = row.get("risk_evidence_class", "")
+    selection_class = row.get("selection_evidence_class", "")
+    if risk_class != "analytical_bound":
+        issues.append(
+            ValidationIssue(
+                row_number,
+                "risk_evidence_class",
+                "risk certificates must be labeled analytical_bound",
+            )
+        )
+    if selection_class and selection_class not in EVIDENCE_CLASSES:
+        issues.append(
+            ValidationIssue(
+                row_number,
+                "selection_evidence_class",
+                f"unknown evidence class: {selection_class!r}",
+            )
+        )
+
+    task_utility = row.get("task_utility", "")
+    if task_utility:
+        problem = _fraction_issue(task_utility)
+        if problem is not None:
+            issues.append(
+                ValidationIssue(row_number, "task_utility", problem)
+            )
+        if row.get("task_utility_evidence_class") != "simulation_estimate":
+            issues.append(
+                ValidationIssue(
+                    row_number,
+                    "task_utility_evidence_class",
+                    "task utility must be labeled simulation_estimate",
+                )
+            )
+    elif row.get("task_utility_evidence_class", ""):
+        issues.append(
+            ValidationIssue(
+                row_number,
+                "task_utility_evidence_class",
+                "must be empty when task utility is unavailable",
+            )
+        )
+    reconfiguration = row.get("reconfiguration_cost", "")
+    if reconfiguration:
+        try:
+            if int(reconfiguration) < 0:
+                raise ValueError
+        except ValueError:
+            issues.append(
+                ValidationIssue(
+                    row_number,
+                    "reconfiguration_cost",
+                    "must be a nonnegative integer",
+                )
+            )
+
+    method = row.get("method", "")
+    score_text = row.get("selection_score", "")
+    if score_text:
+        problem = _fraction_issue(score_text)
+        if problem is not None:
+            issues.append(
+                ValidationIssue(row_number, "selection_score", problem)
+            )
+
+    proven = row.get("selection_proven", "")
+    if proven not in ("", "true", "false"):
+        issues.append(
+            ValidationIssue(
+                row_number,
+                "selection_proven",
+                "must be empty, 'true', or 'false'",
+            )
+        )
+
+    if method == "sample-average-cvar":
+        for field in (
+            "selection_objective",
+            "selection_sample_count",
+            "selection_seed",
+            "selection_alpha",
+            "selection_sampling",
+        ):
+            if not row.get(field, ""):
+                issues.append(
+                    ValidationIssue(row_number, field, "required for B4")
+                )
+        if not score_text:
+            issues.append(
+                ValidationIssue(row_number, "selection_score", "required for B4")
+            )
+        if row.get("selection_evidence_class") != "simulation_estimate":
+            issues.append(
+                ValidationIssue(
+                    row_number,
+                    "selection_evidence_class",
+                    "B4 selection must be labeled simulation_estimate",
+                )
+            )
+        try:
+            if int(row.get("selection_sample_count", "")) < 1:
+                raise ValueError
+        except ValueError:
+            issues.append(
+                ValidationIssue(
+                    row_number,
+                    "selection_sample_count",
+                    "must be a positive integer",
+                )
+            )
+        try:
+            int(row.get("selection_seed", ""))
+        except ValueError:
+            issues.append(
+                ValidationIssue(
+                    row_number,
+                    "selection_seed",
+                    "must be an integer",
+                )
+            )
+        try:
+            alpha = Fraction(row.get("selection_alpha", ""))
+            if not 0 <= alpha < 1:
+                raise ValueError
+        except (ValueError, ZeroDivisionError):
+            issues.append(
+                ValidationIssue(
+                    row_number,
+                    "selection_alpha",
+                    "must be a rational in [0, 1)",
+                )
+            )
+        if proven != "true":
+            issues.append(
+                ValidationIssue(
+                    row_number,
+                    "selection_proven",
+                    "B4 must identify exact optimization over its finite sample",
+                )
+            )
+    elif method == "static-robust":
+        if not score_text:
+            issues.append(
+                ValidationIssue(row_number, "selection_score", "required for B5")
+            )
+        if not row.get("selection_objective", ""):
+            issues.append(
+                ValidationIssue(row_number, "selection_objective", "required for B5")
+            )
+        if proven not in ("true", "false"):
+            issues.append(
+                ValidationIssue(
+                    row_number,
+                    "selection_proven",
+                    "B5 must report whether certificate intervals prove the selection",
+                )
+            )
+        if row.get("selection_evidence_class") != "analytical_bound":
+            issues.append(
+                ValidationIssue(
+                    row_number,
+                    "selection_evidence_class",
+                    "B5 selection must be labeled analytical_bound",
+                )
+            )
+    else:
+        for field in (
+            "selection_score",
+            "selection_proven",
+            "selection_sample_count",
+            "selection_seed",
+            "selection_alpha",
+            "selection_sampling",
+            "selection_evidence_class",
+        ):
+            if row.get(field, ""):
+                issues.append(
+                    ValidationIssue(
+                        row_number,
+                        field,
+                        f"must be empty for method {method!r}",
+                    )
+                )
+    return issues

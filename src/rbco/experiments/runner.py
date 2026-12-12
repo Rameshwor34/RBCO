@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+from itertools import combinations
 import json
 import os
 import platform
@@ -43,16 +44,19 @@ from rbco.attackers import (
     FootholdChoice,
     apply_attacker,
 )
-from rbco.baselines.comparison import compare_baselines
-from rbco.reallocation.search import ReallocationProblem, allocation_supersets
+from rbco.baselines import compare_registered_baselines
+from rbco.baselines.sample_average import SAMPLER_VERSION
+from rbco.allocations.types import CapabilityAllocation
+from rbco.reallocation.search import ReallocationProblem
 from rbco.scenarios.generators import Scenario, build_scenario
 
 SCHEMA_VERSION_V1 = "rbco-experiment-v1"
-SCHEMA_VERSION = "rbco-experiment-v2"
+SCHEMA_VERSION_V2 = "rbco-experiment-v2"
+SCHEMA_VERSION = "rbco-experiment-v3"
 MANIFEST_NAME = "manifest.json"
 RESULTS_NAME = "results.csv"
 
-CSV_FIELDS = (
+CSV_FIELDS_V2 = (
     "cell_fingerprint",
     "family",
     "seed",
@@ -66,6 +70,25 @@ CSV_FIELDS = (
     "commit",
     "recorded_at",
 )
+CSV_FIELDS = CSV_FIELDS_V2 + (
+    "selection_objective",
+    "selection_score",
+    "selection_proven",
+    "selection_sample_count",
+    "selection_seed",
+    "selection_alpha",
+    "selection_sampling",
+    "risk_evidence_class",
+    "selection_evidence_class",
+    "task_utility",
+    "task_utility_evidence_class",
+    "reconfiguration_cost",
+)
+
+DEFAULT_BASELINE_SAMPLE_COUNT = 30
+DEFAULT_BASELINE_SEED = 0
+DEFAULT_BASELINE_CVAR_ALPHA = Fraction(9, 10)
+TASK_MODEL_VERSION = "one-active-grant-per-transition-v1"
 
 PROVENANCE_FIELDS = (
     "config_sha256",
@@ -187,6 +210,10 @@ class GridConfig:
     attacker: str = DEFAULT_ATTACKER
     attacker_size: int = 1
     attacker_seed: int = 0
+    baseline_sample_count: int = DEFAULT_BASELINE_SAMPLE_COUNT
+    baseline_seed: int = DEFAULT_BASELINE_SEED
+    baseline_cvar_alpha: Fraction = DEFAULT_BASELINE_CVAR_ALPHA
+    task_model: str = TASK_MODEL_VERSION
 
     def __post_init__(self) -> None:
         families = tuple(self.families)
@@ -229,6 +256,28 @@ class GridConfig:
 
         _validate_attacker(self.attacker, self.attacker_size, self.attacker_seed)
 
+        if (
+            isinstance(self.baseline_sample_count, bool)
+            or not isinstance(self.baseline_sample_count, int)
+        ):
+            raise TypeError(
+                "baseline_sample_count must be an integer and cannot be Boolean."
+            )
+        if self.baseline_sample_count < 1:
+            raise ValueError("baseline_sample_count must be at least one.")
+        if isinstance(self.baseline_seed, bool) or not isinstance(self.baseline_seed, int):
+            raise TypeError("baseline_seed must be an integer and cannot be Boolean.")
+        if not isinstance(self.baseline_cvar_alpha, Fraction):
+            raise TypeError("baseline_cvar_alpha must be a Fraction.")
+        if not 0 <= self.baseline_cvar_alpha < 1:
+            raise ValueError("baseline_cvar_alpha must satisfy 0 <= alpha < 1.")
+        if not isinstance(self.task_model, str):
+            raise TypeError("task_model must be a string.")
+        if self.task_model != TASK_MODEL_VERSION:
+            raise ValueError(
+                f"task_model must be {TASK_MODEL_VERSION!r} for this runner."
+            )
+
         object.__setattr__(self, "families", families)
         object.__setattr__(self, "seeds", seeds)
         object.__setattr__(self, "family_parameters", parameters)
@@ -259,6 +308,13 @@ class GridConfig:
                 self.absolute_tolerance.numerator,
                 self.absolute_tolerance.denominator,
             ],
+            "baseline_sample_count": self.baseline_sample_count,
+            "baseline_seed": self.baseline_seed,
+            "baseline_cvar_alpha": [
+                self.baseline_cvar_alpha.numerator,
+                self.baseline_cvar_alpha.denominator,
+            ],
+            "task_model": self.task_model,
         }
 
         if self.attacker != DEFAULT_ATTACKER:
@@ -314,6 +370,21 @@ def _canonical_sha256(value: object) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
+def baseline_sample_seed(cell: Cell, base_seed: int) -> int:
+    """Derive a distinct reproducible seed for B4 from the cell identity."""
+
+    if not isinstance(cell, Cell):
+        raise TypeError("cell must be a Cell.")
+    if isinstance(base_seed, bool) or not isinstance(base_seed, int):
+        raise TypeError("base_seed must be an integer and cannot be Boolean.")
+    identity = {
+        "schema": "rbco-b4-sampler-seed-v1",
+        "base_seed": base_seed,
+        "cell_fingerprint": cell.fingerprint,
+    }
+    return int(_canonical_sha256(identity)[:16], 16)
+
+
 def config_sha256(config: Mapping[str, Any]) -> str:
     """Hash a canonical grid configuration for run provenance."""
     return _canonical_sha256(config)
@@ -337,6 +408,15 @@ def solver_versions(package_version: str) -> dict[str, Any]:
             },
             "risk": {
                 "implementation": "rbco.risk.robust_optimizer.maximize_robust_risk",
+                "package_version": package_version,
+            },
+            "baseline_B4": {
+                "implementation": "rbco.baselines.sample_average.sample_average_cvar_result",
+                "package_version": package_version,
+                "sampler": SAMPLER_VERSION,
+            },
+            "baseline_B5": {
+                "implementation": "rbco.baselines.static_robust.static_robust_result",
                 "package_version": package_version,
             },
         },
@@ -426,20 +506,57 @@ def problem_for_scenario(scenario: Scenario) -> ReallocationProblem:
 
 
 def _problem_for(scenario: Scenario) -> ReallocationProblem:
-    """Offer every subset of grants at every transition as a candidate.
+    """Build a synthetic task-constrained allocation problem.
 
-    This is the unrestricted outer problem at the scenario's scale: no
-    capability is declared mandatory, so the search may drop any grant.
+    The current generated scenarios lack task dependency and utility tables.
+    For reproducible smoke comparisons, this adapter uses the explicit proxy
+    that one active capability grant at each transition completes that
+    transition's task. Dynamic choices contain one active grant; fixed
+    allocations are the inclusion-minimal grant sets covering every
+    transition. This proxy is recorded in the run config and is not a claim
+    about real workflow utility.
     """
 
+    task_options = []
     candidates = []
-
     for snapshot in scenario.graph.transition_snapshots:
-        available = {
+        available = frozenset(
             (edge.capability_owner_id, edge.capability_id)
             for edge in snapshot.propagation_edges
-        }
-        candidates.append(allocation_supersets(available))
+        )
+        if not available:
+            raise ValueError(
+                f"Transition {snapshot.time_index} has no active task grant."
+            )
+        task_options.append(available)
+        candidates.append(
+            tuple(
+                CapabilityAllocation({grant})
+                for grant in sorted(available)
+            )
+        )
+
+    grant_universe = tuple(sorted(set().union(*task_options)))
+    if len(grant_universe) > 12:
+        raise ValueError(
+            "The current synthetic fixed-task candidate generator supports "
+            "at most 12 distinct grants."
+        )
+
+    feasible_fixed = []
+    for size in range(1, len(grant_universe) + 1):
+        for subset in combinations(grant_universe, size):
+            grants = frozenset(subset)
+            if all(grants.intersection(options) for options in task_options):
+                feasible_fixed.append(CapabilityAllocation(grants))
+    static_candidates = tuple(
+        candidate
+        for candidate in feasible_fixed
+        if not any(
+            other.grants < candidate.grants
+            for other in feasible_fixed
+        )
+    )
 
     return ReallocationProblem(
         graph=scenario.graph,
@@ -447,6 +564,9 @@ def _problem_for(scenario: Scenario) -> ReallocationProblem:
         protected_node_ids=scenario.protected_node_ids,
         initial_compromised_node_ids=scenario.initial_compromised_node_ids,
         candidates=tuple(candidates),
+        task_grant_options=tuple(task_options),
+        static_candidates=static_candidates,
+        initial_allocation=scenario.schedule.allocations[0],
     )
 
 
@@ -585,9 +705,14 @@ def execute(
             footholds[cell.fingerprint] = choice.as_dict()
 
         problem = _problem_for(scenario)
-        comparison = compare_baselines(
+        sample_seed = baseline_sample_seed(cell, config.baseline_seed)
+        comparison = compare_registered_baselines(
             problem,
             config.absolute_tolerance,
+            seed=cell.seed,
+            sample_seed=sample_seed,
+            sample_count=config.baseline_sample_count,
+            cvar_alpha=config.baseline_cvar_alpha,
         )
 
         recorded_at = datetime.now(timezone.utc).isoformat()
@@ -615,6 +740,60 @@ def execute(
                     ),
                     "commit": commit,
                     "recorded_at": recorded_at,
+                    "selection_objective": (
+                        result.selection_objective
+                        if result.selection_score is not None
+                        else ""
+                    ),
+                    "selection_score": (
+                        _fraction_pair(result.selection_score)
+                        if result.selection_score is not None
+                        else ""
+                    ),
+                    "selection_proven": (
+                        str(result.selection_proven).lower()
+                        if result.selection_proven is not None
+                        else ""
+                    ),
+                    "selection_sample_count": (
+                        str(result.selection_sample_count)
+                        if result.selection_sample_count is not None
+                        else ""
+                    ),
+                    "selection_seed": (
+                        str(result.selection_seed)
+                        if result.selection_seed is not None
+                        else ""
+                    ),
+                    "selection_alpha": (
+                        _fraction_pair(result.selection_alpha)
+                        if result.selection_alpha is not None
+                        else ""
+                    ),
+                    "selection_sampling": result.selection_sampling or "",
+                    "risk_evidence_class": "analytical_bound",
+                    "selection_evidence_class": (
+                        "simulation_estimate"
+                        if result.selection_sampling is not None
+                        else "analytical_bound"
+                        if result.selection_score is not None
+                        else ""
+                    ),
+                    "task_utility": (
+                        _fraction_pair(result.task_utility)
+                        if result.task_utility is not None
+                        else ""
+                    ),
+                    "task_utility_evidence_class": (
+                        "simulation_estimate"
+                        if result.task_utility is not None
+                        else ""
+                    ),
+                    "reconfiguration_cost": (
+                        str(result.reconfiguration_cost)
+                        if result.reconfiguration_cost is not None
+                        else ""
+                    ),
                 }
             )
             rows_written += 1
@@ -669,13 +848,18 @@ def read_results(results_path: str | Path) -> tuple[dict[str, str], ...]:
     with path.open("r", encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
 
-        if reader.fieldnames != list(CSV_FIELDS):
+        if reader.fieldnames not in (list(CSV_FIELDS), list(CSV_FIELDS_V2)):
             raise ValueError(
                 "The results file has an unexpected schema: "
                 f"{reader.fieldnames!r}."
             )
 
-        return tuple(reader)
+        rows = tuple(reader)
+        if reader.fieldnames == list(CSV_FIELDS_V2):
+            optional_fields = CSV_FIELDS[len(CSV_FIELDS_V2):]
+            for row in rows:
+                row.update({field: "" for field in optional_fields})
+        return rows
 
 
 def cell_requests(config: GridConfig) -> Iterable[dict[str, Any]]:

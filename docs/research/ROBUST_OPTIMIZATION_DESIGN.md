@@ -207,6 +207,16 @@ epsilon-optimal. Both modules retain exponential worst-case complexity.
 There is no configured maximum tree-depth limit; certificate construction is
 iterative, and the benchmark reports the maximum observed depth.
 
+If the polynomial has more coordinates than the configured branch-and-bound
+ceiling but no more than the exact fixed-tensor limit, the optimizer returns
+a checkable root-box certificate instead of raising or implying that search
+completed. Its status is `resource_limit` with termination reason
+`max_coordinates` unless the root bound already meets the requested gap.
+The configured eight-coordinate search ceiling is unchanged. Polynomials
+above the exact fixed-tensor limit remain unsupported and raise an explicit
+error; callers must keep those cells out of a confirmatory comparison or
+report them as unavailable.
+
 ## Small synthetic benchmark
 
 Run the deterministic graph-level benchmark from the repository root with:

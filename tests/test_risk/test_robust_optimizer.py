@@ -32,6 +32,33 @@ def make_polynomial(
 
 
 class TestRobustRiskOptimizer(unittest.TestCase):
+    def test_coordinate_ceiling_returns_a_checkable_resource_certificate(self):
+        coordinates = tuple(
+            EdgeTimeCoordinate(f"edge-{index}", 0)
+            for index in range(9)
+        )
+        coefficients = [Fraction(0)] * (1 << len(coordinates))
+        coefficients[-1] = Fraction(1)
+        polynomial = RobustRiskPolynomial(
+            coordinates=coordinates,
+            probability_coefficients=tuple(coefficients),
+            deviation_coefficients=tuple(coefficients),
+            gamma_u=Fraction(1),
+        )
+
+        certificate = maximize_robust_risk(
+            polynomial,
+            Fraction(1, 100),
+            max_coordinates=8,
+        )
+
+        self.assertEqual(certificate.status, "resource_limit")
+        self.assertEqual(certificate.termination_reason, "max_coordinates")
+        self.assertEqual(certificate.lower_bound, Fraction(0))
+        self.assertEqual(certificate.upper_bound, Fraction(1))
+        self.assertEqual(certificate.resource_limited_boxes, 1)
+        verify_robust_risk_certificate(polynomial, certificate)
+
     def test_chain_interior_maximum_has_epsilon_certificate(self):
         polynomial = make_polynomial(
             (Fraction(0), Fraction(0), Fraction(0), Fraction(1))
@@ -395,12 +422,14 @@ class TestRobustRiskOptimizer(unittest.TestCase):
                 max_nodes=0,
             )
 
-        with self.assertRaises(ValueError):
-            maximize_robust_risk(
-                polynomial,
-                Fraction(1, 10),
-                max_coordinates=1,
-            )
+        limited = maximize_robust_risk(
+            polynomial,
+            Fraction(1, 10),
+            max_coordinates=1,
+        )
+        self.assertEqual(limited.status, "resource_limit")
+        self.assertEqual(limited.termination_reason, "max_coordinates")
+        verify_robust_risk_certificate(polynomial, limited)
 
 
 if __name__ == "__main__":

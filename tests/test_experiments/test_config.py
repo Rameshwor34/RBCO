@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 import tempfile
 import unittest
 
 from rbco.experiments.config import load_grid_config
+
+
 
 
 class TestLoadGridConfig(unittest.TestCase):
@@ -23,7 +26,9 @@ class TestLoadGridConfig(unittest.TestCase):
         content = (
             b'{"families":["chain"],"seeds":[0],'
             b'"family_parameters":{"chain":{"length":2}},'
-            b'"absolute_tolerance":"1/32"}'
+            b'"absolute_tolerance":"1/32",'
+            b'"baseline_sample_count":16,"baseline_seed":42,'
+            b'"baseline_cvar_alpha":"4/5"}'
         )
         self.path.write_bytes(content)
 
@@ -33,6 +38,11 @@ class TestLoadGridConfig(unittest.TestCase):
         self.assertEqual(config.seeds, (0,))
         self.assertEqual(config.absolute_tolerance.numerator, 1)
         self.assertEqual(config.absolute_tolerance.denominator, 32)
+        self.assertEqual(config.baseline_sample_count, 16)
+        self.assertEqual(config.baseline_seed, 42)
+        self.assertEqual(config.baseline_cvar_alpha.numerator, 4)
+        self.assertEqual(config.baseline_cvar_alpha.denominator, 5)
+        self.assertEqual(config.task_model, "one-active-grant-per-transition-v1")
         self.assertEqual(digest, hashlib.sha256(content).hexdigest())
 
     def test_unknown_root_and_family_parameter_keys_are_rejected(self):
@@ -75,6 +85,22 @@ class TestLoadGridConfig(unittest.TestCase):
         self.path.write_text('{"families":["chain"]}', encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "missing grid config key"):
             load_grid_config(self.path)
+
+    def test_invalid_baseline_sampling_parameters_are_rejected(self):
+        for key, value in (
+            ("baseline_sample_count", 0),
+            ("baseline_sample_count", True),
+            ("baseline_seed", True),
+            ("baseline_cvar_alpha", "1"),
+            ("baseline_cvar_alpha", "bad"),
+            ("task_model", "unverified-task-model"),
+        ):
+            self.path.write_text(
+                json.dumps({"families": ["chain"], "seeds": [0], key: value}),
+                encoding="utf-8",
+            )
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                load_grid_config(self.path)
 
 
 if __name__ == "__main__":

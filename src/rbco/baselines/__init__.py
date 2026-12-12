@@ -23,6 +23,7 @@ from rbco.baselines.centrality_hardening import (
     BRIEF_TO_NAME,
     centrality_hardening_candidates,
     centrality_hardening_schedule,
+    centrality_hardening_result,
     compare_with_hardening,
 )
 from rbco.baselines.static_robust import (
@@ -37,6 +38,11 @@ from rbco.baselines.sample_average import (
     empirical_upper_cvar,
     sample_average_cvar_result,
     sample_average_cvar_schedule,
+)
+from rbco.baselines.registered import (
+    REGISTERED_BASELINE_NAMES,
+    REGISTERED_METHOD_ORDER,
+    compare_registered_baselines,
 )
 
 __all__ = [
@@ -55,6 +61,7 @@ __all__ = [
     "BRIEF_TO_NAME",
     "centrality_hardening_candidates",
     "centrality_hardening_schedule",
+    "centrality_hardening_result",
     "compare_with_hardening",
     "STATIC_ROBUST_BASELINE_NAME",
     "static_robust_candidates",
@@ -65,4 +72,7 @@ __all__ = [
     "empirical_upper_cvar",
     "sample_average_cvar_result",
     "sample_average_cvar_schedule",
+    "REGISTERED_BASELINE_NAMES",
+    "REGISTERED_METHOD_ORDER",
+    "compare_registered_baselines",
 ]

@@ -17,15 +17,19 @@ from unittest.mock import patch
 
 from rbco.experiments import (
     CSV_FIELDS,
+    CSV_FIELDS_V2,
     MANIFEST_NAME,
     RESULTS_NAME,
+    TASK_MODEL_VERSION,
     Cell,
     GridConfig,
     cell_requests,
     execute,
     git_commit,
     read_results,
+    baseline_sample_seed,
 )
+from rbco.baselines import REGISTERED_METHOD_ORDER
 
 
 def config(
@@ -101,6 +105,20 @@ class TestGridConfig(unittest.TestCase):
                 absolute_tolerance=Fraction(0),
             )
 
+    def test_baseline_sample_parameters_are_strict(self):
+        with self.assertRaises(TypeError):
+            GridConfig(families=("chain",), seeds=(0,), baseline_sample_count=True)
+        with self.assertRaises(ValueError):
+            GridConfig(families=("chain",), seeds=(0,), baseline_sample_count=0)
+        with self.assertRaises(TypeError):
+            GridConfig(families=("chain",), seeds=(0,), baseline_cvar_alpha=0.9)
+        with self.assertRaises(ValueError):
+            GridConfig(
+                families=("chain",),
+                seeds=(0,),
+                baseline_cvar_alpha=Fraction(1),
+            )
+
     def test_dry_run_requests_match_the_cells(self):
         grid = config()
 
@@ -140,6 +158,12 @@ class TestCellIdentity(unittest.TestCase):
         with self.assertRaises(TypeError):
             Cell("chain", True, {})
 
+    def test_b4_seed_is_stable_and_cell_specific(self):
+        first = Cell("chain", 0, {"length": 2})
+        other = Cell("chain", 1, {"length": 2})
+        self.assertEqual(baseline_sample_seed(first, 12), baseline_sample_seed(first, 12))
+        self.assertNotEqual(baseline_sample_seed(first, 12), baseline_sample_seed(other, 12))
+
 
 class TestExecute(unittest.TestCase):
 
@@ -150,26 +174,39 @@ class TestExecute(unittest.TestCase):
     def tearDown(self):
         self._temporary.cleanup()
 
-    def test_one_cell_writes_a_manifest_and_five_rows(self):
+    def test_one_cell_writes_a_manifest_and_seven_registered_method_rows(self):
         summary = execute(config(), self.directory)
 
         self.assertEqual(summary.cells_total, 1)
         self.assertEqual(summary.cells_run, 1)
         self.assertEqual(summary.cells_skipped, 0)
-        self.assertEqual(summary.rows_written, 5)
+        self.assertEqual(summary.rows_written, 7)
 
         self.assertTrue((self.directory / MANIFEST_NAME).is_file())
         self.assertTrue((self.directory / RESULTS_NAME).is_file())
 
         rows = read_results(summary.results_path)
 
-        self.assertEqual(len(rows), 5)
-        self.assertEqual(
-            [row["method"] for row in rows],
-            ["static", "greedy", "random", "risk-agnostic", "robust-certified"],
-        )
+        self.assertEqual(len(rows), 7)
+        self.assertEqual([row["method"] for row in rows], list(REGISTERED_METHOD_ORDER))
         self.assertTrue(all(row["family"] == "chain" for row in rows))
         self.assertTrue(all(row["seed"] == "0" for row in rows))
+        b4 = next(row for row in rows if row["method"] == "sample-average-cvar")
+        b5 = next(row for row in rows if row["method"] == "static-robust")
+        self.assertEqual(b4["selection_evidence_class"], "simulation_estimate")
+        self.assertEqual(b4["selection_sample_count"], "30")
+        self.assertTrue(b4["selection_seed"])
+        self.assertEqual(b4["selection_alpha"], "9/10")
+        self.assertEqual(b5["selection_evidence_class"], "analytical_bound")
+        self.assertEqual(b4["risk_evidence_class"], "analytical_bound")
+        self.assertTrue(all(row["task_utility"] == "1/1" for row in rows))
+        self.assertTrue(
+            all(
+                row["task_utility_evidence_class"] == "simulation_estimate"
+                for row in rows
+            )
+        )
+        self.assertTrue(all(int(row["reconfiguration_cost"]) >= 0 for row in rows))
 
     def test_manifest_names_the_configuration_and_the_commit(self):
         summary = execute(config(), self.directory)
@@ -177,11 +214,15 @@ class TestExecute(unittest.TestCase):
             (self.directory / MANIFEST_NAME).read_text(encoding="utf-8")
         )
 
-        self.assertEqual(manifest["schema_version"], "rbco-experiment-v2")
+        self.assertEqual(manifest["schema_version"], "rbco-experiment-v3")
         self.assertEqual(manifest["cell_count"], 1)
         self.assertEqual(manifest["config"]["families"], ["chain"])
         self.assertEqual(manifest["config"]["seeds"], [0])
         self.assertEqual(manifest["config"]["absolute_tolerance"], [1, 64])
+        self.assertEqual(manifest["config"]["baseline_sample_count"], 30)
+        self.assertEqual(manifest["config"]["baseline_seed"], 0)
+        self.assertEqual(manifest["config"]["baseline_cvar_alpha"], [9, 10])
+        self.assertEqual(manifest["config"]["task_model"], TASK_MODEL_VERSION)
         self.assertEqual(
             manifest["config"]["family_parameters"],
             {"chain": {"length": 2}},
@@ -295,8 +336,8 @@ class TestExecute(unittest.TestCase):
         self.assertEqual(second.cells_total, 2)
         self.assertEqual(second.cells_skipped, 1)
         self.assertEqual(second.cells_run, 1)
-        self.assertEqual(second.rows_written, 5)
-        self.assertEqual(len(read_results(second.results_path)), 10)
+        self.assertEqual(second.rows_written, 7)
+        self.assertEqual(len(read_results(second.results_path)), 14)
 
     def test_rows_carry_their_fractions_and_commit(self):
         summary = execute(config(), self.directory)
@@ -334,6 +375,18 @@ class TestExecute(unittest.TestCase):
         with self.assertRaises(ValueError):
             read_results(path)
 
+    def test_read_results_preserves_legacy_rows_without_inventing_evidence(self):
+        path = self.directory / RESULTS_NAME
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS_V2)
+            writer.writeheader()
+            writer.writerow({field: "legacy" for field in CSV_FIELDS_V2})
+
+        row = read_results(path)[0]
+        self.assertEqual(row["selection_score"], "")
+        self.assertEqual(row["risk_evidence_class"], "")
+
     def test_two_grids_agree_on_their_shared_cell(self):
         # The wider fanout grid needs a larger certified gap to stay a
         # millisecond-scale fixture; the runner does not care why.
@@ -349,11 +402,30 @@ class TestExecute(unittest.TestCase):
         chain_rows = read_results(first.results_path)
         fanout_rows = read_results(second.results_path)
 
-        self.assertEqual(len(chain_rows), 5)
-        self.assertEqual(len(fanout_rows), 5)
+        self.assertEqual(len(chain_rows), 7)
+        self.assertEqual(len(fanout_rows), 7)
         self.assertNotEqual(
             chain_rows[0]["cell_fingerprint"],
             fanout_rows[0]["cell_fingerprint"],
+        )
+
+    def test_coordinate_limited_cells_write_resource_statuses(self):
+        summary = execute(
+            config(
+                families=("mesh",),
+                parameters={
+                    "mesh": {"agents": 3, "horizon": 2},
+                },
+            ),
+            self.directory,
+        )
+
+        self.assertEqual(summary.rows_written, 7)
+        rows = read_results(summary.results_path)
+        self.assertEqual(len(rows), 7)
+        self.assertIn("resource_limit", {row["status"] for row in rows})
+        self.assertTrue(
+            all(row["risk_evidence_class"] == "analytical_bound" for row in rows)
         )
 
 

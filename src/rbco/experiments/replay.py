@@ -19,22 +19,38 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from rbco.attackers import DEFAULT_ATTACKER
-from rbco.baselines import compare_baselines
+from rbco.baselines import compare_baselines, compare_registered_baselines
 from rbco.experiments.runner import (
     MANIFEST_NAME,
     RESULTS_NAME,
     Cell,
+    SCHEMA_VERSION,
+    baseline_sample_seed,
     git_commit,
     problem_for_scenario,
     read_results,
 )
 
-COMPARED_FIELDS = (
+COMPARED_FIELDS_V2 = (
     "nominal_risk",
     "lower_bound",
     "upper_bound",
     "status",
     "grants_per_transition",
+)
+COMPARED_FIELDS_V3 = COMPARED_FIELDS_V2 + (
+    "selection_objective",
+    "selection_score",
+    "selection_proven",
+    "selection_sample_count",
+    "selection_seed",
+    "selection_alpha",
+    "selection_sampling",
+    "risk_evidence_class",
+    "selection_evidence_class",
+    "task_utility",
+    "task_utility_evidence_class",
+    "reconfiguration_cost",
 )
 
 
@@ -179,11 +195,26 @@ def replay_cell(
     directory = Path(run_directory)
     manifest = _manifest(directory)
     cell = _cell(manifest, fingerprint)
-    scenario = cell.build()
-    comparison = compare_baselines(
-        problem_for_scenario(scenario),
-        _tolerance(manifest),
-    )
+    scenario, _ = cell.build_with_attacker()
+    problem = problem_for_scenario(scenario)
+    if manifest.get("schema_version") == SCHEMA_VERSION:
+        config = manifest.get("config", {})
+        alpha_pair = config.get("baseline_cvar_alpha", [9, 10])
+        comparison = compare_registered_baselines(
+            problem,
+            _tolerance(manifest),
+            seed=cell.seed,
+            sample_seed=baseline_sample_seed(
+                cell,
+                config.get("baseline_seed", 0),
+            ),
+            sample_count=config.get("baseline_sample_count", 30),
+            cvar_alpha=Fraction(*alpha_pair),
+        )
+        compared_fields = COMPARED_FIELDS_V3
+    else:
+        comparison = compare_baselines(problem, _tolerance(manifest))
+        compared_fields = COMPARED_FIELDS_V2
 
     results_path = directory / RESULTS_NAME
     stored_rows = read_results(results_path)
@@ -225,7 +256,67 @@ def replay_cell(
             ),
         }
 
-        for field in COMPARED_FIELDS:
+        if manifest.get("schema_version") == SCHEMA_VERSION:
+            expected.update(
+                {
+                    "selection_objective": (
+                        result.selection_objective
+                        if result.selection_score is not None
+                        else ""
+                    ),
+                    "selection_score": (
+                        _pair(result.selection_score)
+                        if result.selection_score is not None
+                        else ""
+                    ),
+                    "selection_proven": (
+                        str(result.selection_proven).lower()
+                        if result.selection_proven is not None
+                        else ""
+                    ),
+                    "selection_sample_count": (
+                        str(result.selection_sample_count)
+                        if result.selection_sample_count is not None
+                        else ""
+                    ),
+                    "selection_seed": (
+                        str(result.selection_seed)
+                        if result.selection_seed is not None
+                        else ""
+                    ),
+                    "selection_alpha": (
+                        _pair(result.selection_alpha)
+                        if result.selection_alpha is not None
+                        else ""
+                    ),
+                    "selection_sampling": result.selection_sampling or "",
+                    "risk_evidence_class": "analytical_bound",
+                    "selection_evidence_class": (
+                        "simulation_estimate"
+                        if result.selection_sampling is not None
+                        else "analytical_bound"
+                        if result.selection_score is not None
+                        else ""
+                    ),
+                    "task_utility": (
+                        _pair(result.task_utility)
+                        if result.task_utility is not None
+                        else ""
+                    ),
+                    "task_utility_evidence_class": (
+                        "simulation_estimate"
+                        if result.task_utility is not None
+                        else ""
+                    ),
+                    "reconfiguration_cost": (
+                        str(result.reconfiguration_cost)
+                        if result.reconfiguration_cost is not None
+                        else ""
+                    ),
+                }
+            )
+
+        for field in compared_fields:
             if row.get(field) != expected[field]:
                 mismatches.append(
                     FieldMismatch(

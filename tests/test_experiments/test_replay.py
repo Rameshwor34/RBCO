@@ -23,6 +23,7 @@ from rbco.experiments import (
     replay_cell,
     read_results,
 )
+from rbco.baselines import REGISTERED_METHOD_ORDER
 
 
 class TestReplay(unittest.TestCase):
@@ -64,7 +65,7 @@ class TestReplay(unittest.TestCase):
         self.assertTrue(report.matches, report.mismatches)
         self.assertEqual(report.family, "chain")
         self.assertEqual(report.seed, 0)
-        self.assertEqual(len(report.methods), 5)
+        self.assertEqual(report.methods, REGISTERED_METHOD_ORDER)
 
     def test_a_named_cell_is_replayed(self):
         report = replay_cell(self.run, self.fingerprint)
@@ -110,7 +111,7 @@ class TestReplay(unittest.TestCase):
 
         fields = {mismatch.field for mismatch in report.mismatches}
         self.assertEqual(fields, {"grants_per_transition"})
-        self.assertEqual(len(report.mismatches), 5)
+        self.assertEqual(len(report.mismatches), 7)
 
     def test_a_missing_method_row_is_reported(self):
         def edit(rows):

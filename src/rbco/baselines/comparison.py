@@ -77,6 +77,8 @@ class BaselineResult:
     selection_seed: int | None = None
     selection_alpha: Fraction | None = None
     selection_sampling: str | None = None
+    task_utility: Fraction | None = None
+    reconfiguration_cost: int | None = None
 
     @property
     def lower_bound(self) -> Fraction:
@@ -99,20 +101,13 @@ class BaselineComparison:
     results: tuple[BaselineResult, ...]
 
     def __post_init__(self) -> None:
-        if len(self.results) < len(BASELINE_NAMES) + 1:
-            raise ValueError(
-                "A comparison needs at least one result per core baseline plus the "
-                "proposed method."
-            )
-
         names = tuple(result.name for result in self.results)
-
-        if names[: len(BASELINE_NAMES)] != BASELINE_NAMES:
+        if not names:
+            raise ValueError("A comparison needs at least one method result.")
+        if len(set(names)) != len(names):
             raise ValueError(
-                "Comparison results must start with the core baseline names in "
-                "the documented order."
+                "Comparison result names must be unique."
             )
-
         if names[-1] != PROPOSED_METHOD:
             raise ValueError(
                 f"Comparison results must end with the proposed method; got {names[-1]!r}."
@@ -145,6 +140,12 @@ class BaselineComparison:
             {
                 "name": result.name,
                 "schedules_are_candidates": True,
+                "task_utility": (
+                    pair(result.task_utility)
+                    if result.task_utility is not None
+                    else None
+                ),
+                "reconfiguration_cost": result.reconfiguration_cost,
                 "nominal_risk": pair(result.nominal_risk),
                 "lower_bound": pair(result.lower_bound),
                 "upper_bound": pair(result.upper_bound),
@@ -208,7 +209,7 @@ def _evaluate(
         problem.protected_node_ids,
         problem.uncertainty,
         problem.initial_compromised_node_ids,
-        max_coordinates=max_coordinates,
+        max_coordinates=max(max_coordinates, len(problem.uncertainty.coordinates)),
     )
     certificate = maximize_robust_risk(
         polynomial,
@@ -236,14 +237,25 @@ def _all_schedules(
 def static_schedule(
     problem: ReallocationProblem,
 ) -> CapabilityAllocationSchedule:
-    """Return the first candidate at every transition."""
+    """Return the minimum-cardinality feasible fixed allocation when defined.
+
+    Problems without explicit fixed candidates retain the legacy
+    first-candidate-per-transition behavior.
+    """
 
     if not isinstance(problem, ReallocationProblem):
         raise TypeError("problem must be a ReallocationProblem.")
 
-    return CapabilityAllocationSchedule(
-        tuple(group[0] for group in problem.candidates)
-    )
+    if problem.static_candidates is not None:
+        allocation = min(
+            problem.static_candidates,
+            key=lambda item: (len(item.grants), tuple(sorted(item.grants))),
+        )
+        return CapabilityAllocationSchedule(
+            (allocation,) * problem.graph.horizon
+        )
+
+    return CapabilityAllocationSchedule(tuple(group[0] for group in problem.candidates))
 
 
 def greedy_budgeted_schedule(

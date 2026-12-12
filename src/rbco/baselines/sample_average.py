@@ -165,7 +165,7 @@ def sample_average_cvar_result(
             problem.protected_node_ids,
             problem.uncertainty,
             problem.initial_compromised_node_ids,
-            max_coordinates=max_coordinates,
+            max_coordinates=max(max_coordinates, len(coordinates)),
         )
         values = tuple(
             polynomial.evaluate_deviations(dict(zip(coordinates, point)))

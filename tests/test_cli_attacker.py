@@ -82,7 +82,7 @@ class TestCentralityFoothold(unittest.TestCase):
         self.assertEqual(len(record["risk"]), 2)
         self.assertGreater(record["risk"][0], 0)
 
-        self.assertEqual(len(read_results(self.out / RESULTS_NAME)), 5)
+        self.assertEqual(len(read_results(self.out / RESULTS_NAME)), 7)
 
     def test_replay_and_validation_reproduce_the_run(self):
         replayed = run_cli("replay", "--run", str(self.out))
@@ -169,9 +169,8 @@ class TestTheFootholdChangesTheNumbers(unittest.TestCase):
     """The chosen set must reach the risk evaluation, not only the file.
 
     On a two-wide fanout the generator starts at ``agent-0``. Seed 0 of the
-    random strategy starts at ``tool-0`` instead, which stores a different
-    value for the sampling baseline. That difference is the evidence that
-    the flag is not decorative.
+    random strategy starts at ``tool-0`` instead. The registered baseline
+    risk rows must use that changed initial compromised set.
     """
 
     def setUp(self):
@@ -201,8 +200,8 @@ class TestTheFootholdChangesTheNumbers(unittest.TestCase):
         plain = self._run("plain")
         chosen = self._run("chosen", attacker="random", attacker_seed=0)
 
-        self.assertNotEqual(plain["random"], chosen["random"])
-        self.assertGreater(len(plain["random"]), 0)
+        self.assertNotEqual(plain["static"], chosen["static"])
+        self.assertGreater(len(plain["static"]), 0)
 
         payload = manifest(self.root / "chosen")
         record = next(iter(payload["footholds"].values()))

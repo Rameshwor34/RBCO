@@ -34,12 +34,16 @@ from rbco.experiments.replay import (
 )
 from rbco.experiments.runner import (
     CSV_FIELDS,
+    CSV_FIELDS_V2,
     MANIFEST_NAME,
     RESULTS_NAME,
     SCHEMA_VERSION,
+    SCHEMA_VERSION_V2,
+    TASK_MODEL_VERSION,
     Cell,
     GridConfig,
     RunSummary,
+    baseline_sample_seed,
     cell_requests,
     execute,
     git_commit,
@@ -50,12 +54,16 @@ from rbco.experiments.config import load_grid_config
 
 __all__ = [
     "CSV_FIELDS",
+    "CSV_FIELDS_V2",
     "MANIFEST_NAME",
     "RESULTS_NAME",
     "SCHEMA_VERSION",
+    "SCHEMA_VERSION_V2",
+    "TASK_MODEL_VERSION",
     "Cell",
     "GridConfig",
     "RunSummary",
+    "baseline_sample_seed",
     "cell_requests",
     "execute",
     "git_commit",

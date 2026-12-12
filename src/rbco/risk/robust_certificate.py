@@ -205,6 +205,7 @@ class RobustRiskOptimizationCertificate:
             "bounds_equal",
             "gap_tolerance",
             "max_nodes",
+            "max_coordinates",
         ):
             raise ValueError("Unsupported termination reason.")
 
@@ -426,6 +427,7 @@ def verify_robust_risk_certificate(
         "bounds_equal",
         "gap_tolerance",
         "max_nodes",
+        "max_coordinates",
     ):
         raise ValueError("Certificate contains an invalid termination reason.")
 
@@ -680,13 +682,22 @@ def verify_robust_risk_certificate(
             )
         if not 0 < certificate.optimality_gap <= certificate.absolute_tolerance:
             raise ValueError("Certificate does not meet its requested gap.")
+    elif certificate.termination_reason == "max_coordinates":
+        if (
+            certificate.resource_limited_boxes != 1
+            or certificate.explored_boxes != 1
+            or certificate.root.leaf_kind != "resource_limit"
+        ):
+            raise ValueError(
+                "Coordinate-limit status needs one unpartitioned resource-limit leaf."
+            )
     elif certificate.termination_reason != "max_nodes":
-        raise ValueError("Resource-limit status needs max_nodes termination.")
+        raise ValueError("Resource-limit status needs a resource-limit reason.")
     elif certificate.optimality_gap <= certificate.absolute_tolerance:
         raise ValueError(
             "Resource-limit status is inconsistent with the certified gap."
         )
-    elif (
+    elif certificate.termination_reason == "max_nodes" and (
         certificate.resource_limited_boxes == 0
         or certificate.explored_boxes < certificate.max_nodes - 1
     ):

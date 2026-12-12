@@ -173,7 +173,7 @@ class TestManifestValidation(unittest.TestCase):
         completed = run_cli("validate", "--run", str(self.run))
 
         self.assertEqual(completed.returncode, 0, completed.stderr)
-        self.assertIn("rows 10 valid", completed.stdout)
+        self.assertIn("rows 14 valid", completed.stdout)
         self.assertIn("manifest cells 2 valid", completed.stdout)
 
     def test_manifest_and_results_issues_are_reported_together(self):

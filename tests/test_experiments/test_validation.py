@@ -65,7 +65,7 @@ class TestValidation(unittest.TestCase):
         report = validate_results(self.path)
 
         self.assertTrue(report.ok, report.issues)
-        self.assertEqual(report.rows, 5)
+        self.assertEqual(report.rows, 7)
 
     def test_a_missing_file_is_an_error(self):
         with self.assertRaises(FileNotFoundError):
@@ -117,7 +117,7 @@ class TestValidation(unittest.TestCase):
 
         self.assertEqual(len(report.issues), 1)
         self.assertEqual(report.issues[0].field, "method")
-        self.assertEqual(report.issues[0].row, 6)
+        self.assertEqual(report.issues[0].row, 8)
         self.assertIn("duplicate row", report.issues[0].message)
 
     def test_a_bad_grant_list_is_reported(self):
@@ -145,6 +145,28 @@ class TestValidation(unittest.TestCase):
             [(1, "status"), (3, "lower_bound"), (5, "parameters")],
         )
 
+    def test_b4_selection_seed_and_evidence_label_are_validated(self):
+        rows = self._rows()
+        b4 = next(row for row in rows if row["method"] == "sample-average-cvar")
+        b4["selection_seed"] = "not-a-seed"
+        self._write(rows)
+        report = validate_results(self.path)
+        self.assertEqual(
+            [(issue.row, issue.field) for issue in report.issues],
+            [(4, "selection_seed")],
+        )
+
+        rows = self._rows()
+        b4 = next(row for row in rows if row["method"] == "sample-average-cvar")
+        b4["selection_seed"] = "0"
+        rows[0]["risk_evidence_class"] = "simulation_estimate"
+        self._write(rows)
+        report = validate_results(self.path)
+        self.assertEqual(
+            [(issue.row, issue.field) for issue in report.issues],
+            [(1, "risk_evidence_class")],
+        )
+
     def test_the_command_exits_four_on_issues_and_zero_when_valid(self):
         healthy = subprocess.run(
             [
@@ -160,7 +182,7 @@ class TestValidation(unittest.TestCase):
             timeout=120,
         )
         self.assertEqual(healthy.returncode, 0, healthy.stderr)
-        self.assertIn("rows 5 valid", healthy.stdout)
+        self.assertIn("rows 7 valid", healthy.stdout)
 
         rows = self._rows()
         rows[0]["status"] = "wrong"

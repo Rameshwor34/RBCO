@@ -43,6 +43,7 @@ from rbco.baselines.comparison import (
     static_schedule,
 )
 from rbco.graphs.centrality import centrality_rows
+from rbco.exact import exact_fraction
 from rbco.reallocation.search import (
     DEFAULT_MAX_SCHEDULES,
     ReallocationProblem,
@@ -131,9 +132,10 @@ def centrality_hardening_candidates(
     """Return the candidate sets with the top-k central grants revoked.
 
     Each transition's available grants are those present in the snapshot,
-    minus every grant that touches one of the top-k central nodes. If that
-    leaves an empty set on any transition, there is no defensible schedule
-    under this baseline and the call raises.
+    minus every grant that touches one of the top-k central nodes. An empty
+    remainder is represented by the feasible zero-grant allocation; task
+    utility constraints, when present, must be enforced by the problem's
+    candidate sets rather than silently invented by this baseline.
     """
     if not isinstance(problem, ReallocationProblem):
         raise TypeError("problem must be a ReallocationProblem.")
@@ -142,6 +144,41 @@ def centrality_hardening_candidates(
         raise TypeError("k must be an integer and cannot be Boolean.")
     if k < 1:
         raise ValueError("k must be at least one.")
+
+    eligible_count = sum(
+        node.node_id not in problem.protected_node_ids
+        for node in problem.graph.initial_snapshot.nodes
+    )
+    if k > eligible_count:
+        raise ValueError(
+            f"k={k} exceeds the {eligible_count} eligible initial nodes."
+        )
+
+    if problem.task_grant_options is not None:
+        ordered_nodes = _top_k_central_node_ids(problem, k=eligible_count)
+        revoked: frozenset[tuple[str, str]] = frozenset()
+        current = problem.candidates
+        selected = 0
+        for node_id in ordered_nodes:
+            proposed = revoked | _grants_touching_nodes(problem, (node_id,))
+            if proposed == revoked:
+                continue
+            filtered = tuple(
+                tuple(
+                    allocation
+                    for allocation in group
+                    if not allocation.grants.intersection(proposed)
+                )
+                for group in problem.candidates
+            )
+            if any(not group for group in filtered):
+                continue
+            revoked = proposed
+            current = filtered
+            selected += 1
+            if selected == k:
+                break
+        return current
 
     central = set(_top_k_central_node_ids(problem, k=k))
     if not central:
@@ -165,12 +202,6 @@ def centrality_hardening_candidates(
             for edge in snapshot.propagation_edges
         )
         allowed = available - revoked
-        if not allowed:
-            raise ValueError(
-                f"Transition {snapshot.time_index} has no grants left "
-                f"after revoking the central grants; the baseline cannot "
-                f"build a schedule for this problem with k={k}."
-            )
         candidates.append(allocation_supersets(tuple(sorted(allowed))))
 
     return tuple(candidates)
@@ -188,6 +219,10 @@ def centrality_hardening_schedule(
         raise TypeError("problem must be a ReallocationProblem.")
 
     candidates = centrality_hardening_candidates(problem, k=k)
+    if problem.task_grant_options is not None and candidates == problem.candidates:
+        from rbco.baselines.comparison import static_schedule
+
+        return static_schedule(problem)
     return CapabilityAllocationSchedule(
         tuple(group[0] for group in candidates)
     )
@@ -223,7 +258,7 @@ def _evaluate_hardening(
         problem.protected_node_ids,
         problem.uncertainty,
         problem.initial_compromised_node_ids,
-        max_coordinates=max_coordinates,
+        max_coordinates=max(max_coordinates, len(problem.uncertainty.coordinates)),
     )
     certificate = maximize_robust_risk(
         polynomial,
@@ -237,6 +272,30 @@ def _evaluate_hardening(
         polynomial=polynomial,
         certificate=certificate,
         nominal_risk=_nominal_risk(problem, schedule),
+    )
+
+
+def centrality_hardening_result(
+    problem: ReallocationProblem,
+    absolute_tolerance: Fraction = Fraction(1, 64),
+    *,
+    k: int = 1,
+    max_nodes: int = DEFAULT_MAX_BNB_NODES,
+    max_coordinates: int = DEFAULT_MAX_BNB_COORDINATES,
+) -> BaselineResult:
+    """Return the certified B2 result without computing other baselines."""
+
+    if not isinstance(problem, ReallocationProblem):
+        raise TypeError("problem must be a ReallocationProblem.")
+    tolerance = exact_fraction(absolute_tolerance, "absolute_tolerance")
+    if tolerance <= 0:
+        raise ValueError("absolute_tolerance must be positive.")
+    return _evaluate_hardening(
+        problem,
+        centrality_hardening_schedule(problem, k=k),
+        tolerance,
+        max_nodes,
+        max_coordinates,
     )
 
 
@@ -272,12 +331,12 @@ def compare_with_hardening(
         max_schedules=max_schedules,
     )
 
-    hardening = _evaluate_hardening(
+    hardening = centrality_hardening_result(
         problem,
-        centrality_hardening_schedule(problem, k=k),
         tolerance,
-        max_nodes,
-        max_coordinates,
+        k=k,
+        max_nodes=max_nodes,
+        max_coordinates=max_coordinates,
     )
 
     results = base.results[:-1] + (hardening,) + base.results[-1:]

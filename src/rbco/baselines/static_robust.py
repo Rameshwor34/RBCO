@@ -41,9 +41,12 @@ def static_robust_candidates(
     if not isinstance(problem, ReallocationProblem):
         raise TypeError("problem must be a ReallocationProblem.")
 
-    common = set(problem.candidates[0])
-    for group in problem.candidates[1:]:
-        common.intersection_update(group)
+    if problem.static_candidates is not None:
+        common = set(problem.static_candidates)
+    else:
+        common = set(problem.candidates[0])
+        for group in problem.candidates[1:]:
+            common.intersection_update(group)
 
     if not common:
         raise ValueError(
@@ -97,7 +100,7 @@ def static_robust_result(
             problem.protected_node_ids,
             problem.uncertainty,
             problem.initial_compromised_node_ids,
-            max_coordinates=max_coordinates,
+            max_coordinates=max(max_coordinates, len(problem.uncertainty.coordinates)),
         )
         certificate = maximize_robust_risk(
             polynomial,

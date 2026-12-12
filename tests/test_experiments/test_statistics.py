@@ -401,10 +401,18 @@ class TestSummarizeRun(unittest.TestCase):
             report = summarize_run(str(summary.results_path))
 
         self.assertEqual(report["metric"], "upper_bound")
-        self.assertEqual(len(report["methods"]), 5)
+        self.assertEqual(len(report["methods"]), 7)
         self.assertEqual(
             [entry["method"] for entry in report["methods"]],
-            ["static", "greedy", "random", "risk-agnostic", "robust-certified"],
+            [
+                "static",
+                "centrality-hardening",
+                "greedy",
+                "sample-average-cvar",
+                "static-robust",
+                "risk-agnostic",
+                "robust-certified",
+            ],
         )
         self.assertEqual(report["paired"].cells, 1)
         self.assertEqual(report["paired"].control, "static")

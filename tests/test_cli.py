@@ -110,7 +110,7 @@ class TestRunCommand(unittest.TestCase):
         self.assertIn("cells total=1 run=1 skipped=0", completed.stdout)
 
         rows = read_results(self.out / RESULTS_NAME)
-        self.assertEqual(len(rows), 5)
+        self.assertEqual(len(rows), 7)
         self.assertTrue((self.out / MANIFEST_NAME).is_file())
 
         again = run_cli(
@@ -125,7 +125,7 @@ class TestRunCommand(unittest.TestCase):
 
         self.assertEqual(again.returncode, 0, again.stderr)
         self.assertIn("run=0 skipped=1", again.stdout)
-        self.assertEqual(len(read_results(self.out / RESULTS_NAME)), 5)
+        self.assertEqual(len(read_results(self.out / RESULTS_NAME)), 7)
 
     def test_an_unknown_family_exits_two_with_one_error_line(self):
         completed = run_cli(

@@ -24,8 +24,8 @@ class TestResultsPaging(unittest.TestCase):
         status, payload = handle(self.store, "GET", "/api/runs/run/results")
 
         self.assertEqual(status, 200)
-        self.assertEqual(payload["total"], 5)
-        self.assertEqual(len(payload["rows"]), 5)
+        self.assertEqual(payload["total"], 7)
+        self.assertEqual(len(payload["rows"]), 7)
         self.assertIsNone(payload["limit"])
         self.assertEqual(payload["offset"], 0)
 
@@ -35,7 +35,7 @@ class TestResultsPaging(unittest.TestCase):
         )
 
         self.assertEqual(status, 200)
-        self.assertEqual(payload["total"], 5)
+        self.assertEqual(payload["total"], 7)
         self.assertEqual(payload["limit"], 2)
         self.assertEqual(len(payload["rows"]), 2)
 
@@ -57,7 +57,7 @@ class TestResultsPaging(unittest.TestCase):
         )
 
         self.assertEqual(status, 200)
-        self.assertEqual(payload["total"], 5)
+        self.assertEqual(payload["total"], 7)
         self.assertEqual(payload["rows"], [])
 
     def test_a_negative_value_is_a_400(self):
