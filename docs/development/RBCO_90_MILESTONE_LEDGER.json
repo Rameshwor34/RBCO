@@ -1544,13 +1544,25 @@
       "id": "RBCO-147",
       "eb_id": "EB-48",
       "title": "Run configuration file",
-      "commit": null,
-      "recorded_commit": null,
-      "subject": null,
+      "commit": "cdc12023ad9017babdc365955a3db950312ca196",
+      "recorded_commit": "cdc1202",
+      "subject": "feat: add validated experiment config files",
       "acceptance": "`rbco run --config` reads a validated JSON grid, rejects an unknown key, and stores the file digest in the manifest",
-      "evidence_paths": [],
-      "test_paths": [],
-      "state": "queued",
+      "evidence_paths": [
+        "src/rbco/experiments/config.py",
+        "src/rbco/experiments/runner.py",
+        "src/rbco/experiments/validation.py",
+        "src/rbco/scenarios/generators.py",
+        "src/rbco/cli.py",
+        "README.md"
+      ],
+      "test_paths": [
+        "tests/test_experiments/test_config.py",
+        "tests/test_experiments/test_manifest_validation.py",
+        "tests/test_experiments/test_runner.py",
+        "tests/test_cli.py"
+      ],
+      "state": "accepted",
       "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
       "historical_backlog_state": "queued"
     },
