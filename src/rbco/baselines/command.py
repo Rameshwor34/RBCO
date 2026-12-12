@@ -12,8 +12,8 @@ BRIEF_DESCRIPTION = {
     "B1": "static no-reallocation reference",
     "B2": "centrality-hardening revoked-grant floor",
     "B3": "greedy nominal coordinate descent",
-    "B4": "NOT IMPLEMENTED: sample-average/CVaR optimizer",
-    "B5": "NOT IMPLEMENTED: static robust comparator",
+    "B4": "seeded sample-average CVaR optimizer",
+    "B5": "one-shot static robust allocation",
     "B6": "risk-agnostic nominal optimum",
     "robust-certified": "proposed method",
 }
@@ -22,8 +22,8 @@ EXPECTED_METHOD_NAMES: dict[str, str | None] = {
     "B1": "static",
     "B2": "centrality-hardening",
     "B3": "greedy",
-    "B4": None,
-    "B5": None,
+    "B4": "sample-average-cvar",
+    "B5": "static-robust",
     "B6": "risk-agnostic",
     "robust-certified": "robust-certified",
 }

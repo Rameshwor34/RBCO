@@ -63,15 +63,16 @@ from rbco.risk.robust_optimizer import (
     maximize_robust_risk,
 )
 
-# Brief label set for the expansion backlog. B2 is the only one
-# implemented here; the rest are reserved for later milestones.
+# The brief-label registry is colocated with B2 for compatibility. Baseline
+# implementations live in comparison.py, sample_average.py and
+# static_robust.py; this map is the canonical label-to-row-name mapping.
 BRIEF_LABELS = ("B1", "B2", "B3", "B4", "B5", "B6")
 BRIEF_TO_NAME = {
     "B1": "static",
     "B2": "centrality-hardening",
     "B3": "greedy",
-    "B4": None,
-    "B5": None,
+    "B4": "sample-average-cvar",
+    "B5": "static-robust",
     "B6": "risk-agnostic",
     PROPOSED_METHOD: PROPOSED_METHOD,
 }

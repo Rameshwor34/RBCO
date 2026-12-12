@@ -19,8 +19,8 @@ EXPECTED_NAMES = {
     "B1": "static",
     "B2": "centrality-hardening",
     "B3": "greedy",
-    "B4": None,
-    "B5": None,
+    "B4": "sample-average-cvar",
+    "B5": "static-robust",
     "B6": "risk-agnostic",
     "robust-certified": "robust-certified",
 }
@@ -43,8 +43,8 @@ class TestBaselineCommandExists(unittest.TestCase):
                 self.assertIn(label, output)
 
         self.assertIn("robust-certified", output)
-        self.assertIn("NOT IMPLEMENTED: sample-average/CVaR optimizer", output)
-        self.assertIn("NOT IMPLEMENTED: static robust comparator", output)
+        self.assertIn("seeded sample-average CVaR optimizer", output)
+        self.assertIn("one-shot static robust allocation", output)
 
 
 class TestBaselineRegistryMapsLabelsToStoredNames(unittest.TestCase):
