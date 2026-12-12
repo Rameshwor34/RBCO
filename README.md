@@ -94,7 +94,7 @@ Set ───────────┘                                        
 src/rbco/
   cli.py              installed command line: info, run, replay, validate,
                       validate-uncertainty, compare, verify, diagnose,
-                      certificate, trace, baselines, report, assets
+                      certificate, control, trace, baselines, report, assets
   dependencies.py     the declared runtime range and the installed check
   exact.py            one numeric conversion rule (rational preserved,
                       other reals exact as binary floats)
@@ -185,8 +185,15 @@ status, and evidence class. The trajectory is a simulation estimate; its risk
 intervals are analytical bounds.
 
 ```bash
+rbco control --family chain --seed 0 --risk-budget 1/10 \
+  --out experiments/results/controller
 rbco trace --file experiments/results/controller/events.jsonl
 ```
+
+`rbco control` runs one bounded controller trajectory and writes its graph,
+uncertainty model, allocation decisions, risk intervals, edge outcomes, and
+provenance to `events.jsonl`. It does not add the controller trajectory to a
+confirmatory experiment matrix.
 
 ## 7. Tests
 

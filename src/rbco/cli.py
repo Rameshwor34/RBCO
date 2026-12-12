@@ -14,6 +14,7 @@ Thirteen commands, each a thin layer over a module that already has tests:
 - ``diagnose``print the temporal diagnostics of one scenario;
 - ``certificate``check the encoding of a stored certificate file;
 - ``trace``    print a verified controller event-log timeline;
+- ``control``  run one receding-horizon controller trajectory and store it;
 - ``report``   write a Markdown report for one stored run;
 - ``assets``   rebuild figures and tables from stored results;
 - ``bundle``   create or verify a checksummed bundle for one stored run;
@@ -586,6 +587,74 @@ def _trace(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def _control(arguments: argparse.Namespace) -> int:
+    from rbco.attackers import apply_attacker
+    from rbco.experiments.runner import (
+        TASK_MODEL_VERSION,
+        config_sha256,
+        git_commit,
+        problem_for_scenario,
+    )
+    from rbco.reallocation import run_receding_horizon, write_event_log
+    from rbco.scenarios import build_scenario
+
+    try:
+        scenario = build_scenario(arguments.family, seed=arguments.seed)
+        scenario, choice = apply_attacker(
+            scenario,
+            arguments.attacker,
+            arguments.attacker_size,
+            seed=arguments.attacker_seed,
+        )
+        problem = problem_for_scenario(scenario)
+        config = {
+            "family": scenario.family,
+            "seed": scenario.seed,
+            "parameters": dict(scenario.parameters),
+            "attacker": arguments.attacker,
+            "attacker_size": arguments.attacker_size,
+            "attacker_seed": arguments.attacker_seed,
+            "risk_budget": str(arguments.risk_budget),
+            "churn_penalty": str(arguments.churn_penalty),
+            "simulation_seed": arguments.simulation_seed,
+            "max_schedules": arguments.max_schedules,
+        }
+        result = run_receding_horizon(
+            problem,
+            risk_budget=arguments.risk_budget,
+            seed=arguments.simulation_seed,
+            churn_penalty=arguments.churn_penalty,
+            max_schedules=arguments.max_schedules,
+        )
+        metadata = {
+            **config,
+            "config_sha256": config_sha256(config),
+            "source_commit": git_commit(),
+            "package_version": __version__,
+            "task_model": TASK_MODEL_VERSION,
+            "attacker_choice": None if choice is None else choice.as_dict(),
+        }
+        log = write_event_log(
+            Path(arguments.out) / "events.jsonl",
+            problem,
+            result,
+            metadata=metadata,
+        )
+    except (TypeError, ValueError, OSError) as error:
+        print(f"ERROR {error}", file=sys.stderr)
+        return 2
+
+    print(f"WROTE {log.path}")
+    print(
+        f"steps={len(log.events)} "
+        f"protected_event={'observed' if result.protected_event_observed else 'not_observed'} "
+        f"evidence={result.evidence_class}"
+    )
+    print(f"commit {metadata['source_commit']}")
+    print(f"config sha256 {metadata['config_sha256']}")
+    return 0
+
+
 COMMANDS = (
     "info",
     "run",
@@ -597,6 +666,7 @@ COMMANDS = (
     "diagnose",
     "certificate",
     "trace",
+    "control",
     "baselines",
     "report",
     "assets",
@@ -605,6 +675,8 @@ COMMANDS = (
 
 
 def build_parser() -> argparse.ArgumentParser:
+    from rbco.scenarios.generators import SCENARIO_FAMILIES
+
     parser = argparse.ArgumentParser(
         prog=PROGRAM,
         description=(
@@ -796,6 +868,47 @@ def build_parser() -> argparse.ArgumentParser:
         help="checksummed controller event log in JSONL format",
     )
     trace.set_defaults(handler=_trace)
+
+    control = subparsers.add_parser(
+        "control",
+        help="run a seeded receding-horizon controller and store JSONL events",
+    )
+    control.add_argument(
+        "--family",
+        choices=tuple(SCENARIO_FAMILIES),
+        default="chain",
+        help="synthetic scenario family (default: chain)",
+    )
+    control.add_argument("--seed", type=int, default=0, help="scenario seed")
+    control.add_argument(
+        "--attacker",
+        choices=ATTACKER_MODES,
+        default=DEFAULT_ATTACKER,
+        help="initial foothold strategy",
+    )
+    control.add_argument("--attacker-size", type=int, default=1)
+    control.add_argument("--attacker-seed", type=int, default=0)
+    control.add_argument(
+        "--simulation-seed", type=int, default=0,
+        help="seed for propagation outcomes",
+    )
+    control.add_argument(
+        "--risk-budget", type=_fraction, default=Fraction(1, 10),
+        help="finite-horizon risk threshold as a fraction",
+    )
+    control.add_argument(
+        "--churn-penalty", type=_fraction, default=Fraction(1),
+        help="fallback penalty per grant addition or revocation",
+    )
+    control.add_argument(
+        "--max-schedules", type=int, default=256,
+        help="maximum finite-horizon candidate schedules",
+    )
+    control.add_argument(
+        "--out", default="experiments/results/controller",
+        help="directory for events.jsonl",
+    )
+    control.set_defaults(handler=_control)
 
     baselines = subparsers.add_parser(
         "baselines",
