@@ -31,6 +31,7 @@ from rbco.reallocation.controller import (
     run_receding_horizon,
 )
 from rbco.reallocation.events import (
+    EVENT_LOG_NAME,
     EVENT_LOG_SCHEMA,
     ReallocationEventLog,
     read_event_log,
@@ -51,6 +52,7 @@ __all__ = [
     "RecedingHorizonStep",
     "run_receding_horizon",
     "EVENT_LOG_SCHEMA",
+    "EVENT_LOG_NAME",
     "ReallocationEventLog",
     "read_event_log",
     "write_event_log",

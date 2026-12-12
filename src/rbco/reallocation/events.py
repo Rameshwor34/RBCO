@@ -15,6 +15,7 @@ from rbco.reallocation.controller import RecedingHorizonResult
 from rbco.reallocation.search import ReallocationProblem
 
 EVENT_LOG_SCHEMA = "rbco-reallocation-events-v1"
+EVENT_LOG_NAME = "events.jsonl"
 
 
 @dataclass(frozen=True, slots=True)

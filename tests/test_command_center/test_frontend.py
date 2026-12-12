@@ -33,12 +33,15 @@ class TestServedAssets(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(payload["content_type"], "text/html; charset=utf-8")
         self.assertTrue(payload["text"].lstrip().startswith("<!doctype html>"))
-        self.assertIn("<title>RBCO command centre</title>", payload["text"])
+        self.assertIn("<title>RBCO Command Center</title>", payload["text"])
 
     def test_the_index_has_the_drawing_surfaces(self):
         _, payload = self.get("/")
 
-        for identifier in ("graph", "heatmap", "comparison", "step", "family", "seed"):
+        for identifier in (
+            "network", "timeline", "probabilities", "grants", "risk",
+            "utility", "decision", "provenance", "step", "event-log",
+        ):
             with self.subTest(identifier=identifier):
                 self.assertIn(f'id="{identifier}"', payload["text"])
 
@@ -57,8 +60,10 @@ class TestServedAssets(unittest.TestCase):
         _, script = self.get("/app.js")
 
         self.assertIn("/app.js", page["text"])
-        self.assertIn("/api/scenarios", script["text"])
-        self.assertIn("/api/runs", script["text"])
+        self.assertIn("/api/event-logs", script["text"])
+        self.assertIn("/projection?step=", script["text"])
+        self.assertNotIn("/api/scenarios", script["text"])
+        self.assertNotIn("seededRandom", script["text"])
 
     def test_nothing_is_loaded_from_the_network(self):
         for path in ("/", "/app.js"):
@@ -69,14 +74,15 @@ class TestServedAssets(unittest.TestCase):
                 self.assertNotIn("https://", text)
                 self.assertNotIn("cdn", text.lower())
 
-    def test_the_script_is_balanced_and_has_the_replay(self):
+    def test_the_script_is_balanced_and_replays_stored_outcomes(self):
         _, payload = self.get("/app.js")
         text = payload["text"]
 
         self.assertEqual(text.count("{"), text.count("}"))
         self.assertEqual(text.count("("), text.count(")"))
-        self.assertIn("seededRandom", text)
-        self.assertIn("compromisedAt", text)
+        self.assertIn("event.edge_outcomes", text)
+        self.assertIn("event.compromised_after", text)
+        self.assertIn("No transition is generated in the browser", self.get("/")[1]["text"])
 
     def test_index_html_is_an_alias(self):
         status, payload = self.get("/index.html")

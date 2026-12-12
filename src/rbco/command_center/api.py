@@ -30,6 +30,7 @@ from rbco.command_center.scenarios import (
     scenario_payload,
 )
 from rbco.experiments.runner import MANIFEST_NAME, RESULTS_NAME, read_results
+from rbco.reallocation.events import EVENT_LOG_NAME, read_event_log
 from rbco.experiments.statistics import summarize_methods
 from rbco.scenarios.generators import (
     SCENARIO_FAMILIES,
@@ -50,7 +51,7 @@ class ApiError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class RunStore:
-    """Read-only view of every run directory under one root."""
+    """Read-only view of stored experiment runs and controller event logs."""
 
     root: Path
 
@@ -72,6 +73,32 @@ class RunStore:
                 and (path / RESULTS_NAME).is_file()
             )
         )
+
+    def event_log_ids(self) -> tuple[str, ...]:
+        """Return child directories containing a controller event log."""
+
+        return tuple(
+            sorted(
+                path.name
+                for path in self.root.iterdir()
+                if path.is_dir() and (path / EVENT_LOG_NAME).is_file()
+            )
+        )
+
+    def event_log(self, event_id: str) -> dict[str, Any]:
+        """Return a checksummed and validated controller trace."""
+
+        if not isinstance(event_id, str) or event_id not in self.event_log_ids():
+            raise ApiError(404, f"Unknown event log: {event_id!r}.")
+        try:
+            event_log = read_event_log(self.root / event_id / EVENT_LOG_NAME)
+        except (FileNotFoundError, TypeError, ValueError) as error:
+            raise ApiError(422, f"Invalid event log {event_id!r}: {error}") from error
+        return {
+            "event_id": event_id,
+            "header": dict(event_log.header),
+            "events": [dict(event) for event in event_log.events],
+        }
 
     def _run_directory(self, run_id: str) -> Path:
         if not isinstance(run_id, str) or run_id not in self.run_ids():
@@ -246,6 +273,62 @@ def handle(store: RunStore, method: str, target: str) -> tuple[int, Any]:
 
         if path == f"{API_PREFIX}/runs":
             return 200, {"runs": store.runs()}
+
+        if path == f"{API_PREFIX}/event-logs":
+            logs = []
+            for event_id in store.event_log_ids():
+                payload = store.event_log(event_id)
+                header = payload["header"]
+                run_metadata = header["run_metadata"]
+                logs.append({
+                    "event_id": event_id,
+                    "family": run_metadata.get("family", "unknown"),
+                    "seed": run_metadata.get("seed", header.get("seed")),
+                    "steps": len(payload["events"]),
+                    "source_commit": run_metadata.get("source_commit", "unknown"),
+                    "config_sha256": run_metadata.get("config_sha256", ""),
+                })
+            return 200, {"event_logs": logs}
+
+        if path.startswith(f"{API_PREFIX}/event-logs/"):
+            suffix = path[len(f"{API_PREFIX}/event-logs/"):]
+            event_id, _, action = suffix.partition("/")
+            if not event_id or action not in ("", "projection"):
+                raise ApiError(404, f"Unknown event log: {event_id!r}.")
+            payload = store.event_log(event_id)
+            if action == "projection":
+                from rbco.command_center.projection import project_event_nodes
+
+                try:
+                    step = _page_value(query, "step")
+                    step = 0 if step is None else step
+                    width = _page_value(query, "width") or 800
+                    height = _page_value(query, "height") or 400
+                except ValueError as error:
+                    raise ApiError(400, str(error)) from error
+                graph = payload["header"]["graph"]
+                if step < 0 or step >= len(graph) - 1:
+                    raise ApiError(400, "step is outside the stored transition horizon.")
+                node_ids = {
+                    node["node_id"]
+                    for snapshot in graph
+                    for node in snapshot["nodes"]
+                }
+                points = project_event_nodes(
+                    node_ids,
+                    width=width,
+                    height=height,
+                    rotation=step * 0.17,
+                )
+                return 200, {
+                    "event_id": event_id,
+                    "step": step,
+                    "width": width,
+                    "height": height,
+                    "projection": "golden-angle-perspective-v1",
+                    "points": list(points),
+                }
+            return 200, payload
 
         if path == f"{API_PREFIX}/compare":
             text = fixtures_query(query, "runs")
