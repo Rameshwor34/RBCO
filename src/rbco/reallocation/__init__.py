@@ -30,6 +30,12 @@ from rbco.reallocation.controller import (
     RecedingHorizonStep,
     run_receding_horizon,
 )
+from rbco.reallocation.events import (
+    EVENT_LOG_SCHEMA,
+    ReallocationEventLog,
+    read_event_log,
+    write_event_log,
+)
 
 __all__ = [
     "DEFAULT_MAX_SCHEDULES",
@@ -44,6 +50,10 @@ __all__ = [
     "RecedingHorizonResult",
     "RecedingHorizonStep",
     "run_receding_horizon",
+    "EVENT_LOG_SCHEMA",
+    "ReallocationEventLog",
+    "read_event_log",
+    "write_event_log",
     "SCOPE",
     "ScheduleCertificate",
     "candidate_set_sha256",

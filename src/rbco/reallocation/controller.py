@@ -49,6 +49,7 @@ class RecedingHorizonStep:
 
     time_index: int
     allocation: CapabilityAllocation | None
+    applied_allocation: CapabilityAllocation
     grants_added: tuple[tuple[str, str], ...]
     grants_revoked: tuple[tuple[str, str], ...]
     risk_lower_bound: Fraction | None
@@ -65,6 +66,7 @@ class RecedingHorizonStep:
     reconfiguration_cost: int | None
     compromised_before: tuple[str, ...]
     compromised_after: tuple[str, ...]
+    edge_outcomes: tuple[tuple[str, bool], ...]
     protected_event_observed: bool
 
 
@@ -428,6 +430,7 @@ def run_receding_horizon(
                 allocation=assessment.schedule.allocations[0]
                 if assessment is not None
                 else None,
+                applied_allocation=allocation,
                 grants_added=added,
                 grants_revoked=revoked,
                 risk_lower_bound=(
@@ -452,6 +455,7 @@ def run_receding_horizon(
                 reconfiguration_cost=churn,
                 compromised_before=state.sorted_compromised_node_ids,
                 compromised_after=after.sorted_compromised_node_ids,
+                edge_outcomes=tuple(sorted(outcomes.items())),
                 protected_event_observed=observed,
             )
         )
