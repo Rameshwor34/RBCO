@@ -14,6 +14,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
+from rbco.baselines.registered import REGISTERED_METHOD_ORDER
 from rbco.experiments import (
     MANIFEST_NAME,
     RESULTS_NAME,
@@ -69,7 +70,7 @@ class TestRunReport(unittest.TestCase):
 
         self.assertTrue(text.startswith("# Run report: run-a"))
         self.assertIn("- Cells: 2 (declared 2)", text)
-        self.assertIn("- Rows: 10", text)
+        self.assertIn(f"- Rows: {2 * len(REGISTERED_METHOD_ORDER)}", text)
         self.assertIn("nominal 95% percentile bootstrap", text)
         self.assertIn("2000 resamples; base seed 0", text)
         self.assertIn("not a finite-sample coverage guarantee", text)
@@ -92,9 +93,9 @@ class TestRunReport(unittest.TestCase):
         table = self._method_rows(text)
         names = [line.split("|")[1].strip() for line in table]
 
-        self.assertEqual(len(names), 5)
+        self.assertEqual(len(names), len(REGISTERED_METHOD_ORDER))
         self.assertIn("robust-certified", names)
-        self.assertEqual(len(set(names)), 5)
+        self.assertEqual(len(set(names)), len(REGISTERED_METHOD_ORDER))
 
     def test_the_status_column_counts_certificates(self):
         text = run_report_markdown(self.path)
@@ -110,7 +111,11 @@ class TestRunReport(unittest.TestCase):
 
         self._rewrite(edit)
         text = run_report_markdown(self.path)
-        rows = [line for line in self._method_rows(text) if line.startswith("| sta")]
+        rows = [
+            line
+            for line in self._method_rows(text)
+            if line.startswith("| sta\\|")
+        ]
 
         self.assertEqual(len(rows), 1)
         self.assertTrue(rows[0].startswith("| sta\\|tic |"))

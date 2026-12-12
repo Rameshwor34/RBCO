@@ -29,6 +29,7 @@ SOURCE_SUFFIXES = {
     ".py", ".md", ".toml", ".json", ".yml", ".yaml", ".csv", ".txt",
     ".pdf", ".png",
 }
+SOURCE_NAMES = {"Dockerfile", ".dockerignore"}
 REFERENCE_MANIFEST_PATH = Path("docs/reference/manifest.json")
 EXPECTED_TARGET_DIAGRAMS = tuple(
     f"{index:02d}_{name}.png"
@@ -43,38 +44,38 @@ EXPECTED_TARGET_DIAGRAMS = tuple(
 # explicit remaining-scope notes rather than treating file presence as proof
 # of scientific validity.
 DELIVERABLES = (
-    ("01", "System and threat-model specification", "WP1", ("docs/research/propagation_model_specification.md", "src/rbco/graphs/types.py"), ("tests/test_propagation/test_synchronous_semantics.py",), "Partially implemented", "The rendered PDF review closes upper-envelope dominance and fixed-input M1 monotonicity conditionally; general dynamic allocation hardness remains unresolved with a documented fallback. Belief-state response, real-agent fidelity validation, and literature survey remain."),
+    ("01", "System and threat-model specification", "WP1", ("docs/research/propagation_model_specification.md", "docs/research/WP1_PROOF_OBLIGATION_REVIEW.md", "src/rbco/graphs/types.py"), ("tests/test_propagation/test_synchronous_semantics.py",), "Partially implemented", "The rendered PDF review closes upper-envelope dominance and fixed-input M1 monotonicity conditionally; general dynamic allocation hardness remains unresolved with a documented fallback. Belief-state response, real-agent fidelity validation, empirical calibration, and literature review remain."),
     ("02", "Stateful agent-network simulator", "WP2", ("src/rbco/propagation/engine.py", "src/rbco/scenarios/generators.py"), ("tests/test_propagation/test_engine.py", "tests/test_scenarios/test_generators.py"), "Partially implemented", "The candidate does not cover real agent behavior, recovery, or full node churn."),
     ("03", "Probabilistic compromise-propagation engine", "WP2", ("src/rbco/propagation/engine.py", "src/rbco/risk/exact.py"), ("tests/test_propagation/test_transition_reference.py", "tests/test_risk/test_exact.py"), "Implemented and validated on finite cases", "Validation is against exact fixtures and references, not empirical agent networks."),
     ("04", "Uncertainty and risk-analysis engine", "WP2", ("src/rbco/uncertainty/types.py", "src/rbco/risk/robust_optimizer.py", "src/rbco/risk/walk_bound.py", "src/rbco/risk/vectorized.py"), ("tests/test_risk/test_walk_bound.py", "tests/test_risk/test_vectorized_estimator.py"), "Partially implemented", "The source-verified walk-bound argument is conditional on independent M1 edge-time attempts and a fixed foothold; it is loose and not machine checked. No calibration from red-team data."),
-    ("05", "Robust capability-reallocation optimizer", "WP3", ("src/rbco/reallocation/search.py", "src/rbco/risk/robust_optimizer.py"), ("tests/test_reallocation/test_search.py", "tests/test_risk/test_robust_optimizer.py"), "Partially implemented", "Finite candidate enumeration only; no MILP risk-threshold, utility/churn objective, or broad-scale method."),
-    ("06", "Receding-horizon algorithm", "WP3", (), (), "Not implemented", "No accepted controller is present. The source-verified WP1 review records its conditional results and unresolved fallback; the current work order still requires user confirmation before WP3 implementation."),
-    ("07", "Baseline implementations", "WP4", ("src/rbco/baselines/comparison.py", "src/rbco/baselines/centrality_hardening.py"), ("tests/test_baselines/test_comparison.py", "tests/test_baselines/test_centrality_hardening.py"), "Partially implemented", "B4 sample-average/CVaR and B5 static robust are explicitly unimplemented; they are not reported as working methods."),
-    ("08", "Reproducible experimental framework", "WP4", ("src/rbco/experiments/runner.py", "src/rbco/experiments/replay.py"), ("tests/test_experiments/test_runner.py", "tests/test_experiments/test_replay.py"), "Partially implemented", "Run manifests record and validate config hash, seeds, commit, package/solver identifiers, interpreter, and host/hardware probe. The full matrix, justified 95% confidence intervals, and broader data artifacts remain incomplete."),
-    ("09", "Statistical and sensitivity-analysis pipeline", "WP4", ("src/rbco/experiments/statistics.py", "src/rbco/figures/evidence.py"), ("tests/test_experiments/test_statistics.py", "tests/test_experiments/test_bootstrap.py"), "Partially implemented", "Run reports disclose nominal bootstrap limits and now include tie-corrected asymptotic Wilcoxon signed-rank comparisons, per-metric Holm-adjusted p-values, and rank-biserial effects. Confirmatory stratum handling, coverage validation, and the seed-level inferential plan remain incomplete; no finite-sample guarantee is claimed."),
-    ("10", "Interactive 3D visualization platform", "WP5", ("src/rbco/command_center/api.py", "src/rbco/command_center/frontend.py"), ("tests/test_command_center/test_frontend.py", "tests/test_command_center/test_api.py"), "Partially implemented", "The page is 2D canvas; it lacks A-H views and presently computes seeded transitions in the browser instead of replaying stored events."),
+    ("05", "Robust capability-reallocation optimizer", "WP3", ("src/rbco/reallocation/search.py", "src/rbco/risk/robust_optimizer.py"), ("tests/test_reallocation/test_search.py", "tests/test_risk/test_robust_optimizer.py"), "Partially implemented", "Finite schedule candidates are certified on supported small instances and selection uses task-utility/churn inputs. The PDF MILP/cut loop, dynamic-allocation hardness proof, and broad-scale method are not implemented."),
+    ("06", "Receding-horizon algorithm", "WP3", ("src/rbco/reallocation/controller.py", "src/rbco/reallocation/events.py"), ("tests/test_reallocation/test_controller.py", "tests/test_reallocation/test_events.py"), "Implemented as a finite-candidate prototype", "Each step replans from the observed compromise state and writes verifiable events. It is not the PDF's MILP/cut algorithm, uses a synthetic task proxy, and makes no recursive-feasibility claim."),
+    ("07", "Baseline implementations", "WP4", ("src/rbco/baselines/comparison.py", "src/rbco/baselines/centrality_hardening.py", "src/rbco/baselines/sample_average.py", "src/rbco/baselines/static_robust.py", "src/rbco/baselines/registered.py"), ("tests/test_baselines/test_comparison.py", "tests/test_baselines/test_sample_average.py", "tests/test_baselines/test_static_robust.py", "tests/test_cli/test_baselines_command.py"), "Partially implemented", "B1–B6 and the proposed method are registered and integrated. B4 selection is a seeded synthetic CVaR proxy; B5 is a fixed schedule. These implementations do not establish the brief's full task or real-workflow validity."),
+    ("08", "Reproducible experimental framework", "WP4", ("src/rbco/experiments/runner.py", "src/rbco/experiments/replay.py", "src/rbco/reallocation/events.py"), ("tests/test_experiments/test_runner.py", "tests/test_experiments/test_replay.py", "tests/test_reallocation/test_events.py"), "Partially implemented", "Run manifests and event logs carry hashes, seeds, source provenance and evidence labels. There are no public workflow-trace adapters or completed confirmatory matrix outputs."),
+    ("09", "Statistical and sensitivity-analysis pipeline", "WP4", ("src/rbco/experiments/statistics.py", "src/rbco/figures/evidence.py"), ("tests/test_experiments/test_statistics.py", "tests/test_experiments/test_bootstrap.py"), "Partially implemented", "Nominal intervals and asymptotic paired tests are reported with settings and limitations. Confirmatory seed-level stratum inference and coverage validation remain incomplete; no finite-sample guarantee is claimed."),
+    ("10", "Interactive 3D visualization platform", "WP5", ("src/rbco/command_center/api.py", "src/rbco/command_center/frontend.py", "src/rbco/command_center/projection.py"), ("tests/test_command_center/test_frontend.py", "tests/test_command_center/test_event_logs.py"), "Partially implemented", "The A–H read-only views replay checksummed backend events and use backend-projected network points. There is no optimizer-backed what-if/certificate inspector, live job stream, or stored experiment studio."),
     ("11", "Publication-quality figures and tables", "WP5", ("src/rbco/figures/svg.py", "src/rbco/figures/tables.py"), ("tests/test_figures/test_svg.py", "tests/test_figures/test_tables.py"), "Partially implemented", "Utilities exist, but there is no complete set generated from the specified full experiment suite."),
-    ("12", "Documentation and deployment configuration", "WP5", ("docs/architecture/RBCO_ARCHITECTURE.md", "docs/development/environment.md"), ("tests/test_readme_consistency.py",), "Partially implemented", "Docker/compose deployment and CI are absent; provenance/evidence contracts are not enforced end-to-end."),
-    ("13", "IEEE-style manuscript and supplement", "WP6", (), (), "Not started", "No manuscript, supplement, or completed systematic literature survey exists."),
+    ("12", "Documentation and deployment configuration", "WP5", ("docs/architecture/RBCO_ARCHITECTURE.md", "docs/development/environment.md", "docs/development/deployment.md", "Dockerfile", "compose.yaml"), ("tests/test_readme_consistency.py", "tests/test_deployment.py"), "Partially implemented", "Pinned Docker/Compose deployment and health probe are present. A Docker engine build and continuous-integration workflow remain unverified/unavailable."),
+    ("13", "IEEE-style manuscript and supplement", "WP6", ("docs/research/RBCO_LIMITATIONS_AND_REPRODUCIBILITY.md",), ("tests/test_repository_checks.py",), "Not started", "No IEEE-style manuscript, supplement, or completed systematic literature survey exists yet."),
 )
 
 WORK_PACKAGES = {
     "WP1": ("Formal model and proof obligations", "D01", "The typed model and its semantics are documented and tested on finite cases."),
     "WP2": ("Simulator and risk engine", "D02-D04", "Stateful simulation, exact risk, robust-risk certificates, Monte Carlo estimation, and a walk bound exist."),
-    "WP3": ("Optimizer and receding-horizon algorithm", "D05-D06", "A certified finite candidate schedule search exists."),
-    "WP4": ("Experiments and statistics", "D07-D09", "A resumable runner and basic intervals exist; not all baselines or required tests are integrated."),
-    "WP5": ("Command Center, figures, and deployment", "D10-D12", "A read-only API, basic canvas page, figure utilities, and technical docs exist."),
-    "WP6": ("Manuscript and literature survey", "D13", "No publication artifact exists."),
+    "WP3": ("Optimizer and receding-horizon algorithm", "D05-D06", "A certified finite-candidate search and an event-logged receding-horizon prototype exist; the proposed MILP/cut solver and broad-scale performance remain open."),
+    "WP4": ("Experiments and statistics", "D07-D09", "All six baseline labels and the proposed method are integrated; the runner and statistical summaries exist, while confirmatory coverage, stratified inference and public-trace data remain incomplete."),
+    "WP5": ("Command Center, figures, and deployment", "D10-D12", "The offline A–H stored-event dashboard, local serving command, figure utilities, and pinned Compose deployment exist."),
+    "WP6": ("Manuscript and literature survey", "D13", "A targeted related-work review and a pre-results manuscript draft are planned; systematic review and full empirical evidence remain required."),
 }
 
 BACKLOG = (
-    ("P3 Storage", "A 40–50 GB breadth/storage proposal is documented in docs/development/EXPERIMENT_BREADTH_STORAGE_PROPOSAL.md; the existing pilot is not a corpus estimate. Review the proposal, then measure representative serialized chunks and apply the 40% stop against 45 GB before any bulk output."),
-    ("WP1", "Source-verified review: p^hi dominance and fixed-input M1 risk monotonicity are closed conditionally; the fixed-foothold walk bound and Set Cover reduction are documented with scope limits. Full dynamic allocation hardness is UNRESOLVED-FALLBACK-DOCUMENTED. Validate model fidelity and complete prior-work survey before novelty claims."),
-    ("WP2", "Validate M1 fidelity and probability calibration; document limits and retain model-conditional labels."),
-    ("WP3", "The WP1 review now classifies each proof obligation, but the explicit work-order gate still requires user confirmation before implementation. Then implement and validate the PDF §6 MILP/cut loop and critical-task fallback; do not infer a cross-horizon guarantee."),
-    ("WP4", "B4 and B5 remain explicitly gated. Reports now provide nominal bootstrap intervals plus paired asymptotic Wilcoxon tests, per-metric Holm-adjusted p-values, and rank-biserial effects. After scope confirmation, integrate the baseline set and complete CI/coverage justification, confirmatory stratum/seed analysis, the experiment matrix, and provenance."),
-    ("WP5", "Build the 3D views only from verified stored backend events; complete provenance/evidence labels, figures, and deployment."),
-    ("WP6", "Prepare the manuscript and supplement after genuine novelty review and full experimental evidence."),
+    ("P3 Storage", "The historical pilot measured CSV/manifest summaries only. The 40–50 GB design requires representative event/scenario chunk measurements. Apply the >40% stop against 45 GB and do not create bulk output without a supported storage projection; see docs/development/EXPERIMENT_BREADTH_STORAGE_PROPOSAL.md and STORAGE_PILOT_AUDIT.md."),
+    ("WP1", "Source-verified review: p^hi dominance and fixed-input M1 risk monotonicity are conditional; the fixed-foothold walk bound and restricted Set Cover reduction have explicit assumptions. Real-agent validation, probability calibration, belief updates, and general dynamic-allocation hardness remain open. A targeted related-work review must not be presented as an exhaustive novelty proof."),
+    ("WP2", "The engine is checked against finite exact references, not deployed agents. No red-team probability data or workflow traces are present; calibration and model-fidelity claims cannot be completed from synthetic fixtures."),
+    ("WP3", "The finite-candidate controller replans from observed state, certifies supported finite candidates, and stores verifiable events. It does not implement the PDF's MILP/cut loop or critical-task fallback. Maintain model-conditional and no-recursive-feasibility limits; dynamic-allocation hardness is unresolved."),
+    ("WP4", "B1–B6 and the proposed method are registered; B4/B5 have synthetic-task implementations. Remaining work is confirmatory coverage validation, seed-level stratum analysis, a full matrix orchestrator, public-trace adapters with source hashes, and source-grounded results. Proxy utility and generated probabilities are not observed workflow evidence."),
+    ("WP5", "The offline A–H dashboard replays checksummed backend events, uses the backend projection route, and displays risk/evidence/provenance. Pinned Compose deployment is configured; actual image build needs a running Docker engine. Optimizer-backed what-if and independent certificate-inspection views remain open."),
+    ("WP6", "A focused related-work review and a pre-results manuscript draft remain to be completed. The search is not exhaustive; no novelty or publication-readiness claim is made. Empirical results, supplementary artifacts, and venue-specific formatting remain open."),
 )
 
 
@@ -88,7 +89,10 @@ def source_digest() -> str:
         for filename in filenames:
             path = base / filename
             relative = path.relative_to(ROOT).as_posix()
-            if relative not in GENERATED_PATHS and path.suffix.lower() in SOURCE_SUFFIXES:
+            if (
+                relative not in GENERATED_PATHS
+                and (path.suffix.lower() in SOURCE_SUFFIXES or path.name in SOURCE_NAMES)
+            ):
                 candidates.append(path)
     for path in sorted(candidates):
         relative = path.relative_to(ROOT).as_posix()
@@ -281,7 +285,7 @@ def _status_rows() -> list[tuple[str, str, str, str, str, str]]:
                 gaps = "Not implemented in the baseline registry: " + ", ".join(missing) + "."
             else:
                 status = "Registered; acceptance tests still govern"
-                gaps = "B1–B6 are named in the registry; registration alone does not establish that they match the brief or evidence class."
+                gaps = "B1–B6 are registered; registration alone does not establish that they match the brief or evidence class."
         rows.append((number, title, wp, status, source_state, test_state + "; " + gaps))
     return rows
 
@@ -339,7 +343,7 @@ def render_status(snapshot: dict[str, object]) -> str:
     lines += [
         "## REMAINING", "",
         "### Milestone-count interpretation", "",
-        "The normalized 90-row ledger supersedes the old `79/90` snapshot: B4 and B5 have been reopened because the current registry does not implement them. The ledger preserves historical commits and acceptance text, while this report checks accepted-row commit/path presence and binds current verification to the source-digest-matched full suite. Historical probes are not individually rerun.", "",
+        "The normalized 90-row ledger records implementation milestones and their evidence paths. A 90/90 ledger count is not a claim that the research vision, real-agent validation, confirmatory study, or publication criteria are complete. This report checks accepted-row commit/path presence and binds current verification to the source-digest-matched full suite; historical acceptance probes are not individually rerun.", "",
         "### Current gaps by work package", "",
     ]
     for wp, work in BACKLOG:
@@ -354,9 +358,9 @@ def render_status(snapshot: dict[str, object]) -> str:
         lines.append(f"| {number} | {title} | {wp} | {status} | {'; '.join(f'`{x}`' for x in sources) or '—'} | {'; '.join(f'`{x}`' for x in tests) or '—'} |")
     lines += [
         "", "### Evidence-class audit", "",
-        "The research engine keeps exact arithmetic certificates, Monte Carlo estimates, and empirical measurements in separate code paths and the evidence guide explicitly says a passing suite is not proof. However, the required four-class tag is not carried by every stored row or Command Center value, and the current browser page samples transitions client-side rather than replaying stored events. No formal guarantee is inferred by this report.", "",
+        "The research engine separates exact finite-instance certificates, analytical bounds, simulation estimates, and observed measurements; a passing suite is not proof. Experiment rows label risk and selection evidence, and the A–H Command Center replays checksummed controller events with provenance. Full trace-to-model and per-value evidence typing are incomplete. No formal guarantee or real-agent result is inferred by this report.", "",
         "### Regeneration and stale-report gate", "",
-        "Run `.venv/Scripts/python scripts/project_status.py --refresh` to execute the suite and regenerate this file and the backlog. `scripts/check_repository.py` recomputes the source digest, including the PDF and diagrams, and fails if either generated report or the reference hashes are stale. The test result is bound to that same digest.", "",
+        "Run `.venv/Scripts/python scripts/project_status.py --refresh` to execute the suite and regenerate this file and the backlog. `scripts/check_repository.py` recomputes the source digest, including the PDF, diagrams, and deployment configuration, and fails if generated reports or reference hashes are stale. The test result is bound to that same digest.", "",
     ]
     return "\n".join(lines)
 

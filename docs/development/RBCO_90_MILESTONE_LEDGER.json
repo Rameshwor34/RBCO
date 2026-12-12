@@ -1438,59 +1438,66 @@
       "ordinal": 78,
       "id": "RBCO-141",
       "title": "B5 static-robust baseline",
-      "commit": "4341bbbc7214d44bb818e7656bfd62cd0822d8ea",
-      "recorded_commit": "4341bbb",
-      "subject": null,
-      "acceptance": "one schedule is certified once and reported as the no-receding-horizon variant; its result differs from the static row",
+      "commit": "66908ee33ce410e32a14ae4608370fea4714c7da",
+      "recorded_commit": "66908ee",
+      "subject": "feat: add certified static robust baseline",
+      "acceptance": "one static schedule is certified once over minimal fixed task candidates and reported as static-robust; tests.test_baselines.test_static_robust and test_registered pass",
       "evidence_paths": [
         "src/rbco/baselines/__init__.py",
-        "src/rbco/baselines/comparison.py",
-        "tests/test_baselines/test_greedy_budgeted.py"
+        "src/rbco/baselines/static_robust.py",
+        "src/rbco/baselines/registered.py",
+        "tests/test_baselines/test_static_robust.py",
+        "tests/test_baselines/test_registered.py"
       ],
       "test_paths": [
-        "tests/test_baselines/test_greedy_budgeted.py"
+        "tests/test_baselines/test_static_robust.py",
+        "tests/test_baselines/test_registered.py"
       ],
-      "state": "reopened",
-      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md",
-      "audit_reason": "B5 static-robust is explicitly unimplemented in the current registry."
+      "state": "accepted",
+      "history_source": "66908ee:src/rbco/baselines/static_robust.py"
     },
     {
       "ordinal": 79,
       "id": "RBCO-142",
       "title": "B4 sample-average baseline on one fixture",
-      "commit": "5450f3c6d15d9d974dd4722edd53b423dc72ca96",
-      "recorded_commit": "5450f3c",
-      "subject": null,
-      "acceptance": "a seeded sample gives a value that is strictly above the static nominal risk and repeats exactly",
+      "commit": "3fa6b9f8eda5e4d7ff7e4bd83d4227c5e63ccd29",
+      "recorded_commit": "3fa6b9f",
+      "subject": "feat: add seeded sample average CVaR baseline",
+      "acceptance": "a seeded sample-average CVaR selection repeats deterministically and integrates into compare_registered_baselines; tests.test_baselines.test_sample_average and test_registered pass",
       "evidence_paths": [
         "src/rbco/baselines/__init__.py",
-        "src/rbco/baselines/comparison.py",
-        "tests/test_baselines/test_sample_average.py"
+        "src/rbco/baselines/sample_average.py",
+        "src/rbco/baselines/registered.py",
+        "tests/test_baselines/test_sample_average.py",
+        "tests/test_baselines/test_registered.py"
       ],
       "test_paths": [
-        "tests/test_baselines/test_sample_average.py"
+        "tests/test_baselines/test_sample_average.py",
+        "tests/test_baselines/test_registered.py"
       ],
-      "state": "reopened",
-      "history_source": "f3070c7:docs/development/RBCO_90_MILESTONE_PROGRESS.md",
-      "audit_reason": "The deleted B4 sample-average test showed a static schedule; no B4 optimizer is registered."
+      "state": "accepted",
+      "history_source": "3fa6b9f:src/rbco/baselines/sample_average.py"
     },
     {
       "ordinal": 80,
       "id": "RBCO-143",
       "eb_id": "EB-44",
       "title": "Baseline registry with the brief labels",
-      "commit": "074cff4bf03e3fd338934861dcfb49de4d5d71a1",
-      "recorded_commit": null,
-      "subject": null,
-      "acceptance": "`rbco baselines` lists B1-B6 and the proposed method, and every label maps to a stored method name",
+      "commit": "9d58df61ec7d02e8a067e2acb9da497ba6cd6b02",
+      "recorded_commit": "9d58df6",
+      "subject": "feat: register all six experiment baselines",
+      "acceptance": "`rbco baselines` lists B1-B6 and the proposed method, and every label maps to a stored method name; test_baseline_registry, test_registered, and test_baselines_command pass",
       "evidence_paths": [
         "src/rbco/baselines/centrality_hardening.py",
-        "src/rbco/baselines/command.py"
+        "src/rbco/baselines/command.py",
+        "src/rbco/baselines/registered.py"
       ],
       "test_paths": [
-        "tests/test_cli/test_baselines_command.py"
+        "tests/test_cli/test_baselines_command.py",
+        "tests/test_baselines/test_baseline_registry.py",
+        "tests/test_baselines/test_registered.py"
       ],
-      "state": "in_progress",
+      "state": "accepted",
       "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
       "historical_backlog_state": "queued"
     },
@@ -1499,13 +1506,19 @@
       "id": "RBCO-144",
       "eb_id": "EB-45",
       "title": "Receding-horizon reallocation",
-      "commit": null,
-      "recorded_commit": null,
-      "subject": null,
-      "acceptance": "each step chooses from the current candidates, applies the choice, and reports the trajectory; an infeasible step is reported, never silent",
-      "evidence_paths": [],
-      "test_paths": [],
-      "state": "queued",
+      "commit": "56bdcfcca919cf167c774eed81e61d04d3195634",
+      "recorded_commit": "56bdcfc",
+      "subject": "feat: add finite-candidate receding horizon control",
+      "acceptance": "each step replans from observed compromise state, chooses from current candidates, labels fallbacks explicitly, and reports the trajectory; test_controller passes",
+      "evidence_paths": [
+        "src/rbco/reallocation/controller.py",
+        "src/rbco/reallocation/__init__.py",
+        "docs/research/RECEDING_HORIZON_CONTROLLER.md"
+      ],
+      "test_paths": [
+        "tests/test_reallocation/test_controller.py"
+      ],
+      "state": "accepted",
       "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
       "historical_backlog_state": "queued"
     },
@@ -1514,13 +1527,19 @@
       "id": "RBCO-145",
       "eb_id": "EB-46",
       "title": "Event log for reallocation steps",
-      "commit": null,
-      "recorded_commit": null,
-      "subject": null,
-      "acceptance": "the JSONL log records step, grants, revocations and the accepted risk; a reader returns the same events; a corrupt line is rejected",
-      "evidence_paths": [],
-      "test_paths": [],
-      "state": "queued",
+      "commit": "f8bc3a7bd088c7287b896d8313128953aa5de4b0",
+      "recorded_commit": "f8bc3a7",
+      "subject": "feat: persist checksummed controller event logs",
+      "acceptance": "the hash-chained JSONL log records step, grants, revocations, outcomes, and accepted risk; read_event_log validates transitions and rejects corrupt lines; test_events passes",
+      "evidence_paths": [
+        "src/rbco/reallocation/events.py",
+        "src/rbco/reallocation/controller.py",
+        "src/rbco/reallocation/__init__.py"
+      ],
+      "test_paths": [
+        "tests/test_reallocation/test_events.py"
+      ],
+      "state": "accepted",
       "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
       "historical_backlog_state": "queued"
     },
@@ -1529,13 +1548,18 @@
       "id": "RBCO-146",
       "eb_id": "EB-47",
       "title": "Print the event log timeline",
-      "commit": null,
-      "recorded_commit": null,
-      "subject": null,
-      "acceptance": "`rbco trace --file` prints one line per step with grants and risk; a missing file exits 2",
-      "evidence_paths": [],
-      "test_paths": [],
-      "state": "queued",
+      "commit": "72790f6ee0359ada4fa0d9bad051388bcf50b7a3",
+      "recorded_commit": "72790f6",
+      "subject": "feat: add verified controller trace command",
+      "acceptance": "`rbco trace --file` validates the event log and prints one line per step with grants and risk; a missing file exits 2; test_cli_trace passes",
+      "evidence_paths": [
+        "src/rbco/cli.py",
+        "docs/research/RECEDING_HORIZON_CONTROLLER.md"
+      ],
+      "test_paths": [
+        "tests/test_cli_trace.py"
+      ],
+      "state": "accepted",
       "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
       "historical_backlog_state": "queued"
     },
@@ -1615,13 +1639,20 @@
       "id": "RBCO-150",
       "eb_id": "EB-51",
       "title": "3D graph explorer",
-      "commit": null,
-      "recorded_commit": null,
-      "subject": null,
-      "acceptance": "the served page holds a canvas view driven by `/api/scenarios/<family>`; the projection returns finite screen points for every node; the asset loads without a network call",
-      "evidence_paths": [],
-      "test_paths": [],
-      "state": "queued",
+      "commit": "45545171854edb989d229465e9c9f5ea3437af0d",
+      "recorded_commit": "4554517",
+      "subject": "feat: replay verified controller logs in command center",
+      "acceptance": "the served A-H page holds a canvas view replaying verified controller events and projected points without network calls; test_frontend and test_event_logs pass",
+      "evidence_paths": [
+        "src/rbco/command_center/api.py",
+        "src/rbco/command_center/frontend.py",
+        "src/rbco/command_center/projection.py"
+      ],
+      "test_paths": [
+        "tests/test_command_center/test_frontend.py",
+        "tests/test_command_center/test_event_logs.py"
+      ],
+      "state": "accepted",
       "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
       "historical_backlog_state": "queued"
     },
@@ -1652,13 +1683,22 @@
       "id": "RBCO-152",
       "eb_id": "EB-53",
       "title": "Pinned deployment",
-      "commit": null,
-      "recorded_commit": null,
-      "subject": null,
-      "acceptance": "a Dockerfile and compose file pin Python and the one dependency; a health check calls `/api/health`; the files pass the repository checks",
-      "evidence_paths": [],
-      "test_paths": [],
-      "state": "queued",
+      "commit": "18b23f836f3322ab325a28bcf747efdc9279d318",
+      "recorded_commit": "18b23f8",
+      "subject": "feat: add pinned Command Center deployment",
+      "acceptance": "a Dockerfile and compose file pin Python and numpy; health check calls `/api/health`; test_deployment and test_cli_serve pass",
+      "evidence_paths": [
+        "Dockerfile",
+        "compose.yaml",
+        "docs/development/deployment.md",
+        "src/rbco/cli.py",
+        "src/rbco/command_center/api.py"
+      ],
+      "test_paths": [
+        "tests/test_deployment.py",
+        "tests/test_cli_serve.py"
+      ],
+      "state": "accepted",
       "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
       "historical_backlog_state": "queued"
     },

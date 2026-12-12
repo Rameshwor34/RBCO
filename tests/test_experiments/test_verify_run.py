@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 
+from rbco.baselines.registered import REGISTERED_METHOD_ORDER
 from rbco.experiments import (
     RESULTS_NAME,
     GridConfig,
@@ -63,7 +64,10 @@ class TestVerifyRun(unittest.TestCase):
 
         self.assertTrue(report.matches, report.mismatched_cells)
         self.assertEqual(len(report.cells), 1)
-        self.assertEqual(len(report.cells[0].methods), 5)
+        self.assertEqual(
+            len(report.cells[0].methods),
+            len(REGISTERED_METHOD_ORDER),
+        )
         self.assertEqual(report.recorded_commit, report.current_commit)
 
     def test_an_edited_value_is_named_by_cell_method_and_field(self):

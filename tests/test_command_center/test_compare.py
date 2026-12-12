@@ -12,6 +12,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
+from rbco.baselines.registered import REGISTERED_METHOD_ORDER
 from rbco.command_center import RunStore, handle
 from rbco.experiments import execute, GridConfig
 
@@ -55,15 +56,9 @@ class TestCompareRoutes(unittest.TestCase):
 
         methods = payload["methods"]
         names = [row["method"] for row in methods]
-        self.assertEqual(len(names), 5)
+        self.assertEqual(len(names), len(REGISTERED_METHOD_ORDER))
 
-        expected = {
-            "static",
-            "greedy",
-            "random",
-            "risk-agnostic",
-            "robust-certified",
-        }
+        expected = set(REGISTERED_METHOD_ORDER)
         self.assertEqual(set(names), expected)
 
         for row in methods:

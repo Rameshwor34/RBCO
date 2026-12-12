@@ -51,7 +51,7 @@ class TestReferenceBundle(unittest.TestCase):
         self.assertIn("source-verified WP1 proof-obligation review", report)
         self.assertNotIn("pending xhigh review", report)
         self.assertIn("Programme ledger (90)", report)
-        self.assertIn("B4 and B5 have been reopened", report)
+        self.assertIn("90 accepted in ledger; 0 reopened; 0 in progress; 0 queued", report)
         self.assertIn("does not rerun each historical milestone probe", report)
         self.assertIn("P3 Storage", report)
         self.assertIn("Last committed implementation revision", report)
@@ -64,13 +64,13 @@ class TestReferenceBundle(unittest.TestCase):
 
         self.assertTrue(state["valid"], state.get("error"))
         self.assertEqual(state["counts"], {
-            "accepted": 82,
-            "reopened": 2,
-            "in_progress": 1,
-            "queued": 5,
+            "accepted": 90,
+            "reopened": 0,
+            "in_progress": 0,
+            "queued": 0,
             "needs_review": 0,
         })
-        self.assertEqual(state["accepted_with_current_paths"], 82)
+        self.assertEqual(state["accepted_with_current_paths"], 90)
 
     def test_generated_status_gate_rejects_stale_test_snapshot(self):
         snapshot = json.loads((ROOT / project_status.SNAPSHOT_PATH).read_text(encoding="utf-8"))
