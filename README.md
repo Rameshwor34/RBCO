@@ -8,8 +8,11 @@ RBCO is a research codebase about a narrow, checkable question:
 > **worst-case** probability that a protected resource is compromised within
 > a finite horizon — and can that number be certified?
 
-Everything in the repository supports answering that question exactly and
-verifiably for small instances. The outer problem implied by the title — choosing the capability schedule that minimizes the worst case — is **not implemented**; see [Limitations](#11-limitations).
+The repository answers the risk question exactly and verifiably on small
+instances and includes finite-candidate schedule search plus a receding-
+horizon controller prototype. The controller is not the PDF's MILP/cut
+algorithm and does not establish recursive feasibility; see
+[Limitations](#12-limitations).
 
 ---
 
@@ -91,13 +94,15 @@ Set ───────────┘                                        
 src/rbco/
   cli.py              installed command line: info, run, replay, validate,
                       validate-uncertainty, compare, verify, diagnose,
-                      certificate, baselines, report, assets
+                      certificate, trace, baselines, report, assets
   dependencies.py     the declared runtime range and the installed check
   exact.py            one numeric conversion rule (rational preserved,
                       other reals exact as binary floats)
   graphs/             node/edge/snapshot/sequence types and validation
   allocations/        capability grants and per-transition schedules
   propagation/        synchronous transition, persistent state, sampling
+  reallocation/       finite candidate search, receding horizon control,
+                      checksummed event logs
   uncertainty/        budgeted set, exact budget arithmetic, canonical
                       serialization, coordinate identity, deviation plans
   risk/               exact fixed-tensor evaluation, polynomial construction,
@@ -173,6 +178,16 @@ size without copying the results file. `checksums.sha256` uses the standard
 `--source-run` checks the original manifest and results digests too. Missing
 inputs return exit code 2 and do not produce empty reports, assets, or bundles.
 
+The controller library stores the graph, exact risk fractions, applied grants,
+and sampled transition outcomes in a checksummed JSONL event log. `rbco trace`
+validates the log and prints its per-step grants, risk interval, fallback
+status, and evidence class. The trajectory is a simulation estimate; its risk
+intervals are analytical bounds.
+
+```bash
+rbco trace --file experiments/results/controller/events.jsonl
+```
+
 ## 7. Tests
 
 ```bash
@@ -231,8 +246,15 @@ Exact commands, environment, and test counts are recorded in
 
 ## 12. Limitations
 
-- **No allocation optimization.** The schedule is an input. The risk-bounded
-  reallocation problem in the title is future work.
+- **Finite-candidate optimization only.** The outer search is exact over the
+  supplied candidate schedules and is capped at 256 schedules by default.
+  There is no implemented PDF MILP/cut solver.
+- **Controller model is a proxy.** Generated scenarios lack workflow utility
+  and dependency tables. The current controller uses the documented
+  one-active-grant-per-transition proxy; it is not task-fidelity evidence.
+- **No recursive-feasibility guarantee.** Each accepted bound covers its
+  finite look-ahead under the fixed M1 model. Replanning does not guarantee an
+  indefinitely safe process.
 - **Small instances only.** Branch and bound is exact but exponential in the
   coordinate count; the default caps are 8 coordinates and 4096 nodes.
 - **Probabilities are stored as floats.** Exactness is relative to stored

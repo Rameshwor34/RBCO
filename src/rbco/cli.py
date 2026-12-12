@@ -13,6 +13,7 @@ Thirteen commands, each a thin layer over a module that already has tests:
 - ``verify``  replay every stored cell and report what reproduces;
 - ``diagnose``print the temporal diagnostics of one scenario;
 - ``certificate``check the encoding of a stored certificate file;
+- ``trace``    print a verified controller event-log timeline;
 - ``report``   write a Markdown report for one stored run;
 - ``assets``   rebuild figures and tables from stored results;
 - ``bundle``   create or verify a checksummed bundle for one stored run;
@@ -536,6 +537,55 @@ def _certificate(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def _trace(arguments: argparse.Namespace) -> int:
+    from rbco.reallocation.events import read_event_log
+
+    try:
+        event_log = read_event_log(arguments.file)
+    except (FileNotFoundError, OSError, TypeError, ValueError) as error:
+        print(f"ERROR {error}", file=sys.stderr)
+        return 2
+
+    header = event_log.header
+    metadata = header["run_metadata"]
+    label = metadata.get("family", "stored-run")
+    seed = metadata.get("seed", header["seed"])
+    print(
+        f"trajectory family={label} seed={seed} "
+        f"steps={len(event_log.events)} "
+        f"evidence={header['trajectory_evidence_class']}"
+    )
+
+    for event in event_log.events:
+        lower = event["risk_lower_bound"]
+        upper = event["risk_upper_bound"]
+        if upper is None:
+            risk = "unavailable"
+        else:
+            risk = f"{Fraction(*lower)}..{Fraction(*upper)}"
+        grants = ",".join(
+            f"{owner}:{capability}"
+            for owner, capability in event["grants"]
+        ) or "none"
+        added = ",".join(
+            f"{owner}:{capability}"
+            for owner, capability in event["grants_added"]
+        ) or "none"
+        revoked = ",".join(
+            f"{owner}:{capability}"
+            for owner, capability in event["grants_revoked"]
+        ) or "none"
+        violated = event["risk_budget_violated"]
+        budget = "unverified" if violated is None else "violated" if violated else "met"
+        print(
+            f"step={event['step_index']} status={event['controller_status']} "
+            f"grants=[{grants}] added=[{added}] revoked=[{revoked}] "
+            f"risk={risk} risk_horizon={event['risk_bound_horizon']} "
+            f"budget={budget} evidence={event['risk_evidence_class']}"
+        )
+    return 0
+
+
 COMMANDS = (
     "info",
     "run",
@@ -546,6 +596,7 @@ COMMANDS = (
     "verify",
     "diagnose",
     "certificate",
+    "trace",
     "baselines",
     "report",
     "assets",
@@ -734,6 +785,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="canonical JSON file holding one certificate",
     )
     certificate.set_defaults(handler=_certificate)
+
+    trace = subparsers.add_parser(
+        "trace",
+        help="print the timeline from a verified controller JSONL event log",
+    )
+    trace.add_argument(
+        "--file",
+        required=True,
+        help="checksummed controller event log in JSONL format",
+    )
+    trace.set_defaults(handler=_trace)
 
     baselines = subparsers.add_parser(
         "baselines",

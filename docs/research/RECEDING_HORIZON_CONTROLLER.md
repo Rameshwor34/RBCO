@@ -63,3 +63,10 @@ safe plan, a budget-violating fallback, and a candidate-limit fallback. The
 underlying optimizer's independent root-certificate check for the
 eight-coordinate resource ceiling is in
 `tests/test_risk/test_robust_optimizer.py`.
+
+`write_event_log` stores every graph snapshot, edge probability, applied
+allocation, sampled edge outcome, compromise-state transition, rational risk
+interval, fallback flag, and evidence class. Header and step records have a
+SHA-256 chain; `read_event_log` validates the chain and checks each state
+transition against the stored graph, grants, and outcomes. `rbco trace --file`
+reads only a validated log and prints its step timeline.
