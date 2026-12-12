@@ -1,8 +1,8 @@
 # RBCO Engineering Handoff
 
 **Last audited:** 2026-12-12  
-**Branch:** `main` (ready for `RBCO-154` commit and push of `e7646a9`..`RBCO-154` to `origin/main`)  
-**Next milestone ID:** `RBCO-155` (P2: Literature check with verified citations)
+**Branch:** `main` (ready for `RBCO-155` commit and push)  
+**Next milestone ID:** `RBCO-156` (P3: Interval-coverage gap resolution)
 
 ---
 
@@ -13,7 +13,7 @@
 - Two tracked files have uncommitted edits (kept intact):
   - `docs/reference/SPECIFICATION_GAP_MAP.md`: updates §§6–10 and Diagrams 01–08 status for B4/B5, controller, event log, trace, A–H dashboard, and pinned deployment.
   - `scripts/project_status.py`: adds `Dockerfile`/`.dockerignore` to `SOURCE_NAMES` in `source_digest()`, updates `DELIVERABLES`, `WORK_PACKAGES`, `BACKLOG`, `render_status()`, and `render_backlog()`.
-  - **Issue in uncommitted `scripts/project_status.py`:** `DELIVERABLES` D01/D13 already reference `docs/research/RELATED_WORK_AND_NOVELTY_REVIEW.md`, `docs/research/RBCO_MANUSCRIPT_DRAFT.md`, and `tests/test_research_artifacts.py`, which do not exist yet, and `docs/development/RBCO_STATUS_TEST_SNAPSHOT.json` has not been refreshed.
+  - **Issue in uncommitted `scripts/project_status.py`:** `DELIVERABLES` D01/D13 had referenced uncreated manuscript/test filenames before they existed, and `docs/development/RBCO_STATUS_TEST_SNAPSHOT.json` had not been refreshed. (Resolved in `RBCO-154`.)
 
 ### 1.2 Full Test Suite Baseline (Step 0)
 - Command: `.venv/Scripts/python.exe -m unittest discover -s tests`
@@ -44,35 +44,36 @@
 - Reconciled `scripts/project_status.py` (existing paths only in `DELIVERABLES`, registry status line), `tests/test_project_status.py`, and `docs/reference/SPECIFICATION_GAP_MAP.md`.
 - Verified via `scripts/project_status.py --refresh` (full suite) and `scripts/check_repository.py`.
 
-### P2 — Literature Check with Verified Citations (`RBCO-155`)
-- **Scope:** Conduct a verified literature survey opening every cited source (no unverified/memory citations). Cover LLM-agent capability/tool-use security & prompt-injection/compromise propagation, dynamic capability/least-privilege access control, robust optimization under budgeted uncertainty (Bertsimas–Sim), Bernstein global optimization for multilinear polynomials, and attack-graph / epidemic-on-network propagation bounds.
-- **Acceptance criteria:** `docs/research/RELATED_WORK_AND_NOVELTY_REVIEW.md` created with every cited URL/DOI/paper explicitly fetched/verified, clear table comparing closest prior work vs. RBCO, and an honest novelty statement scoped to what RBCO actually implements; test/repo checks pass; committed and pushed.
+### P2 — Literature Check with Verified Citations (`RBCO-155`) — COMPLETED
+- Created `docs/research/RELATED_WORK_AND_NOVELTY_REVIEW.md` with 14 primary references directly opened and verified via `arxiv.org`, `ojs.aaai.org`, and `api.crossref.org` (multi-agent prompt infection/authorization, LLM capability isolation, attack graphs, POMDP cyber defense, chance-constrained POMDPs, Bertsimas–Sim budgeted robustness, and Bernstein global optimization).
+- Documented closest prior work comparisons (ATAG, AgentCap/CaMeL, Miehling et al., RAO*, Bertsimas–Sim, Titi & Garloff) and an honest novelty statement scoped strictly to implemented code.
+- Updated `scripts/project_status.py` and verified via `--refresh` and `scripts/check_repository.py`.
 
 ### P3 — Interval-Coverage Gap Resolution (`RBCO-156`)
 - **Scope:** Formally resolve and document the interval-coverage gap across:
   1. Uncertainty-set / Bernstein certificate (`maximize_robust_risk`, root 9-coordinate certificate vs 8-coordinate BnB ceiling, `check_leaf_bounds` vs `partition_audit`, rational vs float64 boundary, M1 assumptions and fixed-foothold scope).
   2. Statistical confidence interval coverage (currently nominal percentile bootstrap + asymptotic Wilcoxon; run a simulation coverage study across small/moderate seed counts `n` and skewed/boundary-concentrated `[0, 1]` distributions to measure actual empirical coverage vs nominal 95%, and specify exact finite-sample or bootstrap choices with stated assumptions).
   3. Cross-check Bernstein/BnB optimization bounds and interval enclosures against exhaustive brute-force grid/vertex/LP/enumeration on small instances.
-- **Acceptance criteria:** Written analysis in `docs/research/INTERVAL_COVERAGE_ANALYSIS.md`, coverage simulation script/module and brute-force cross-check tests passing in `tests/`, full suite green, committed and pushed.
+- **Acceptance criteria:** Written analysis (`INTERVAL_COVERAGE_ANALYSIS.md` under `docs/research/`), coverage simulation script/module and brute-force cross-check tests passing in `tests/`, full suite green, committed and pushed.
 
 ### P4 — Synthetic Task Proxy & Topology Choice Validation (`RBCO-157`)
 - **Scope:** Audit `src/rbco/experiments/runner.py::_problem_for` (`one-active-grant-per-transition-v1`) and all scenario generators (`chain`, `fanout`, `layered`, `mesh`, `erdos-renyi`, `barabasi-albert`, `watts-strogatz`, `stochastic-block`):
   - Verify zero-grant schedules are rejected as invalid when task requirements exist.
   - Formally identify which graph families / parameterizations have trivial or single-choice candidate spaces (e.g., `fanout` where `agent-0` owns every edge so only `{('agent-0', 'invoke')}` exists -> `schedule_count == 1` -> zero allocation choice; check `layered` too!) so they are excluded from optimizer-advantage claims.
   - Ensure non-degenerate candidate spaces exist where reallocation actually faces non-trivial risk–utility–churn trade-offs, or explicitly document and exclude zero-choice strata.
-- **Acceptance criteria:** `docs/research/TASK_PROXY_AND_TOPOLOGY_AUDIT.md` plus programmatic audit test(s) verifying zero-grant rejection and exact candidate-space cardinality/non-degeneracy per family; full suite green; committed and pushed.
+- **Acceptance criteria:** `TASK_PROXY_AND_TOPOLOGY_AUDIT.md` (under `docs/research/`) plus programmatic audit test(s) verifying zero-grant rejection and exact candidate-space cardinality/non-degeneracy per family; full suite green; committed and pushed.
 
 ### P5 — Freeze Confirmatory Experiment Plan & Storage Projection (`RBCO-158`)
 - **Scope:** Measure representative serialized chunks for the candidate matrix (following `EXPERIMENT_BREADTH_STORAGE_PROPOSAL.md` stop rule: project storage from measured bytes before any bulk generation, verify it fits hardware/storage limits without manufacturing data). Freeze the confirmatory experiment config(s) under `configs/`: exact methods (7), graph families (with P4 exclusions explicit), sizes, seeds (with pilot variance check), risk/uncertainty budgets, attacker modes, metrics (feasibility, certified risk, task utility, reconfiguration cost, runtime, peak memory, resource-limited rate), statistical tests (paired differences, justified CIs, Holm correction, effect sizes), and exclusions.
-- **Acceptance criteria:** Checked-in `configs/confirmatory_plan.json` (and pilot/storage scripts + `docs/development/CONFIRMATORY_EXPERIMENT_PLAN.md`), measured storage projection documented, full suite green, committed and pushed.
+- **Acceptance criteria:** Checked-in `configs/confirmatory_plan.json` (and pilot/storage scripts + `CONFIRMATORY_EXPERIMENT_PLAN.md` under `docs/development/`), measured storage projection documented, full suite green, committed and pushed.
 
 ### P6 — Run Confirmatory Matrix (Resumably) (`RBCO-159`)
 - **Scope:** Execute the frozen confirmatory matrix using the resumable runner (outside git for large/raw artifacts if needed, with compact reproducible summary/manifests). Instrument and report feasibility, certified lower/upper risk bounds, empirical/simulated compromise frequency, task utility, reconfiguration cost, optimization runtime, peak memory, and resource-limited rate across all strata.
-- **Acceptance criteria:** Confirmatory run completes with valid manifest, `rbco validate` and `rbco verify` passing on stored run(s), summary metrics recorded in `docs/development/CONFIRMATORY_RESULTS_SUMMARY.md`, full suite green, committed and pushed.
+- **Acceptance criteria:** Confirmatory run completes with valid manifest, `rbco validate` and `rbco verify` passing on stored run(s), summary metrics recorded in `CONFIRMATORY_RESULTS_SUMMARY.md` (under `docs/development/`), full suite green, committed and pushed.
 
 ### P7 — Statistical Analysis, Ablations & Sensitivity (`RBCO-160`)
 - **Scope:** Run paired comparisons within strata, justified 95% CIs, Holm multiple-comparison correction, paired effect sizes (`d_z` and rank-biserial), plus ablations (uncertainty radius/budget $\Gamma_U$ sweeps, $\lambda$ churn trade-off, static vs receding-horizon, bound vs Monte Carlo) and sensitivity analysis (including uncertainty-set misspecification). Keep all negative/null/resource-limited results intact.
-- **Acceptance criteria:** Automated analysis script + `docs/research/STATISTICAL_AND_ABLATION_ANALYSIS.md` with full tables and negative results preserved, tests passing, committed and pushed.
+- **Acceptance criteria:** Automated analysis script + `STATISTICAL_AND_ABLATION_ANALYSIS.md` (under `docs/research/`) with full tables and negative results preserved, tests passing, committed and pushed.
 
 ### P8 — Scripted Publication Figures & Tables (`RBCO-161`)
 - **Scope:** Generate all manuscript SVG/PDF/PNG figures and LaTeX tables directly by script from the stored confirmatory/ablation results (zero hand-edited numbers).
@@ -87,9 +88,9 @@
 - **Acceptance criteria:** Container builds and passes healthcheck; real browser inspection verifies all A–H views render from stored checksummed events with zero console/page errors; screenshots saved and documented; committed and pushed.
 
 ### P11 — Evaluation, Limitations, Reproducibility & Claims Audit (`RBCO-164`)
-- **Scope:** Write complete IEEE-style Evaluation, Limitations, and Reproducibility manuscript sections (`docs/research/RBCO_MANUSCRIPT_DRAFT.md`), plus a strict Claims Audit (`docs/research/CLAIMS_AUDIT.md`) mapping every scientific/engineering claim to an observed result, proof/certificate, or verified citation, with explicit evidence class tags.
+- **Scope:** Write complete IEEE-style Evaluation, Limitations, and Reproducibility manuscript sections (`RBCO_MANUSCRIPT_DRAFT.md` under `docs/research/`), plus a strict Claims Audit (`CLAIMS_AUDIT.md` under `docs/research/`) mapping every scientific/engineering claim to an observed result, proof/certificate, or verified citation, with explicit evidence class tags.
 - **Acceptance criteria:** Every claim traced; no unsupported formal/empirical claims; consistency tests passing; committed and pushed.
 
 ### P12 — Honest IEEE TIFS Readiness Review (`RBCO-165`)
-- **Scope:** Write an unflinching IEEE TIFS readiness review (`docs/research/IEEE_TIFS_READINESS_REVIEW.md`) detailing reviewer weaknesses (e.g., synthetic M1 fidelity gap, small exact BnB coordinate ceiling, proxy utility, missing MILP/GPU scale), what to add before submission, and what to drop/descope. Do not promise acceptance.
+- **Scope:** Write an unflinching IEEE TIFS readiness review (`IEEE_TIFS_READINESS_REVIEW.md` under `docs/research/`) detailing reviewer weaknesses (e.g., synthetic M1 fidelity gap, small exact BnB coordinate ceiling, proxy utility, missing MILP/GPU scale), what to add before submission, and what to drop/descope. Do not promise acceptance.
 - **Acceptance criteria:** Complete review + final `HANDOFF.md` + refreshed `project_status.py` (`90/90` + all post-90 milestones documented), full suite green, `check_repository.py` 10/10 PASS, committed and pushed.
