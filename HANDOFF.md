@@ -1,10 +1,13 @@
 # RBCO Engineering Handoff
 
-## Current — RBCO-160
+## Current — RBCO-161
 
-P5 frozen. Next: run the specified 800 inputs only after verifying the freeze commit. Historical bulk proposal superseded.
+P6 collected under freeze af9f106; use scripts/service_run.py for replay, not the legacy v3 commands. Next: P7 paired analysis.
 
 ## Milestone log
+
+- RBCO-161 Resumable study and verified compact outcomes — reports/service/manifest.json; 800 inputs replayed, 12800 rows, archive integrity and resume tests.
+
 
 - RBCO-160 Freeze service-v2 protocol, methods and compact pilot — docs/development/CONFIRMATORY_EXPERIMENT_PLAN.md; 192 pilot cells; service and policy tests.
 
