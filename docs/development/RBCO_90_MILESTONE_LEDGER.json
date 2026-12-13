@@ -1760,7 +1760,14 @@
       "title": "P5 input and storage preflight only; plan freeze blocked",
       "evidence": "docs/development/MATRIX_PREFLIGHT.md",
       "test": "tests/test_matrix_preflight.py",
-      "gate": "Passing digest-bound suite and reachable RBCO-158 commit; no confirmatory authorization."
+      "gate": "Passing digest-bound suite and reachable RBCO-158 commit; no confirmatory authorization.",
+      "commit": "2e802f672d7fcf40a95e7cce254b9b1180ff2f70"
+    },
+    "RBCO-159": {
+      "title": "Independent service and exact two-step certificate",
+      "evidence": "docs/research/TASK_PROXY_AND_TOPOLOGY_AUDIT.md",
+      "verification": "4 service tests passed",
+      "gate": "Resolve by unique commit subject prefix RBCO-159:; require remote equality and passing test."
     }
   }
 }

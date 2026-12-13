@@ -1,6 +1,12 @@
 # RBCO Engineering Handoff
 
-**2026-12-13 · arena/5f243ba4-rbco · RBCO-158 preflight**
+## Current — RBCO-159
+
+Option A approved; supersedes the historical P4 decision. Next: pilot and freeze compact synthetic study before outcomes.
+
+## Milestone log
+
+- RBCO-159 Independent service and exact two-step certificate — docs/research/TASK_PROXY_AND_TOPOLOGY_AUDIT.md; 4 service tests passed.
 
 ## Recovery and verification
 

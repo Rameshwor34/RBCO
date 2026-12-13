@@ -63,3 +63,36 @@ valid ties in paired analyses. A utility improvement claim requires new
 independent task requirements and nonconstant rewards; the current proxy
 can support only feasibility, risk and churn comparisons. Freeze these
 choices before running any confirmatory matrix.
+
+## RBCO-159: independent service model (not a retrofit of v3)
+
+The separate service benchmark uses two mandatory tasks, H=2, one invoke
+owner at each transition, and a common eligibility budget of one grant.
+Service is an application operation, not a propagation edge. Even an isolated
+agent can provide it. Each task independently excludes one owner and pays
+one mandatory point plus 0–4 optional quality points by owner, divided by
+10 over the horizon. Revocations and additions each cost one, including
+transitions from a separately sampled prior singleton. A foothold need not
+disable service; rewards model authorized work, **not trustworthy output**.
+Eligibility and reward streams depend on seed and size, not exposure. For
+n≥3 there are (n−1)² schedules and ≥n−2 fixed ones by intersection. Equal
+rewards or tied risks are possible; never condition on the realized effect.
+The v1 edge proxy remains a negative control, not a utility measure here.
+
+### Restricted exact certificate (analytical derivation)
+
+For a fixed schedule (a,b) and initial compromised agent f, only a can send
+at step zero and only b can reach the vault at step one. The protected event
+has probability p_b if b=f, p_ab p_b if b≠f, a=f and edge ab exists, and
+zero otherwise. This uses persistence, synchronous M1, a clean vault and
+independent edge-time attempts. No feedback policy is certified this way.
+For nonnegative widths d,e and nominal p,q on a two-edge route, unused
+coordinates can be set to zero. Monotonicity permits spending g∈[0,2] on
+the route even at zero width. Maximize (p+dx)(q+e(g−x)) on
+[max(0,g−1),min(1,g)]. Its derivative d(q+eg)−ep−2dex gives the clipped
+vertex, or a maximizing endpoint when de=0. For a single edge spend min(1,g).
+This supplies an attaining witness and an equal upper bound, using rational
+arithmetic on stored binary floats. No relaxation of the generic eight/16
+limits, calibration claim or general graph theorem follows. Regression tests
+compare a rational grid and all nine singleton pairs on a five-coordinate
+fixture to the independent exhaustive Bernoulli engine.
