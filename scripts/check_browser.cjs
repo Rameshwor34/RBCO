@@ -1,0 +1,46 @@
+// Run against rbco serve with chain and mesh fixture logs; no synthetic DOM data.
+const {chromium} = require('playwright-core');
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+(async () => {
+  const url = process.argv[2] || 'http://127.0.0.1:8765';
+  const out = process.argv[3] || 'tmp/browser';
+  fs.mkdirSync(out, {recursive:true});
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM});
+  try {
+    const page = await browser.newPage({viewport:{width:1520,height:1040}});
+    const errors = [];
+    page.on('pageerror', e=>errors.push(String(e)));
+    page.on('console', m=>{if(m.type()==='error') errors.push(m.text());});
+    page.on('response', r=>{if(!r.ok()) errors.push(`${r.status()} ${r.url()}`);});
+    assert.equal((await (await page.request.get(url+'/api/health')).json()).status,'ok');
+    await page.goto(url, {waitUntil:'networkidle'});
+    const headings = await page.locator('.panel h2').allTextContents();
+    assert.equal(headings.map(h=>h[0]).join(''),'ABCDEFGH');
+    for (const id of ['chain','mesh']) {
+      const data = await (await page.request.get(url+'/api/event-logs/'+id)).json();
+      await page.selectOption('#event-log',id);
+      await page.waitForFunction(id=>document.querySelector('#provenance').textContent.includes(`"event_log": "${id}"`),id);
+      const slider=page.locator('#step');
+      for (const i of [...data.events.keys(),0]) {
+        const received = page.waitForResponse(r=>r.url().includes('/'+id+'/projection?step='+i+'&') && r.ok());
+        await slider.evaluate((el,n)=>{el.value=n;el.dispatchEvent(new Event('input'));},i);
+        await received;
+        await page.waitForFunction(()=>[...document.querySelectorAll('canvas')].every(c=>
+          c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v!==0)));
+        assert.equal(await page.locator('#step-label').textContent(),`step ${i+1} / ${data.events.length}`);
+        assert.equal(await page.locator('#error').textContent(),'');
+        const e = data.events[i];
+        for (const [panel,value] of Object.entries({grants:'invoke',risk:e.risk_evidence_class,
+             utility:'grant churn '+e.reconfiguration_cost,decision:e.controller_status,
+             provenance:data.header.problem_sha256})) {
+          assert.ok((await page.locator('#'+panel).textContent()).includes(value),panel);
+        }
+        if(i===data.events.length-1) await page.screenshot({path:path.join(out,id+'.png'),fullPage:true});
+      }
+    }
+    assert.deepEqual(errors,[]);
+    console.log(browser.version(), headings.length,'panels, two trajectories, forward and rewind; errors:', errors);
+  } finally {await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 369" width="900" height="369">
+<title>Nominal event frequency and model risk</title><desc>Means over 800 inputs. Simulation uses 512 draws per input, not 512 independent scenarios.</desc>
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="Arial, sans-serif" font-size="15">
+<text x="20" y="31" font-size="22" fill="#132941" text-anchor="start">Nominal event frequency and model risk</text>
+<text x="20" y="57" font-size="14" fill="#132941" text-anchor="start">Means over 800 inputs. Simulation uses 512 draws per input, not 512 independent scenarios.</text>
+<text x="20" y="85" font-size="15" fill="#006b70" text-anchor="start">●  Simulated at nominal probabilities</text>
+<text x="410" y="85" font-size="15" fill="#ac441a" text-anchor="start">■  Certified worst case</text>
+<path d="M235.0 100 L235.0 334" stroke="#748496" stroke-width="1"/>
+<text x="235.0" y="356" font-size="13" fill="#132941" text-anchor="middle">0</text>
+<path d="M370.556 100 L370.556 334" stroke="#d4dde3" stroke-width="1"/>
+<text x="370.556" y="356" font-size="13" fill="#132941" text-anchor="middle">0.05</text>
+<path d="M506.111 100 L506.111 334" stroke="#d4dde3" stroke-width="1"/>
+<text x="506.111" y="356" font-size="13" fill="#132941" text-anchor="middle">0.1</text>
+<path d="M641.667 100 L641.667 334" stroke="#d4dde3" stroke-width="1"/>
+<text x="641.667" y="356" font-size="13" fill="#132941" text-anchor="middle">0.15</text>
+<text x="20" y="120" font-size="15" fill="#132941" text-anchor="start">static</text>
+<path d="M433.131 115 L678.706 115" stroke="#96a7ac" stroke-width="2"/>
+<circle cx="433.131" cy="115" r="5" fill="#006b70"/>
+<rect x="675.706" y="112" width="6" height="6" fill="#ac441a"/>
+<text x="880" y="120" font-size="15" fill="#132941" text-anchor="end">0.073  /  0.164</text>
+<text x="20" y="152" font-size="15" fill="#132941" text-anchor="start">degree-hardening</text>
+<path d="M362.52 147 L535.312 147" stroke="#96a7ac" stroke-width="2"/>
+<circle cx="362.52" cy="147" r="5" fill="#006b70"/>
+<rect x="532.312" y="144" width="6" height="6" fill="#ac441a"/>
+<text x="880" y="152" font-size="15" fill="#132941" text-anchor="end">0.047  /  0.111</text>
+<text x="20" y="184" font-size="15" fill="#132941" text-anchor="start">nominal</text>
+<path d="M284.258 179 L394.909 179" stroke="#96a7ac" stroke-width="2"/>
+<circle cx="284.258" cy="179" r="5" fill="#006b70"/>
+<rect x="391.909" y="176" width="6" height="6" fill="#ac441a"/>
+<text x="880" y="184" font-size="15" fill="#132941" text-anchor="end">0.018  /  0.059</text>
+<text x="20" y="216" font-size="15" fill="#132941" text-anchor="start">sample-cvar</text>
+<path d="M261.322 211 L326.546 211" stroke="#96a7ac" stroke-width="2"/>
+<circle cx="261.322" cy="211" r="5" fill="#006b70"/>
+<rect x="323.546" y="208" width="6" height="6" fill="#ac441a"/>
+<text x="880" y="216" font-size="15" fill="#132941" text-anchor="end">0.010  /  0.034</text>
+<text x="20" y="248" font-size="15" fill="#132941" text-anchor="start">fixed-robust</text>
+<path d="M279.69 243 L338.09 243" stroke="#96a7ac" stroke-width="2"/>
+<circle cx="279.69" cy="243" r="5" fill="#006b70"/>
+<rect x="335.09" y="240" width="6" height="6" fill="#ac441a"/>
+<text x="880" y="248" font-size="15" fill="#132941" text-anchor="end">0.016  /  0.038</text>
+<text x="20" y="280" font-size="15" fill="#132941" text-anchor="start">greedy</text>
+<path d="M250.011 275 L280.685 275" stroke="#96a7ac" stroke-width="2"/>
+<circle cx="250.011" cy="275" r="5" fill="#006b70"/>
+<rect x="277.685" y="272" width="6" height="6" fill="#ac441a"/>
+<text x="880" y="280" font-size="15" fill="#132941" text-anchor="end">0.006  /  0.017</text>
+<text x="20" y="312" font-size="15" fill="#132941" text-anchor="start">robust</text>
+<path d="M244.153 307 L265.145 307" stroke="#96a7ac" stroke-width="2"/>
+<circle cx="244.153" cy="307" r="5" fill="#006b70"/>
+<rect x="262.145" y="304" width="6" height="6" fill="#ac441a"/>
+<text x="880" y="312" font-size="15" fill="#132941" text-anchor="end">0.003  /  0.011</text>
+</g></svg>

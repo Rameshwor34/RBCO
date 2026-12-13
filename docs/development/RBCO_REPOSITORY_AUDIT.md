@@ -28,11 +28,9 @@ must still verify — so it was committed rather than deleted.
 
 ### 2.2 A preserved backup remains untracked, deliberately
 
-`tests/test_risk/test_robust_objective.py.step2.8.19-pre-zero-width-20261203-170257.bak`
-is the pre-change snapshot the previous session preserved. It is untracked,
-not ignored, and untouched. It is not matched by `unittest discover`'s
-`test*.py` pattern, so it cannot affect the suite. It is left in place
-because deleting user state is not this programme's decision.
+The original workstation retained a pre-change backup named
+`test_robust_objective.py.step2.8.19-pre-zero-width-20261203-170257.bak`.
+It is local state, not a required repository artifact or test input.
 
 ### 2.3 No local dataset or environment state is published
 

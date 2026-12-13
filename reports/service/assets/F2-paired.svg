@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 657" width="900" height="657">
+<title>Feasible net service: dynamic minus fixed robust</title><desc>Mean difference by graph, size and foothold. Marginal intervals; 50 paired seeds per row.</desc>
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="Arial, sans-serif" font-size="15">
+<text x="20" y="31" font-size="22" fill="#132941" text-anchor="start">Feasible net service: dynamic minus fixed robust</text>
+<text x="20" y="57" font-size="14" fill="#132941" text-anchor="start">Mean difference by graph, size and foothold. Marginal intervals; 50 paired seeds per row.</text>
+<text x="20" y="85" font-size="15" fill="#006b70" text-anchor="start">●  Mean and nominal 95% paired t interval</text>
+<path d="M235.0 100 L235.0 622" stroke="#748496" stroke-width="1"/>
+<text x="235.0" y="644" font-size="13" fill="#132941" text-anchor="middle">0</text>
+<path d="M316.333 100 L316.333 622" stroke="#d4dde3" stroke-width="1"/>
+<text x="316.333" y="644" font-size="13" fill="#132941" text-anchor="middle">0.05</text>
+<path d="M397.667 100 L397.667 622" stroke="#d4dde3" stroke-width="1"/>
+<text x="397.667" y="644" font-size="13" fill="#132941" text-anchor="middle">0.1</text>
+<path d="M479.0 100 L479.0 622" stroke="#d4dde3" stroke-width="1"/>
+<text x="479.0" y="644" font-size="13" fill="#132941" text-anchor="middle">0.15</text>
+<path d="M560.333 100 L560.333 622" stroke="#d4dde3" stroke-width="1"/>
+<text x="560.333" y="644" font-size="13" fill="#132941" text-anchor="middle">0.2</text>
+<path d="M641.667 100 L641.667 622" stroke="#d4dde3" stroke-width="1"/>
+<text x="641.667" y="644" font-size="13" fill="#132941" text-anchor="middle">0.25</text>
+<path d="M723.0 100 L723.0 622" stroke="#d4dde3" stroke-width="1"/>
+<text x="723.0" y="644" font-size="13" fill="#132941" text-anchor="middle">0.3</text>
+<text x="20" y="120" font-size="15" fill="#132941" text-anchor="start">ER 3 / random</text>
+<path d="M454.762 115 L675.664 115" stroke="#006b70" stroke-width="2"/>
+<circle cx="565.213" cy="115" r="5" fill="#006b70"/>
+<path d="M454.762 111 L454.762 119" stroke="#006b70" stroke-width="2"/>
+<path d="M675.664 111 L675.664 119" stroke="#006b70" stroke-width="2"/>
+<text x="880" y="120" font-size="15" fill="#132941" text-anchor="end">0.203</text>
+<text x="20" y="152" font-size="15" fill="#132941" text-anchor="start">ER 3 / degree</text>
+<path d="M367.956 147 L537.991 147" stroke="#006b70" stroke-width="2"/>
+<circle cx="452.973" cy="147" r="5" fill="#006b70"/>
+<path d="M367.956 143 L367.956 151" stroke="#006b70" stroke-width="2"/>
+<path d="M537.991 143 L537.991 151" stroke="#006b70" stroke-width="2"/>
+<text x="880" y="152" font-size="15" fill="#132941" text-anchor="end">0.134</text>
+<text x="20" y="184" font-size="15" fill="#132941" text-anchor="start">ER 4 / random</text>
+<path d="M333.806 179 L448.514 179" stroke="#006b70" stroke-width="2"/>
+<circle cx="391.16" cy="179" r="5" fill="#006b70"/>
+<path d="M333.806 175 L333.806 183" stroke="#006b70" stroke-width="2"/>
+<path d="M448.514 175 L448.514 183" stroke="#006b70" stroke-width="2"/>
+<text x="880" y="184" font-size="15" fill="#132941" text-anchor="end">0.096</text>
+<text x="20" y="216" font-size="15" fill="#132941" text-anchor="start">ER 4 / degree</text>
+<path d="M326.741 211 L436.059 211" stroke="#006b70" stroke-width="2"/>
+<circle cx="381.4" cy="211" r="5" fill="#006b70"/>
+<path d="M326.741 207 L326.741 215" stroke="#006b70" stroke-width="2"/>
+<path d="M436.059 207 L436.059 215" stroke="#006b70" stroke-width="2"/>
+<text x="880" y="216" font-size="15" fill="#132941" text-anchor="end">0.090</text>
+<text x="20" y="248" font-size="15" fill="#132941" text-anchor="start">BA 3 / random</text>
+<path d="M451.314 243 L662.846 243" stroke="#006b70" stroke-width="2"/>
+<circle cx="557.08" cy="243" r="5" fill="#006b70"/>
+<path d="M451.314 239 L451.314 247" stroke="#006b70" stroke-width="2"/>
+<path d="M662.846 239 L662.846 247" stroke="#006b70" stroke-width="2"/>
+<text x="880" y="248" font-size="15" fill="#132941" text-anchor="end">0.198</text>
+<text x="20" y="280" font-size="15" fill="#132941" text-anchor="start">BA 3 / degree</text>
+<path d="M406.477 275 L626.35 275" stroke="#006b70" stroke-width="2"/>
+<circle cx="516.413" cy="275" r="5" fill="#006b70"/>
+<path d="M406.477 271 L406.477 279" stroke="#006b70" stroke-width="2"/>
+<path d="M626.35 271 L626.35 279" stroke="#006b70" stroke-width="2"/>
+<text x="880" y="280" font-size="15" fill="#132941" text-anchor="end">0.173</text>
+<text x="20" y="312" font-size="15" fill="#132941" text-anchor="start">BA 4 / random</text>
+<path d="M330.591 307 L445.223 307" stroke="#006b70" stroke-width="2"/>
+<circle cx="387.907" cy="307" r="5" fill="#006b70"/>
+<path d="M330.591 303 L330.591 311" stroke="#006b70" stroke-width="2"/>
+<path d="M445.223 303 L445.223 311" stroke="#006b70" stroke-width="2"/>
+<text x="880" y="312" font-size="15" fill="#132941" text-anchor="end">0.094</text>
+<text x="20" y="344" font-size="15" fill="#132941" text-anchor="start">BA 4 / degree</text>
+<path d="M316.026 339 L437.014 339" stroke="#006b70" stroke-width="2"/>
+<circle cx="376.52" cy="339" r="5" fill="#006b70"/>
+<path d="M316.026 335 L316.026 343" stroke="#006b70" stroke-width="2"/>
+<path d="M437.014 335 L437.014 343" stroke="#006b70" stroke-width="2"/>
+<text x="880" y="344" font-size="15" fill="#132941" text-anchor="end">0.087</text>
+<text x="20" y="376" font-size="15" fill="#132941" text-anchor="start">WS 4 / random</text>
+<path d="M333.806 371 L448.514 371" stroke="#006b70" stroke-width="2"/>
+<circle cx="391.16" cy="371" r="5" fill="#006b70"/>
+<path d="M333.806 367 L333.806 375" stroke="#006b70" stroke-width="2"/>
+<path d="M448.514 367 L448.514 375" stroke="#006b70" stroke-width="2"/>
+<text x="880" y="376" font-size="15" fill="#132941" text-anchor="end">0.096</text>
+<text x="20" y="408" font-size="15" fill="#132941" text-anchor="start">WS 4 / degree</text>
+<path d="M318.847 403 L430.94 403" stroke="#006b70" stroke-width="2"/>
+<circle cx="374.893" cy="403" r="5" fill="#006b70"/>
+<path d="M318.847 399 L318.847 407" stroke="#006b70" stroke-width="2"/>
+<path d="M430.94 399 L430.94 407" stroke="#006b70" stroke-width="2"/>
+<text x="880" y="408" font-size="15" fill="#132941" text-anchor="end">0.086</text>
+<text x="20" y="440" font-size="15" fill="#132941" text-anchor="start">WS 5 / random</text>
+<path d="M311.333 435 L412.427 435" stroke="#006b70" stroke-width="2"/>
+<circle cx="361.88" cy="435" r="5" fill="#006b70"/>
+<path d="M311.333 431 L311.333 439" stroke="#006b70" stroke-width="2"/>
+<path d="M412.427 431 L412.427 439" stroke="#006b70" stroke-width="2"/>
+<text x="880" y="440" font-size="15" fill="#132941" text-anchor="end">0.078</text>
+<text x="20" y="472" font-size="15" fill="#132941" text-anchor="start">WS 5 / degree</text>
+<path d="M336.669 467 L448.905 467" stroke="#006b70" stroke-width="2"/>
+<circle cx="392.787" cy="467" r="5" fill="#006b70"/>
+<path d="M336.669 463 L336.669 471" stroke="#006b70" stroke-width="2"/>
+<path d="M448.905 463 L448.905 471" stroke="#006b70" stroke-width="2"/>
+<text x="880" y="472" font-size="15" fill="#132941" text-anchor="end">0.097</text>
+<text x="20" y="504" font-size="15" fill="#132941" text-anchor="start">SBM 3 / random</text>
+<path d="M454.762 499 L675.664 499" stroke="#006b70" stroke-width="2"/>
+<circle cx="565.213" cy="499" r="5" fill="#006b70"/>
+<path d="M454.762 495 L454.762 503" stroke="#006b70" stroke-width="2"/>
+<path d="M675.664 495 L675.664 503" stroke="#006b70" stroke-width="2"/>
+<text x="880" y="504" font-size="15" fill="#132941" text-anchor="end">0.203</text>
+<text x="20" y="536" font-size="15" fill="#132941" text-anchor="start">SBM 3 / degree</text>
+<path d="M334.334 531 L483.773 531" stroke="#006b70" stroke-width="2"/>
+<circle cx="409.053" cy="531" r="5" fill="#006b70"/>
+<path d="M334.334 527 L334.334 535" stroke="#006b70" stroke-width="2"/>
+<path d="M483.773 527 L483.773 535" stroke="#006b70" stroke-width="2"/>
+<text x="880" y="536" font-size="15" fill="#132941" text-anchor="end">0.107</text>
+<text x="20" y="568" font-size="15" fill="#132941" text-anchor="start">SBM 4 / random</text>
+<path d="M333.806 563 L448.514 563" stroke="#006b70" stroke-width="2"/>
+<circle cx="391.16" cy="563" r="5" fill="#006b70"/>
+<path d="M333.806 559 L333.806 567" stroke="#006b70" stroke-width="2"/>
+<path d="M448.514 559 L448.514 567" stroke="#006b70" stroke-width="2"/>
+<text x="880" y="568" font-size="15" fill="#132941" text-anchor="end">0.096</text>
+<text x="20" y="600" font-size="15" fill="#132941" text-anchor="start">SBM 4 / degree</text>
+<path d="M319.434 595 L430.353 595" stroke="#006b70" stroke-width="2"/>
+<circle cx="374.893" cy="595" r="5" fill="#006b70"/>
+<path d="M319.434 591 L319.434 599" stroke="#006b70" stroke-width="2"/>
+<path d="M430.353 591 L430.353 599" stroke="#006b70" stroke-width="2"/>
+<text x="880" y="600" font-size="15" fill="#132941" text-anchor="end">0.086</text>
+</g></svg>
