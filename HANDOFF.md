@@ -1,10 +1,13 @@
 # RBCO Engineering Handoff
 
-## Current — RBCO-164
+## Current — RBCO-165
 
-P9 clean clone verification to be recorded with next milestone. Next: verify deployment separately from research results.
+P9 verified in clean clone 02816a9. P10 image build remains blocked; run python scripts/check_deployment.py on Docker host. Next: manuscript and claims audit.
 
 ## Milestone log
+
+- RBCO-165 Browser replay evidence and Docker integration gate (image unverified) — docs/development/deployment.md; host Chromium 131 A-H passed; no Docker CLI or engine.
+
 
 - RBCO-164 Offline scientific and artifact reproduction — scripts/reproduce_service.py; isolated CPython replay and checksum verification passed.
 

@@ -1802,7 +1802,14 @@
       "title": "Offline scientific and artifact reproduction",
       "evidence": "scripts/reproduce_service.py",
       "verification": "isolated CPython replay and checksum verification passed",
-      "gate": "Resolve by unique commit subject prefix RBCO-164:; require remote equality and passing test."
+      "gate": "Resolve by unique commit subject prefix RBCO-164:; require remote equality and passing test.",
+      "commit": "02816a98160084d1a80d2511b042cc0e56c89b55"
+    },
+    "RBCO-165": {
+      "title": "Browser replay evidence and Docker integration gate (image unverified)",
+      "evidence": "docs/development/deployment.md",
+      "verification": "host Chromium 131 A-H passed; no Docker CLI or engine",
+      "gate": "Resolve by unique commit subject prefix RBCO-165:; require remote equality and passing test."
     }
   }
 }

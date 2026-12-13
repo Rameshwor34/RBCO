@@ -33,3 +33,9 @@ module path and CHROMIUM pointing to a Chromium 131 executable, run
 `node scripts/render_service.cjs`. Four PNG and PDF files each go under the
 ignored reports/assets/service output. Browser fonts and PDF metadata are
 not canonical. TeX fragments are tabular environments; use a wide table.
+
+**Observed clean-clone check:** at 02816a98160084d1a80d2511b042cc0e56c89b55,
+`git clone --no-local` to a temporary directory followed by the isolated
+command above verified 800 cells, 12,800 rows and all canonical derivatives.
+Scientific SHA-256 `f1d1849aaf7cbb3ace3e2d58a412403065d33f792da03171e6f37cd73b47cb39`.
+The clone remained clean. No independent hardware replication is implied.
