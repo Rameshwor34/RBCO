@@ -1903,7 +1903,14 @@
       "title": "Interactive simulation studio and controller replay",
       "evidence": "src/rbco_studio/server.py",
       "test": "tests/test_studio.py",
-      "verification": "Six focused tests and host Chromium passed: camera, graph editing, launch, policy comparison, saved runs, controller and classic replay. Windows untested."
+      "verification": "Six focused tests and host Chromium passed: camera, graph editing, launch, policy comparison, saved runs, controller and classic replay. Windows untested.",
+      "commit": "4818a68e528e3dd2545de5fb157faf4ac74f0605"
+    },
+    "RBCO-173": {
+      "title": "Record hosted studio deployment verification",
+      "evidence": "reports/verification/studio-docker.json",
+      "test": "tests/test_deployment.py",
+      "verification": "Ubuntu CI 49077723404 passed at 4818a68. Same image, distinct containers, persistent traces, build revision comparison and both browser flows. No Windows verification."
     }
   }
 }

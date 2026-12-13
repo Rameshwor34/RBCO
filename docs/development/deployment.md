@@ -81,8 +81,24 @@ to the new `rbco serve`. `python -m rbco serve` remains the classic server.
 
 The Chromium check now also exercises editing, running, comparing, history,
 controller launch and 3D replay. Use a disposable results root for testing:
-it writes simulations and controller events. The following historical receipt
-applies only to the older classic deployment.
+it writes simulations and controller events.
+
+## Verified studio image — RBCO-172
+
+[Run 49077723404](https://github.com/Rameshwor34/RBCO/actions/runs/49077723404)
+passed on Ubuntu 24.04 at `4818a68e528e3dd2545de5fb157faf4ac74f0605`.
+The [receipt](../../reports/verification/studio-docker.json) records the build,
+two containers with the same image, isolation checks, persisted chain and mesh
+hashes, and Chromium verification of both interfaces. The smoke test checked
+controller revision stamping and exercised graph editing, simulation, paired
+comparison, history, spatial controller replay, controller launch and A–H.
+This was a local image in CI, not a registry publication or Windows test.
+
+[CI artifact](https://github.com/Rameshwor34/RBCO/actions/runs/49077723404/artifacts/16661135973)
+expires 2026-12-20 06:40 UTC subject to retention. The receipt uses check-run
+150965483965 and API metadata, not an independent download of the archived PNGs.
+The README shows a separate host capture. The older receipt below applies to
+the previous classic deployment.
 
 ## Verified image — RBCO-169, evidence recorded in RBCO-170
 

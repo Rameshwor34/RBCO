@@ -12,8 +12,17 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class TestContainerDeployment(unittest.TestCase):
     def test_hosted_docker_receipt_is_consistent(self):
+        self.check_receipt('docker.json', {'chain', 'mesh'})
+
+    def test_hosted_studio_receipt_is_consistent(self):
+        receipt = self.check_receipt('studio-docker.json', {'chain', 'mesh', 'studio'})
+        self.assertIn('camera, editor, launch, playback, comparison, history and controller passed',
+                      receipt['browser'])
+        self.assertEqual(receipt['versions'], '3.12.10 2.5.5 10001 10001')
+
+    def check_receipt(self, filename, screenshots):
         # Historical evidence integrity, not a replacement for running Docker.
-        data = json.loads((ROOT / 'reports/verification/docker.json').read_bytes())
+        data = json.loads((ROOT / 'reports/verification' / filename).read_bytes())
         run, receipt = data['run'], data['receipt']
         self.assertEqual(run['conclusion'], 'success')
         self.assertEqual(run['head_sha'], receipt['revision'])
@@ -27,10 +36,11 @@ class TestContainerDeployment(unittest.TestCase):
                 ('drop_all', 'health', 'loopback', 'no_new_privileges',
                  'read_only', 'results_volume', 'user'), True))
         for kind in ('traces', 'screenshots'):
-            self.assertEqual(set(receipt[kind]), {'chain', 'mesh'})
+            self.assertEqual(set(receipt[kind]), screenshots if kind == 'screenshots' else {'chain', 'mesh'})
             for value in receipt[kind].values():
                 self.assertRegex(value, r'^[0-9a-f]{64}$')
         self.assertIn('8 panels, two trajectories, forward and rewind; errors: []', receipt['browser'])
+        return receipt
 
     def test_runtime_and_build_inputs_are_version_pinned(self):
         dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")

@@ -1,0 +1,61 @@
+{
+  "artifact": {
+    "digest": "sha256:8079e83eb9c73624517b5bf5b7eeb189b261d2ccdacc95f1909b3ecd721c7cad",
+    "expires_at": "2026-12-20T06:40:05Z",
+    "id": 16661135973,
+    "name": "docker-verification-4818a68e528e3dd2545de5fb157faf4ac74f0605",
+    "size_in_bytes": 1021138
+  },
+  "check_run_id": 150965483965,
+  "receipt": {
+    "browser": "Studio: camera, editor, launch, playback, comparison, history and controller passed\n131.0.6778.0 8 panels, two trajectories, forward and rewind; errors: []",
+    "compose": "2.38.2",
+    "docker": "28.0.4",
+    "first": {
+      "checks": {
+        "drop_all": true,
+        "health": true,
+        "loopback": true,
+        "no_new_privileges": true,
+        "read_only": true,
+        "results_volume": true,
+        "user": true
+      },
+      "id": "d36b22967ab542ac5899a6a83ae53c2620b0771044891d324e3e41635f667b40",
+      "image": "sha256:c9656912839c1e27d15a271d06749ae1ac9733d1417567e3a778145b2755b3a5"
+    },
+    "project": "rbco-smoke-cbb91a35c6d1453b81f6f0629e3b5c45",
+    "revision": "4818a68e528e3dd2545de5fb157faf4ac74f0605",
+    "screenshots": {
+      "chain": "dbcb3926e67c6021e8a23668b96204c1903fc2eb07006a68644ea7d1b7ca7dcb",
+      "mesh": "82b1b6c16f6cd871016d6acdc1d76766bf79d6ca3a83efb9719d2af4c252b341",
+      "studio": "9b8f80b369be2160361b7bf73d147b1b4d737a854d280b18fba4a7479df86ddb"
+    },
+    "second": {
+      "checks": {
+        "drop_all": true,
+        "health": true,
+        "loopback": true,
+        "no_new_privileges": true,
+        "read_only": true,
+        "results_volume": true,
+        "user": true
+      },
+      "id": "1aeb6d8246ff6c7c92beb3e0d01aaea3e32fa1555ce43814eb7827290952a247",
+      "image": "sha256:c9656912839c1e27d15a271d06749ae1ac9733d1417567e3a778145b2755b3a5"
+    },
+    "traces": {
+      "chain": "73dc000a2ff70fb35416a50782c70746b4ea73326d18b8866ae87160d89e99d2",
+      "mesh": "ebde422f6bb655972901f2d3760439155d99984303260c8860992e72f5141ff1"
+    },
+    "versions": "3.12.10 2.5.5 10001 10001"
+  },
+  "run": {
+    "conclusion": "success",
+    "head_sha": "4818a68e528e3dd2545de5fb157faf4ac74f0605",
+    "html_url": "https://github.com/Rameshwor34/RBCO/actions/runs/49077723404",
+    "id": 49077723404,
+    "run_started_at": "2026-12-13T06:39:10Z",
+    "updated_at": "2026-12-13T06:40:11Z"
+  }
+}

@@ -1,4 +1,4 @@
-# RBCO handoff — RBCO-172 · 2026-12-13
+# RBCO handoff — RBCO-173 · 2026-12-13
 
 **Branch** arena/5f243ba4-rbco. **P10 verified** on hosted Ubuntu at
 `d914120` (run 49073759264). This is not Windows verification. Do not submit.
@@ -9,7 +9,9 @@ The scoped synthetic study is complete; the full original vision is not.
 Studio: `./Start-Demo.ps1` or `docker compose up --build --wait -d`, then
 http://localhost:8765/. Use `/classic` for A–H. See `docs/development/deployment.md`.
 `src/rbco_studio` is exploratory and separate from the frozen benchmark.
-The 169 receipt does not verify this new deployment; inspect its own CI run.
+Studio CI passed at `4818a68` (49077723404), see
+`reports/verification/studio-docker.json`. Hosted Ubuntu only; Windows Desktop
+launch and visual review remain local checks. No published image.
 
 1. `python -I -S scripts/reproduce_service.py` from a clean checkout verifies
    all 800 inputs, 12,800 rows and canonical report assets. Scientific hash:
@@ -44,7 +46,7 @@ The 169 receipt does not verify this new deployment; inspect its own CI run.
   These apply to the reduced design only. No general benchmark claims.
 - P10 passed on Linux as above. P11–P12 scoped draft and audit delivered, not a
   submission. For post-90 rows use the follow_up section of the ledger;
-  the latest commit is identified by its unique RBCO-172: subject prefix,
+  the latest commit is identified by its unique RBCO-173: subject prefix,
   not a self-referential hash. Verify remote equality before continuing.
 - Out of scope for this freeze: public or live agent data (no validated
   inputs or rights), broad scales (generator limits), general MILP and
@@ -55,6 +57,8 @@ The 169 receipt does not verify this new deployment; inspect its own CI run.
   claims are in the readiness review. No full Windows or laptop replication.
 
 ## Milestone log
+
+- RBCO-173 Record hosted studio deployment verification. Ubuntu CI 49077723404 passed at 4818a68. Same image, distinct containers, persistent traces, build revision comparison and both browser flows. No Windows verification.
 
 - RBCO-172 Interactive simulation studio and controller replay. Six focused tests and host Chromium passed: camera, graph editing, launch, policy comparison, saved runs, controller and classic replay. Windows untested.
 
