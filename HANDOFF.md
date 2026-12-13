@@ -1,6 +1,6 @@
 # RBCO Engineering Handoff
 
-**2026-12-13 · arena/5f243ba4-rbco · RBCO-157**
+**2026-12-13 · arena/5f243ba4-rbco · RBCO-158 preflight**
 
 ## Recovery and verification
 
@@ -20,13 +20,20 @@
   Count a follow-up only after its passing gate and verified remote commit.
 - P4: `docs/research/TASK_PROXY_AND_TOPOLOGY_AUDIT.md` and
   `tests/test_experiments/test_task_proxy.py`. Four focused tests passed.
-  No confirmatory output produced. Next after the gate: RBCO-158 (P5).
+  No confirmatory output produced. RBCO-157 pushed and verified at e55eb37 (1,492 tests, 10 checks).
   Resolve the claim boundary first: all feasible utility scores equal one;
   static zero-risk optima are common. No real task or dynamic utility claim.
   Account for invalid topology seeds and pre-solver size rejection explicitly.
   Only random, centrality and worst-case are named strategies today; no
   substitute for missing strategies or trace data. The two matrix proposals
   disagree and neither is frozen. Measure before bulk generation.
+
+- RBCO-158 preflight: `docs/development/MATRIX_PREFLIGHT.md` and
+  `scripts/preflight_matrix.py --sample`. 142/150 upper-tier inputs fail
+  generation. P5 is **not frozen**. Decide on independent task rewards vs
+  risk/churn-only scope, revise size support, and complete representative
+  storage and precision pilots before the next milestone (RBCO-159).
+  The existing reproduction script is not proof of clean-clone reproduction.
 
 ## Programme and acceptance criteria (P1–P3 historical records)
 
@@ -54,34 +61,34 @@
   - Ensure non-degenerate candidate spaces exist where reallocation actually faces non-trivial risk–utility–churn trade-offs, or explicitly document and exclude zero-choice strata.
 - **Acceptance criteria:** `TASK_PROXY_AND_TOPOLOGY_AUDIT.md` (under `docs/research/`) plus programmatic audit test(s) verifying zero-grant rejection and exact candidate-space cardinality/non-degeneracy per family; full suite green; committed and pushed.
 
-### P5 — Freeze Confirmatory Experiment Plan & Storage Projection (`RBCO-158`)
+### P5 — Freeze Confirmatory Experiment Plan & Storage Projection (`RBCO-159`)
 - **Scope:** Measure representative serialized chunks for the candidate matrix (following `EXPERIMENT_BREADTH_STORAGE_PROPOSAL.md` stop rule: project storage from measured bytes before any bulk generation, verify it fits hardware/storage limits without manufacturing data). Freeze the confirmatory experiment config(s) under `configs/`: exact methods (7), graph families (with P4 exclusions explicit), sizes, seeds (with pilot variance check), risk/uncertainty budgets, attacker modes, metrics (feasibility, certified risk, task utility, reconfiguration cost, runtime, peak memory, resource-limited rate), statistical tests (paired differences, justified CIs, Holm correction, effect sizes), and exclusions.
 - **Acceptance criteria:** Checked-in `configs/confirmatory_plan.json` (and pilot/storage scripts + `CONFIRMATORY_EXPERIMENT_PLAN.md` under `docs/development/`), measured storage projection documented, full suite green, committed and pushed.
 
-### P6 — Run Confirmatory Matrix (Resumably) (`RBCO-159`)
+### P6 — Run Confirmatory Matrix (Resumably) (`RBCO-160`)
 - **Scope:** Execute the frozen confirmatory matrix using the resumable runner (outside git for large/raw artifacts if needed, with compact reproducible summary/manifests). Instrument and report feasibility, certified lower/upper risk bounds, empirical/simulated compromise frequency, task utility, reconfiguration cost, optimization runtime, peak memory, and resource-limited rate across all strata.
 - **Acceptance criteria:** Confirmatory run completes with valid manifest, `rbco validate` and `rbco verify` passing on stored run(s), summary metrics recorded in `CONFIRMATORY_RESULTS_SUMMARY.md` (under `docs/development/`), full suite green, committed and pushed.
 
-### P7 — Statistical Analysis, Ablations & Sensitivity (`RBCO-160`)
+### P7 — Statistical Analysis, Ablations & Sensitivity (`RBCO-161`)
 - **Scope:** Run paired comparisons within strata, justified 95% CIs, Holm multiple-comparison correction, paired effect sizes (`d_z` and rank-biserial), plus ablations (uncertainty radius/budget $\Gamma_U$ sweeps, $\lambda$ churn trade-off, static vs receding-horizon, bound vs Monte Carlo) and sensitivity analysis (including uncertainty-set misspecification). Keep all negative/null/resource-limited results intact.
 - **Acceptance criteria:** Automated analysis script + `STATISTICAL_AND_ABLATION_ANALYSIS.md` (under `docs/research/`) with full tables and negative results preserved, tests passing, committed and pushed.
 
-### P8 — Scripted Publication Figures & Tables (`RBCO-161`)
+### P8 — Scripted Publication Figures & Tables (`RBCO-162`)
 - **Scope:** Generate all manuscript SVG/PDF/PNG figures and LaTeX tables directly by script from the stored confirmatory/ablation results (zero hand-edited numbers).
 - **Acceptance criteria:** Script(s) + generated assets under `reports/assets/` (or configured output) verified against stored results, tests passing, committed and pushed.
 
-### P9 — One-Command Clean-Clone Reproduction (`RBCO-162`)
+### P9 — One-Command Clean-Clone Reproduction (`RBCO-163`)
 - **Scope:** Ensure a single command reproduces the confirmatory/audit tables, figures, manifests, and SHA-256 checksums, and verify it end-to-end in a fresh temporary clean clone of the repository.
 - **Acceptance criteria:** `scripts/reproduce_all.py` (or unified command) runs cleanly in a fresh `git clone` and passes manifest/checksum verification; verification log/doc committed and pushed.
 
-### P10 — Docker Build & Live Browser Command Center Verification (`RBCO-163`)
+### P10 — Docker Build & Live Browser Command Center Verification (`RBCO-164`)
 - **Scope:** Build and run the pinned Docker Compose deployment (`docker compose up --build -d`), verify `/api/health`, run a controller trace inside the container, open the A–H Command Center in a real browser (via browser subagent), exercise views A–H, and save screenshots as verification artifacts.
 - **Acceptance criteria:** Container builds and passes healthcheck; real browser inspection verifies all A–H views render from stored checksummed events with zero console/page errors; screenshots saved and documented; committed and pushed.
 
-### P11 — Evaluation, Limitations, Reproducibility & Claims Audit (`RBCO-164`)
+### P11 — Evaluation, Limitations, Reproducibility & Claims Audit (`RBCO-165`)
 - **Scope:** Write complete IEEE-style Evaluation, Limitations, and Reproducibility manuscript sections (`RBCO_MANUSCRIPT_DRAFT.md` under `docs/research/`), plus a strict Claims Audit (`CLAIMS_AUDIT.md` under `docs/research/`) mapping every scientific/engineering claim to an observed result, proof/certificate, or verified citation, with explicit evidence class tags.
 - **Acceptance criteria:** Every claim traced; no unsupported formal/empirical claims; consistency tests passing; committed and pushed.
 
-### P12 — Honest IEEE TIFS Readiness Review (`RBCO-165`)
+### P12 — Honest IEEE TIFS Readiness Review (`RBCO-166`)
 - **Scope:** Write an unflinching IEEE TIFS readiness review (`IEEE_TIFS_READINESS_REVIEW.md` under `docs/research/`) detailing reviewer weaknesses (e.g., synthetic M1 fidelity gap, small exact BnB coordinate ceiling, proxy utility, missing MILP/GPU scale), what to add before submission, and what to drop/descope. Do not promise acceptance.
 - **Acceptance criteria:** Complete review + final `HANDOFF.md` + refreshed `project_status.py` (`90/90` + all post-90 milestones documented), full suite green, `check_repository.py` 10/10 PASS, committed and pushed.

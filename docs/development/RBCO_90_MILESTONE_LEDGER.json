@@ -1752,7 +1752,15 @@
       "title": "Synthetic proxy and topology audit",
       "evidence": "docs/research/TASK_PROXY_AND_TOPOLOGY_AUDIT.md",
       "test": "tests/test_experiments/test_task_proxy.py",
-      "gate": "Require a passing digest-bound suite and a reachable RBCO-157 commit; not part of the 90."
+      "gate": "Require a passing digest-bound suite and a reachable RBCO-157 commit; not part of the 90.",
+      "commit": "e55eb376eff840bc36a674d7cb843462e0aad2bf",
+      "verification": "1492 tests, 10 repository checks; remote verified"
+    },
+    "RBCO-158": {
+      "title": "P5 input and storage preflight only; plan freeze blocked",
+      "evidence": "docs/development/MATRIX_PREFLIGHT.md",
+      "test": "tests/test_matrix_preflight.py",
+      "gate": "Passing digest-bound suite and reachable RBCO-158 commit; no confirmatory authorization."
     }
   }
 }
