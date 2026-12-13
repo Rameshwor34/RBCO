@@ -1,7 +1,7 @@
-# RBCO handoff — RBCO-167 · 2026-12-13
+# RBCO handoff — RBCO-168 · 2026-12-13
 
-**Branch** arena/5f243ba4-rbco. **Next milestone:** RBCO-168, Docker host
-verification. Do not submit. The scoped synthetic study is complete; the
+**Branch** arena/5f243ba4-rbco. **RBCO-168:** Verify the Docker job on this branch.
+Do not close P10 from the host-only tests. Do not submit. The scoped synthetic study is complete; the
 original platform and scientific vision are not. No data-volume target.
 
 ## Resume here
@@ -40,7 +40,7 @@ original platform and scientific vision are not. No data-volume target.
   These apply to the reduced design only. No general benchmark claims.
 - P10 partial as above. P11–P12 scoped draft and audit delivered, not a
   submission. For post-90 rows use the follow_up section of the ledger;
-  the latest commit is identified by its unique RBCO-167: subject prefix,
+  the latest commit is identified by its unique RBCO-168: subject prefix,
   not a self-referential hash. Verify remote equality before continuing.
 - Out of scope for this freeze: public or live agent data (no validated
   inputs or rights), broad scales (generator limits), general MILP and
@@ -51,6 +51,10 @@ original platform and scientific vision are not. No data-volume target.
   claims are in the readiness review. No full Windows or laptop replication.
 
 ## Milestone log
+
+- RBCO-168 Docker gate: check the Docker verification run for this commit
+  and retain its evidence. Build status is unverified until the container
+  job succeeds, not inferred from a green Python suite.
 
 - RBCO-167 Readiness review, ledger reconciliation and final verification — docs/research/IEEE_TIFS_READINESS_REVIEW.md; gate: digest-bound full suite, repository checks and clean replay.
 - RBCO-166 Evaluation manuscript and bounded claims audit — docs/research/CLAIMS_AUDIT.md; 12000 witness checks and raw counter assertions passed.

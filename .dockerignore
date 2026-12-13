@@ -10,3 +10,7 @@ MachineLearningCVE
 experiments/results
 .cloud-attachments
 .freebuff
+**/*.egg-info
+node_modules
+.env*
+reports

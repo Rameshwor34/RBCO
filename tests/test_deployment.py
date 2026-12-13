@@ -32,5 +32,34 @@ class TestContainerDeployment(unittest.TestCase):
         self.assertEqual(payload["status"], "ok")
 
 
+class TestRuntimeInspection(unittest.TestCase):
+    def test_requires_health_isolation_and_persistence(self):
+        from copy import deepcopy
+        from scripts.check_deployment import check_runtime
+        container = {
+            'State': {'Health': {'Status': 'healthy'}},
+            'Config': {'User': '10001:10001'},
+            'HostConfig': {'ReadonlyRootfs': True, 'CapDrop': ['ALL'],
+                           'SecurityOpt': ['no-new-privileges:true']},
+            'NetworkSettings': {'Ports': {'8765/tcp': [{'HostIp': '127.0.0.1', 'HostPort': '8765'}]}},
+            'Mounts': [{'Destination': '/results', 'RW': True, 'Type': 'volume'}],
+        }
+        self.assertTrue(all(check_runtime(container).values()))
+        for part, field, value, label in [
+            ('State', 'Health', {'Status': 'unhealthy'}, 'health'),
+            ('Config', 'User', '0', 'user'),
+            ('HostConfig', 'ReadonlyRootfs', False, 'read_only'),
+            ('HostConfig', 'CapDrop', None, 'drop_all'),
+            ('HostConfig', 'SecurityOpt', [], 'no_new_privileges'),
+            ('NetworkSettings', 'Ports', {'8765/tcp': [{'HostIp':'0.0.0.0','HostPort':'8765'}]}, 'loopback'),
+            ('Mounts', 0, {'Destination': '/results', 'RW': False}, 'results_volume'),
+        ]:
+            with self.subTest(label=label):
+                bad = deepcopy(container)
+                bad[part][field] = value
+                with self.assertRaisesRegex(RuntimeError, label):
+                    check_runtime(bad)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,39 @@
+name: Docker verification
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/docker-verification.yml
+      - Dockerfile
+      - compose.yaml
+      - .dockerignore
+      - pyproject.toml
+      - src/**
+      - scripts/check_deployment.py
+      - scripts/check_browser.cjs
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Configure browser automation for runner Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright-core@1.49.1
+          echo "NODE_PATH=$RUNNER_TEMP/browser/node_modules" >> "$GITHUB_ENV"
+          echo "CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          google-chrome --version
+      - name: Build and verify disposable Compose project
+        run: python3 scripts/check_deployment.py
+      - name: Retain smoke-test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-verification-${{ github.sha }}
+          path: tmp/rbco-smoke-*/*
+          if-no-files-found: warn
+          retention-days: 7

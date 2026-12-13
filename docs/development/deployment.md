@@ -67,3 +67,26 @@ inside the container, tests the UI and tears down only its disposable project
 including its volume. Preserve output and image ID to close the gate. No image
 was built, pushed or tested here. The base tag is version-pinned, not an
 immutable digest. Container git metadata may be unavailable without .git.
+
+## RBCO-168 — container evidence protocol
+
+The Docker verification workflow runs the smoke test on a hosted Ubuntu
+runner on deployment-related pushes. No registry login, image publication,
+or deployment is required. For a local run use the same command from a clean
+checkout: `python scripts/check_deployment.py`. Requires Compose v2 with
+`up --wait`, a running Linux engine, free loopback port 8765 and the Node
+browser prerequisites above. Use a local Docker context with no Compose
+overrides. The CLI creates an isolated project and removes its own local
+image, containers, network and test volume on teardown.
+
+A successful test records the running image ID and two distinct container
+IDs, verifies pinned runtime versions and UID/GID, health, loopback port,
+read-only filesystem, dropped capabilities, no-new-privileges and a writable
+results volume. It generates logs in the first container and requires the
+same hashes after forced recreation. The second container runs both trace
+checks and serves the browser test. The evidence directory printed at startup
+contains Compose logs, trace summaries, screenshots and, only on complete
+success including teardown, verified.json. The hosted job retains artifacts
+for seven days. Download the artifact for the exact commit before expiry;
+a failed job or screenshots alone are insufficient. Container `git_commit()`
+may be unavailable; the outer record identifies the host checkout separately.

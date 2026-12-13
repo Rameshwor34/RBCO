@@ -1867,7 +1867,15 @@
       "verification": "gate: digest-bound full suite, repository checks and clean replay",
       "gate": "Resolve by unique commit subject prefix RBCO-167:; require remote equality and passing test.",
       "test": "tests/test_project_status.py",
-      "scope": "scoped artifact; see evidence and handoff"
+      "scope": "scoped artifact; see evidence and handoff",
+      "commit": "c10d5976461610c57b2023fc5cafa2f06a535332"
+    },
+    "RBCO-168": {
+      "title": "Docker build and container verification gate",
+      "evidence": "scripts/check_deployment.py",
+      "test": "tests/test_deployment.py",
+      "verification": "Require a real Docker job for the RBCO-168 commit, including verified.json, logs and screenshots. Mock inspections alone are not verification.",
+      "scope": "Image build, isolation, health, volume persistence, trace verification and browser smoke test. See HANDOFF.md for run status."
     }
   }
 }
