@@ -78,8 +78,8 @@ acceptance forecasts and any data-volume target as a quality metric.
 
 The [claims register](CLAIMS_AUDIT.md) and [evaluation](RBCO_MANUSCRIPT_DRAFT.md)
 are review artifacts. The clean replay is an internal engineering check, not
-external replication. Docker verification is still a software release gate;
-closing it would not resolve the scientific objections. Before a submission,
+external replication. Hosted Linux Docker verification subsequently passed (RBCO-169);
+it does not resolve the scientific objections. Before a submission,
 require the independent evaluation and calibration above, an updated
 source-grounded comparison, review of the conditional proof, a new frozen
 analysis, external artifact reproduction, and a separate venue/ethics check.

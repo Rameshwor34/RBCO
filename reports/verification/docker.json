@@ -1,0 +1,60 @@
+{
+  "artifact": {
+    "digest": "sha256:29f3d130479a5f0da321a8a8c24185a08bcc081cd1fc8b4bfb58447f85ea48e0",
+    "expires_at": "2026-12-20T05:53:04Z",
+    "id": 16658833279,
+    "name": "docker-verification-d91412011ee1de62c6efc8523ecabd5885c97900",
+    "size_in_bytes": 287764
+  },
+  "check_run_id": 150952992742,
+  "receipt": {
+    "browser": "131.0.6778.0 8 panels, two trajectories, forward and rewind; errors: []",
+    "compose": "2.38.2",
+    "docker": "28.0.4",
+    "first": {
+      "checks": {
+        "drop_all": true,
+        "health": true,
+        "loopback": true,
+        "no_new_privileges": true,
+        "read_only": true,
+        "results_volume": true,
+        "user": true
+      },
+      "id": "d9e5fe10b3a524fb9b301b39123aaec4c543f8a02aa8d2273c9460bd07068757",
+      "image": "sha256:a730b9faaaca52e531d9db99ad4f725b24110ae033de1e215b3588dd408ab354"
+    },
+    "project": "rbco-smoke-afee599878344355b3045c0ec0e8ccea",
+    "revision": "d91412011ee1de62c6efc8523ecabd5885c97900",
+    "screenshots": {
+      "chain": "f2165d15d78498493d05859a0e998158bc3cd7af8b8c389caeadade87648e555",
+      "mesh": "00c2c9d05b947085f0f969576fc8be20e8666a6508d1ec7115591f3337ed4ff4"
+    },
+    "second": {
+      "checks": {
+        "drop_all": true,
+        "health": true,
+        "loopback": true,
+        "no_new_privileges": true,
+        "read_only": true,
+        "results_volume": true,
+        "user": true
+      },
+      "id": "075094127c6426e50e2759a92f7a17e122d97d8f1d9897b71433ef9fa0f0d76e",
+      "image": "sha256:a730b9faaaca52e531d9db99ad4f725b24110ae033de1e215b3588dd408ab354"
+    },
+    "traces": {
+      "chain": "4a78cfdda7d5f985f4394dd1687d68f9c1bb5be4bda708d32d395e915ba4c3c3",
+      "mesh": "20da998d507ca332afa257962913b08f3b29f67f2654af57d9d29fd690ffdc5b"
+    },
+    "versions": "3.12.10 2.5.5 10001 10001"
+  },
+  "run": {
+    "conclusion": "success",
+    "head_sha": "d91412011ee1de62c6efc8523ecabd5885c97900",
+    "html_url": "https://github.com/Rameshwor34/RBCO/actions/runs/49073759264",
+    "id": 49073759264,
+    "run_started_at": "2026-12-13T05:52:10Z",
+    "updated_at": "2026-12-13T05:53:09Z"
+  }
+}

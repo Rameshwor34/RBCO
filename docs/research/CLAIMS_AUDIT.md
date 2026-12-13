@@ -20,7 +20,7 @@ external priority or state-of-the-art claims in this evaluation draft.
 | C9 | 1,383 vs 588 simulated hits; nominal comparison | S: `tests/test_service_claims.py`, `reports/service/cells.jsonl.gz`, F4 and T2 | 800×512 draws per policy, conditional on simulated inputs, feedback has no risk certificate |
 | C10 | Selection timing, peaks and zero resource limits; threats to validity | O/D: T4, summary, manifest, scope of timers in `src/rbco/experiments/service_study.py` | Python allocations, one machine, fixed order, small instances only |
 | C11 | Replay completeness and checksums | O: `scripts/reproduce_service.py`, `reports/service/SHA256SUMS`, `docs/development/SERVICE_REPRODUCTION.md`, `tests/test_service_archive.py` | Same-code reproduction, not independent replication, timing excluded from scientific hash |
-| C12 | Host browser verification only | O: `docs/development/deployment.md`, `scripts/check_browser.cjs`, `reports/verification/chain.png`, `reports/verification/mesh.png` | Different experiment; Docker image not built or run |
+| C12 | Host and hosted Linux container verification | O: `docs/development/deployment.md`, `scripts/check_browser.cjs`, `reports/verification/chain.png`, `reports/verification/mesh.png` | Different experiment; hosted Docker receipt in `reports/verification/docker.json`, not a Windows test |
 
 ### What is not established
 

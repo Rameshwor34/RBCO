@@ -33,6 +33,30 @@ outside this Compose file, review the network exposure before publishing its
 port. The Python API remains read-only; run and control work use explicit CLI
 commands.
 
+## Verified image — RBCO-169, evidence recorded in RBCO-170
+
+[Hosted run 49073759264](https://github.com/Rameshwor34/RBCO/actions/runs/49073759264)
+passed at d91412011ee1de62c6efc8523ecabd5885c97900 on Ubuntu 24.04
+with Docker 28.0.4 and Compose 2.38.2. The running image ID was
+`sha256:a730b9faaaca52e531d9db99ad4f725b24110ae033de1e215b3588dd408ab354`.
+This is a local image ID, **not** a published registry digest.
+
+Both container IDs, runtime inspection verdicts, versions and trace/PNG
+hashes are in [the recorded receipt](../../reports/verification/docker.json),
+extracted from check-run 150952992742 and the artifact metadata API.
+The runner built the image, passed health and runtime checks twice, and
+replayed chain and mesh across container recreation with unchanged hashes.
+Chromium checked A–H, forward and rewind without recorded errors. The
+workflow completed cleanup before issuing the success receipt.
+
+[Download the CI evidence](https://github.com/Rameshwor34/RBCO/actions/runs/49073759264/artifacts/16658833279)
+through 2026-12-20 05:53 UTC (subject to GitHub access and retention).
+The workspace could read the receipt, not the redirected archive bytes;
+no local archive checksum verification or screenshot inspection is claimed.
+The PNGs below are older host-only screenshots. To regenerate evidence,
+use the disposable verification command below. This was one Linux build,
+not a Windows Docker Desktop test, security audit or reproducible-image proof.
+
 ## Verification record (RBCO-165)
 
 **Host only, not image evidence.** At 02816a9 the installed CLI generated
@@ -58,14 +82,14 @@ rbco serve --host 127.0.0.1 --port 8765 --results tmp/command
 node scripts/check_browser.cjs
 ```
 
-**Docker gate remains open.** Both `docker compose version` and `docker compose build`
+**Historical local limitation (RBCO-165).** Both `docker compose version` and `docker compose build`
 failed before execution: Docker CLI not found; no engine socket. With a working
 Docker Compose v2 host, available registry access, browser dependencies and
 port 8765 free, run `python scripts/check_deployment.py`. It builds under a
 fresh project name, waits for health, runs both controllers and trace checks
 inside the container, tests the UI and tears down only its disposable project
 including its volume. Preserve output and image ID to close the gate. No image
-was built, pushed or tested here. The base tag is version-pinned, not an
+was built in that host-only check. The base tag is version-pinned, not an
 immutable digest. Container git metadata may be unavailable without .git.
 
 ## RBCO-168 — container evidence protocol

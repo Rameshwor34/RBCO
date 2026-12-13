@@ -1,8 +1,8 @@
-# RBCO handoff — RBCO-169 · 2026-12-13
+# RBCO handoff — RBCO-170 · 2026-12-13
 
-**Branch** arena/5f243ba4-rbco. **RBCO-169:** Verify the Docker job on this branch.
-Do not close P10 from the host-only tests. Do not submit. The scoped synthetic study is complete; the
-original platform and scientific vision are not. No data-volume target.
+**Branch** arena/5f243ba4-rbco. **P10 verified** on hosted Ubuntu at
+`d914120` (run 49073759264). This is not Windows verification. Do not submit.
+The scoped synthetic study is complete; the full original vision is not.
 
 ## Resume here
 
@@ -17,12 +17,11 @@ original platform and scientific vision are not. No data-volume target.
    `python scripts/check_repository.py`. After edits, stage sources and use
    `python scripts/project_status.py --refresh`. Generated snapshot stores
    the base revision at test time; the content digest binds the tested tree.
-3. Only remaining P10 acceptance gate: on a host with Docker Compose v2,
-   registry access, Chromium and playwright-core, free port 8765 and run
-   `python scripts/check_deployment.py`. Require a successful build, healthy
-   image, two in-container traces, eight browser panels without errors and
-   archived image identifier, logs and screenshots. Here the Docker command
-   was absent. See `docs/development/deployment.md` for host-only evidence.
+3. Docker evidence: `reports/verification/docker.json` and
+   `docs/development/deployment.md`. Hosted artifact 16658833279 contains
+   the logs and screenshots; download before 2026-12-20 05:53 UTC if needed.
+   Reproduce with `python scripts/check_deployment.py` on a Docker host.
+   The image was not published. Re-run after changing deployment inputs.
 4. Keep the review decision and negative findings visible. Start with
    `docs/research/IEEE_TIFS_READINESS_REVIEW.md`, `docs/research/CLAIMS_AUDIT.md`
    and `docs/research/RBCO_MANUSCRIPT_DRAFT.md`.
@@ -38,9 +37,9 @@ original platform and scientific vision are not. No data-volume target.
   disjoint pilot, frozen design before outcomes, verified archive, complete
   stratified and negative results, regenerated figures and clean replay.
   These apply to the reduced design only. No general benchmark claims.
-- P10 partial as above. P11–P12 scoped draft and audit delivered, not a
+- P10 passed on Linux as above. P11–P12 scoped draft and audit delivered, not a
   submission. For post-90 rows use the follow_up section of the ledger;
-  the latest commit is identified by its unique RBCO-169: subject prefix,
+  the latest commit is identified by its unique RBCO-170: subject prefix,
   not a self-referential hash. Verify remote equality before continuing.
 - Out of scope for this freeze: public or live agent data (no validated
   inputs or rights), broad scales (generator limits), general MILP and
@@ -52,14 +51,10 @@ original platform and scientific vision are not. No data-volume target.
 
 ## Milestone log
 
-- RBCO-169: pinned Chromium plus deployment receipt in check annotations.
-  Require success and the receipt for this exact commit. RBCO-168 run
-  49073610103 failed; its redirected storage logs were inaccessible here.
-
-- RBCO-168 Docker gate: check the Docker verification run for this commit
-  and retain its evidence. Build status is unverified until the container
-  job succeeds, not inferred from a green Python suite.
-
+- RBCO-170: archived check-run receipt and closed the Docker gate.
+- RBCO-169: verified two containers, persistent traces and browser, run 49073759264.
+- RBCO-168: added hosted verification. Initial run 49073610103 failed;
+  diagnostic storage redirect inaccessible. Superseded by RBCO-169.
 - RBCO-167 Readiness review, ledger reconciliation and final verification — docs/research/IEEE_TIFS_READINESS_REVIEW.md; gate: digest-bound full suite, repository checks and clean replay.
 - RBCO-166 Evaluation manuscript and bounded claims audit — docs/research/CLAIMS_AUDIT.md; 12000 witness checks and raw counter assertions passed.
 - RBCO-165 Browser replay evidence and Docker integration gate (image unverified) — docs/development/deployment.md; host Chromium 131 A-H passed; no Docker CLI or engine.

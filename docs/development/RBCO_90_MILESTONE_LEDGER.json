@@ -1880,9 +1880,16 @@
     },
     "RBCO-169": {
       "title": "Reproducible container browser and deployment receipt",
-      "evidence": ".github/workflows/docker-verification.yml",
+      "evidence": "reports/verification/docker.json",
       "test": "tests/test_deployment.py",
-      "verification": "Require passing hosted verification and check-run receipt, not host-only tests."
+      "verification": "Docker verification 49073759264 passed; browser, runtime, recreation and hashes verified.",
+      "commit": "d91412011ee1de62c6efc8523ecabd5885c97900"
+    },
+    "RBCO-170": {
+      "title": "Archive hosted verification and close P10 for tested Linux configuration",
+      "evidence": "reports/verification/docker.json",
+      "test": "tests/test_deployment.py",
+      "verification": "Check-run 150952992742 and receipt consistency test. Resolve latest commit by RBCO-170: prefix."
     }
   }
 }
