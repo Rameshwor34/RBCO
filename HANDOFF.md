@@ -1,10 +1,13 @@
 # RBCO Engineering Handoff
 
-## Current — RBCO-162
+## Current — RBCO-163
 
-P7 complete for service-v2. Next: generate figures and tables, then clean reproduction.
+P8 complete. Next: deterministic verification in fresh checkout. Optional exports use scripts/render_service.cjs.
 
 ## Milestone log
+
+- RBCO-163 Generate four SVG figures and four TeX tables from stored outcomes — scripts/service_figures.py; Figure regeneration test passed; PNG and PDF exports rendered via Chromium 131.
+
 
 - RBCO-162 Paired inference, ties and sensitivity diagnostics — docs/research/STATISTICAL_AND_ABLATION_ANALYSIS.md; 3 analysis tests; 96 tests and 256 stratum summaries.
 
