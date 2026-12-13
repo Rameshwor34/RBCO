@@ -319,14 +319,35 @@ Exact commands, environment, and test counts are recorded in
 
 ## 14. Demo gallery
 
-### Simulation Studio · agent mesh
+### Simulation Studio · Agent mesh
+
+**[Open Simulation Studio](http://localhost:8765/)** on the computer running
+RBCO. **Agent mesh** loads by default. To return to it, choose **Simulation
+setup → Network preset → Agent mesh** and click **Run simulation**.
+The screenshot below is a preview, not the interactive app.
+
+If the page doesn't open or you see the old dashboard, start Docker Desktop
+and run `docker compose up --build --wait -d` from the updated RBCO folder.
+Then reload [http://localhost:8765/](http://localhost:8765/).
 
 ![RBCO Studio at step five, with the network, playback timeline, setup, event log and vault risk](reports/verification/studio.png)
 
 Actual Chromium capture of the built-in seed 8 simulation. Red nodes show
 one replay at step 5. The 23.3% estimate is for the **full 12 steps** across
-1,024 evaluation trials, not a certified bound. Drag to orbit, press **C** for
-a camera tour, or edit a network and compare policies under **Experiments**.
+1,024 evaluation trials, not a certified bound.
+
+#### How to demonstrate it to an audience
+
+1. Open the **Agent mesh** simulation. Click an empty part of the network view so the keyboard shortcuts work.
+2. Press **F** for fullscreen.
+3. Press **C** to activate cinematic camera rotation.
+4. Press **Space** to start propagation playback.
+5. Point out the red compromised nodes. Press **F** again to leave fullscreen, then scrub the timeline to show how the step risk in **Event log** changes. The **Risk monitor** headline shows the full-horizon estimate.
+6. Reduce **Risk budget** under **Simulation setup** and click **Run simulation** again.
+7. Open **Network editor** and modify the topology. For example, use **Edit links** to add a directed link, then click **Run simulation**.
+8. Open **Experiments** and click **Start comparison** to compare mean risk and active grants across the three allocation policies.
+
+Once the studio is running, you can demonstrate the engine without entering additional terminal commands.
 
 ### Command Center · mesh replay
 
