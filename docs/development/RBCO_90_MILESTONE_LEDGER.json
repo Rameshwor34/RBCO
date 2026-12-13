@@ -1896,7 +1896,14 @@
       "title": "README demo gallery",
       "evidence": "README.md",
       "test": "tests/test_readme_consistency.py",
-      "verification": "Two browser PNGs embedded; five README checks passed. Next: interactive studio."
+      "verification": "Two browser PNGs embedded; five README checks passed. Next: interactive studio.",
+      "commit": "67721cbc76e27db1af1c13a48d4c93c829502da2"
+    },
+    "RBCO-172": {
+      "title": "Interactive simulation studio and controller replay",
+      "evidence": "src/rbco_studio/server.py",
+      "test": "tests/test_studio.py",
+      "verification": "Six focused tests and host Chromium passed: camera, graph editing, launch, policy comparison, saved runs, controller and classic replay. Windows untested."
     }
   }
 }

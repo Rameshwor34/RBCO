@@ -1,4 +1,4 @@
-# RBCO handoff — RBCO-171 · 2026-12-13
+# RBCO handoff — RBCO-172 · 2026-12-13
 
 **Branch** arena/5f243ba4-rbco. **P10 verified** on hosted Ubuntu at
 `d914120` (run 49073759264). This is not Windows verification. Do not submit.
@@ -6,11 +6,16 @@ The scoped synthetic study is complete; the full original vision is not.
 
 ## Resume here
 
+Studio: `./Start-Demo.ps1` or `docker compose up --build --wait -d`, then
+http://localhost:8765/. Use `/classic` for A–H. See `docs/development/deployment.md`.
+`src/rbco_studio` is exploratory and separate from the frozen benchmark.
+The 169 receipt does not verify this new deployment; inspect its own CI run.
+
 1. `python -I -S scripts/reproduce_service.py` from a clean checkout verifies
    all 800 inputs, 12,800 rows and canonical report assets. Scientific hash:
    `f1d1849aaf7cbb3ace3e2d58a412403065d33f792da03171e6f37cd73b47cb39`.
    See `docs/development/SERVICE_REPRODUCTION.md`. The frozen digest covers
-   the full src tree, not just policy code. Keep the archived revision for
+   the full src/rbco Python tree, not just policy code. Keep the archived revision for
    replay; never silently update its digest after changing implementations.
 2. For the full engineering suite use complete Git history and an editable
    install with NumPy 2.x. `python -m unittest discover -s tests`, then
@@ -39,7 +44,7 @@ The scoped synthetic study is complete; the full original vision is not.
   These apply to the reduced design only. No general benchmark claims.
 - P10 passed on Linux as above. P11–P12 scoped draft and audit delivered, not a
   submission. For post-90 rows use the follow_up section of the ledger;
-  the latest commit is identified by its unique RBCO-171: subject prefix,
+  the latest commit is identified by its unique RBCO-172: subject prefix,
   not a self-referential hash. Verify remote equality before continuing.
 - Out of scope for this freeze: public or live agent data (no validated
   inputs or rights), broad scales (generator limits), general MILP and
@@ -50,6 +55,8 @@ The scoped synthetic study is complete; the full original vision is not.
   claims are in the readiness review. No full Windows or laptop replication.
 
 ## Milestone log
+
+- RBCO-172 Interactive simulation studio and controller replay. Six focused tests and host Chromium passed: camera, graph editing, launch, policy comparison, saved runs, controller and classic replay. Windows untested.
 
 - RBCO-171 README demo gallery. Two browser PNGs embedded; five README checks passed. Next: interactive studio.
 

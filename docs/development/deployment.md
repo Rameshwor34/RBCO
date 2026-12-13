@@ -6,14 +6,55 @@ with a read-only root filesystem and a named Docker volume for stored runs and
 controller event logs. Compose publishes the UI on host loopback only
 (`127.0.0.1:8765`). The health probe reads `/api/health`.
 
-Build and start the Command Center:
+## Run on Windows or Linux
+
+Use the checkout containing `Start-Demo.ps1` (RBCO-172 or later). Start
+Docker Desktop in Linux containers mode. In PowerShell, from the repository
+folder, `./Start-Demo.ps1` builds, waits for health and opens your browser.
+The script passes the Git revision for clean source inputs. If scripts are
+blocked, or on Linux, use Compose v2 directly:
 
 ```sh
-docker compose up --build -d
+docker compose up --build --wait -d
 docker compose ps
 ```
 
-Open `http://127.0.0.1:8765`. The named volume starts empty. To create one
+Open `http://localhost:8765/` on the **same computer**. The built-in demo
+works with an empty volume. An expired cloud preview does not affect it.
+If the UI is old, verify the checkout, rebuild and reload with Ctrl+F5.
+For startup failures check `docker compose logs rbco` and port 8765.
+Stop with `docker compose down` (preserves the volume).
+
+1. Play the mesh or scrub the timeline. Drag to orbit, scroll to zoom,
+   click a node for its adjacent links. C toggles orbit, F fullscreen.
+   The canvas projects XYZ coordinates in perspective on the CPU; positions,
+   glows and repeated pulses are visual encodings, not additional observations.
+2. Network editor opens the draft in 2D. Drag nodes; click to edit roles or
+   initial compromise. Add nodes and directed links, or select an existing
+   link to change its probability. Keep 3–24 nodes, at least one agent and
+   one foothold, one clean vault with an incoming link, and 1–64 links.
+   Save draft keeps one copy in browser storage. Run simulation evaluates
+   the draft; the monitor and event log refer to the prior run until then.
+3. Experiments compares three fixed-grant heuristics on 1–10 paired seeds.
+   Each POST returns a completed run, not a streaming trajectory. Stop between
+   runs or export the batch. Budget-aware uses a separate 128-trial pilot;
+   it and Minimum grants prune redundant incoming links in decreasing order
+   of probability. They retain at least one per served destination. There is
+   no task utility guarantee. The chart estimates cumulative vault compromise
+   over 1,024 trials. Budget badges compare point estimates only. The info
+   button shows uncertainty. These runs are **not** service-v2 or certificates.
+4. Run history reopens the latest 100 distinct simulations under `/results/studio`
+   (oldest evicted). Export important records. It also loads validated controller
+   logs such as `chain` and `mesh`, and launches bounded chain/mesh controllers
+   with the setup seed and budget (up to 50 `control-*` logs). Decision bounds
+   apply to the indicated look-ahead only. Spatial JSON is a projection;
+   keep `events.jsonl` for verification. `/classic` retains the A–H dashboard.
+
+`not_observed` means no protected event occurred in that trajectory. A source
+commit of `unavailable` means no Git revision was supplied at build time;
+the image excludes `.git`. Rebuilding does not rewrite old provenance.
+
+To create one
 small synthetic controller trace for the stored-event dashboard, run:
 
 ```sh
@@ -21,7 +62,7 @@ docker compose exec rbco rbco control --family chain --seed 0 \
   --out /results/controller-demo
 ```
 
-Then refresh the page and choose `controller-demo`. This produces one bounded
+Then open Run history and choose `controller-demo`. This produces one bounded
 trajectory only; it does not launch the experiment matrix. The persistent
 volume is named `rbco-results`. Back it up with Docker's volume tooling before
 removal if its contents matter. Do not use `docker compose down -v` unless the
@@ -30,8 +71,18 @@ stored results are disposable.
 The image process binds to `0.0.0.0` inside the container so Docker can route
 requests to it. Compose maps the service to host loopback. If the image is run
 outside this Compose file, review the network exposure before publishing its
-port. The Python API remains read-only; run and control work use explicit CLI
-commands.
+port. Only the classic API is read-only. The studio accepts bounded JSON
+POSTs with a per-process token from `/studio/bootstrap`. This prevents simple
+cross-origin form submissions but is **not authentication**. Use only with
+trusted local users and a dedicated trusted results directory. Do not expose
+this development server publicly. An editable Python install must be refreshed
+after the entry point changes; `python -m rbco_studio serve` is equivalent
+to the new `rbco serve`. `python -m rbco serve` remains the classic server.
+
+The Chromium check now also exercises editing, running, comparing, history,
+controller launch and 3D replay. Use a disposable results root for testing:
+it writes simulations and controller events. The following historical receipt
+applies only to the older classic deployment.
 
 ## Verified image — RBCO-169, evidence recorded in RBCO-170
 

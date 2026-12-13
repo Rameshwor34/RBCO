@@ -23,7 +23,7 @@ classifiers = [
 dependencies = ["numpy>=2.0,<3"]
 
 [project.scripts]
-rbco = "rbco.cli:main"
+rbco = "rbco_studio.__main__:main"
 
 [project.urls]
 Repository = "https://github.com/Rameshwor34/RBCO"
@@ -31,3 +31,6 @@ Repository = "https://github.com/Rameshwor34/RBCO"
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["rbco*"]
+
+[tool.setuptools.package-data]
+rbco_studio = ["web/*.html", "web/*.js", "web/*.css"]

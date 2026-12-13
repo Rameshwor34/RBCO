@@ -1,5 +1,6 @@
 """Build, exercise and remove a disposable RBCO Docker Compose deployment."""
 import hashlib
+import os
 import json
 from pathlib import Path
 import subprocess
@@ -65,6 +66,10 @@ def main():
     record = {'project': project, 'revision': run('git', 'rev-parse', 'HEAD'),
               'docker': run('docker', 'version', '--format', '{{.Server.Version}}'),
               'compose': run(*base, 'version', '--short')}
+    # Stamp this checkout for controller logs produced in the image.
+    if run("git", "status", "--porcelain", "--", "src", "Dockerfile", "pyproject.toml", "compose.yaml"):
+        raise RuntimeError("Commit deployment changes before stamping the image")
+    os.environ["RBCO_REVISION"] = record["revision"]
     compose('config', '--quiet')
     compose('build', 'rbco')
     up = ['up', '--no-build', '--wait', '--wait-timeout', '120', '-d']
@@ -81,6 +86,8 @@ def main():
         for family, (seed, _) in FIXTURES.items():
             directory = '/results/'+family
             print(inside('rbco', 'control', '--family', family, '--seed', str(seed), '--out', directory))
+            if api('event-logs/'+family)['header']['run_metadata']['source_commit'] != record['revision']:
+                raise RuntimeError('Incorrect controller revision')
             hashes[family] = inside('sha256sum', directory+'/events.jsonl').split()[0]
 
         # A new container must replay the exact saved logs from the same volume.
@@ -105,7 +112,7 @@ def main():
         browser.check_returncode()
         record['browser'] = browser.stdout.strip()
         record['screenshots'] = {name: hashlib.sha256((out/(name+'.png')).read_bytes()).hexdigest()
-                                 for name in FIXTURES}
+                                 for name in (*FIXTURES, 'studio')}
     finally:
         try:
             with (out/'compose.log').open('wb') as log:

@@ -16,6 +16,13 @@ algorithm and does not establish recursive feasibility; see
 
 ---
 
+### Try the interactive studio
+
+With Docker Desktop running, open PowerShell in this checkout and run
+`./Start-Demo.ps1`. Or run `docker compose up --build --wait -d` and open
+**http://localhost:8765/**. No seed files or cloud preview required.
+[See the screenshots](#14-demo-gallery) · [Demo walkthrough](docs/development/deployment.md)
+
 ### Reproduce the frozen synthetic service study
 
 ```sh
@@ -210,8 +217,9 @@ uncertainty model, allocation decisions, risk intervals, edge outcomes, and
 provenance to `events.jsonl`. It does not add the controller trajectory to a
 confirmatory experiment matrix.
 
-Serve the local read-only Command Center over saved runs and verified
-controller events with `rbco serve --results experiments/results`. The server
+Start the local studio with `rbco serve --results experiments/results`.
+Run history lists saved simulations and verified controller events. The
+read-only Command Center is still available at `/classic`. The server
 binds to loopback by default. A version-pinned Docker Compose setup is
 documented in [`docs/development/deployment.md`](docs/development/deployment.md);
 its host port is also restricted to loopback.
@@ -310,6 +318,15 @@ Exact commands, environment, and test counts are recorded in
 | `docs/development/optimizer_scalability_analysis.md` | Measured optimizer behaviour |
 
 ## 14. Demo gallery
+
+### Simulation Studio · agent mesh
+
+![RBCO Studio at step five, with the network, playback timeline, setup, event log and vault risk](reports/verification/studio.png)
+
+Actual Chromium capture of the built-in seed 8 simulation. Red nodes show
+one replay at step 5. The 23.3% estimate is for the **full 12 steps** across
+1,024 evaluation trials, not a certified bound. Drag to orbit, press **C** for
+a camera tour, or edit a network and compare policies under **Experiments**.
 
 ### Command Center · mesh replay
 

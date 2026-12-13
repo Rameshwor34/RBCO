@@ -3,6 +3,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        RBCO_REVISION: ${RBCO_REVISION:-unavailable}
     ports:
       - "127.0.0.1:8765:8765"
     volumes:
