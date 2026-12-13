@@ -1,10 +1,13 @@
 # RBCO Engineering Handoff
 
-## Current — RBCO-161
+## Current — RBCO-162
 
-P6 collected under freeze af9f106; use scripts/service_run.py for replay, not the legacy v3 commands. Next: P7 paired analysis.
+P7 complete for service-v2. Next: generate figures and tables, then clean reproduction.
 
 ## Milestone log
+
+- RBCO-162 Paired inference, ties and sensitivity diagnostics — docs/research/STATISTICAL_AND_ABLATION_ANALYSIS.md; 3 analysis tests; 96 tests and 256 stratum summaries.
+
 
 - RBCO-161 Resumable study and verified compact outcomes — reports/service/manifest.json; 800 inputs replayed, 12800 rows, archive integrity and resume tests.
 

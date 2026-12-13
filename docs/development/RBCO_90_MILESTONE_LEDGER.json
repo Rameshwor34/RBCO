@@ -1781,7 +1781,14 @@
       "title": "Resumable study and verified compact outcomes",
       "evidence": "reports/service/manifest.json",
       "verification": "800 inputs replayed, 12800 rows, archive integrity and resume tests",
-      "gate": "Resolve by unique commit subject prefix RBCO-161:; require remote equality and passing test."
+      "gate": "Resolve by unique commit subject prefix RBCO-161:; require remote equality and passing test.",
+      "commit": "def59dd0bc7a9aff4310dacf4a3f24dc5f4c1b42"
+    },
+    "RBCO-162": {
+      "title": "Paired inference, ties and sensitivity diagnostics",
+      "evidence": "docs/research/STATISTICAL_AND_ABLATION_ANALYSIS.md",
+      "verification": "3 analysis tests; 96 tests and 256 stratum summaries",
+      "gate": "Resolve by unique commit subject prefix RBCO-162:; require remote equality and passing test."
     }
   }
 }
