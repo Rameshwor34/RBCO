@@ -18,6 +18,10 @@ COPY src ./src
 RUN python -m pip install --no-cache-dir --no-deps --no-build-isolation . \
     && python -m pip check
 
+ARG RBCO_REVISION=unavailable
+ENV RBCO_REVISION=${RBCO_REVISION}
+LABEL org.opencontainers.image.revision=${RBCO_REVISION}
+
 USER 10001:10001
 EXPOSE 8765
 VOLUME ["/results"]

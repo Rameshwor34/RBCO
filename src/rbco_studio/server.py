@@ -1,0 +1,120 @@
+"""Local studio server. Keep historical event playback on /classic."""
+import argparse
+from http.server import ThreadingHTTPServer
+import json
+from pathlib import Path
+import secrets
+import threading
+from urllib.parse import urlsplit
+
+from rbco.command_center.api import _make_handler, RunStore, ApiError
+from .controller import launch, spatial
+from rbco.experiments.runner import git_commit
+from .engine import Archive, encode, simulate
+from .templates import PRESETS
+
+WEB = Path(__file__).with_name('web')
+ASSETS = {'/studio.css':'text/css', '/studio.js':'text/javascript', '/scene.js':'text/javascript',
+          '/icons.js':'text/javascript', '/index.html':'text/html'}
+
+
+def handler(root, revision):
+    archive = Archive(root)
+    token = secrets.token_hex(24)
+    lock = threading.Lock()
+    demo = simulate(PRESETS[0], revision)
+
+    store = RunStore(root)
+
+    class Studio(_make_handler(store)):
+        def send_data(self, data, code=200, mime='application/json'):
+            body = data if isinstance(data,bytes) else encode(data)
+            self.send_response(code)
+            self.send_header('Content-Type', mime+'; charset=utf-8')
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Cache-Control','no-store')
+            self.send_header('X-Content-Type-Options','nosniff')
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            path = urlsplit(self.path).path
+            if path=='/classic':
+                self.path = '/'
+                return super().do_GET()
+            if path=='/':
+                path = '/index.html'
+            if path in ASSETS:
+                return self.send_data((WEB/path[1:]).read_bytes(),mime=ASSETS[path])
+            if path=='/favicon.ico':
+                return self.send_data(b'',204)
+            if path=='/studio/bootstrap':
+                return self.send_data(dict(token=token, presets=PRESETS, demo=demo))
+            if path.startswith('/studio/control/'):
+                from urllib.parse import unquote
+                try:
+                    return self.send_data(spatial(store.event_log(unquote(path[16:]))))
+                except (ApiError, KeyError, ValueError):
+                    return self.send_data({'error':'Missing or unsupported controller log'},422)
+            if path=='/studio/history':
+                with lock:
+                    rows=[]
+                    for p in archive.paths():
+                        try:
+                            run = archive.read(p.stem)
+                            rows.append(dict(id=run['id'], name=run['config']['name'],
+                                             policy=run['config']['policy'], seed=run['config']['seed'],
+                                             risk=run['frames'][-1]['hits']/run['trials'], time=p.stat().st_mtime))
+                        except (OSError, ValueError):
+                            continue
+                return self.send_data(rows)
+            if path.startswith('/studio/runs/'):
+                try:
+                    with lock:
+                        run = archive.read(path.split('/')[-1])
+                except (ValueError,OSError):
+                    return self.send_data({'error':'Run missing or damaged'},404)
+                return self.send_data(run)
+            return super().do_GET()
+
+        def do_POST(self):
+            if self.path not in ('/studio/run','/studio/control'):
+                return super().do_POST()
+            if self.headers.get('Content-Type')!='application/json' or self.headers.get('X-Studio-Token')!=token:
+                return self.send_data({'error':'Refresh the page to connect to this engine.'},403)
+            try:
+                size=int(self.headers.get('Content-Length','0'))
+                if not 0<size<=16384:
+                    raise ValueError('Scenario must fit in 16 KiB')
+                self.connection.settimeout(10)
+                cfg=json.loads(self.rfile.read(size))
+                if not lock.acquire(blocking=False):
+                    return self.send_data({'error':'Engine busy. Retry shortly.'},429)
+                try:
+                    if self.path=='/studio/control':
+                        key = launch(root,cfg,revision)
+                        result = spatial(store.event_log(key))
+                    else:
+                        result=archive.save(simulate(cfg,revision))
+                finally:
+                    lock.release()
+            except (ValueError, TypeError, RecursionError, ApiError) as exc:
+                return self.send_data({'error':str(exc)},400)
+            except OSError:
+                return self.send_data({'error':'Unable to read request or persist run.'},500)
+            self.send_data(result)
+    return Studio
+
+
+def main(argv=None):
+    parser=argparse.ArgumentParser(description='Local RBCO simulation studio')
+    parser.add_argument('--results',type=Path,default=Path('experiments/results'))
+    parser.add_argument('--host',choices=('0.0.0.0','127.0.0.1'),default='127.0.0.1')
+    parser.add_argument('--port',type=int,default=8765)
+    args=parser.parse_args(argv)
+    with ThreadingHTTPServer((args.host,args.port), handler(args.results,git_commit())) as server:
+        print(f'RBCO Studio: http://{args.host}:{args.port}',flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
