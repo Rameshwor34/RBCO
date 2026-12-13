@@ -1,10 +1,13 @@
 # RBCO Engineering Handoff
 
-## Current — RBCO-165
+## Current — RBCO-166
 
-P9 verified in clean clone 02816a9. P10 image build remains blocked; run python scripts/check_deployment.py on Docker host. Next: manuscript and claims audit.
+P11 scoped evaluation drafted. Next: readiness review, scope ledger, final full suite and clean clone.
 
 ## Milestone log
+
+- RBCO-166 Evaluation manuscript and bounded claims audit — docs/research/CLAIMS_AUDIT.md; 12000 witness checks and raw counter assertions passed.
+
 
 - RBCO-165 Browser replay evidence and Docker integration gate (image unverified) — docs/development/deployment.md; host Chromium 131 A-H passed; no Docker CLI or engine.
 

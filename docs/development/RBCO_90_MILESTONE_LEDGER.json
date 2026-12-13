@@ -1809,7 +1809,14 @@
       "title": "Browser replay evidence and Docker integration gate (image unverified)",
       "evidence": "docs/development/deployment.md",
       "verification": "host Chromium 131 A-H passed; no Docker CLI or engine",
-      "gate": "Resolve by unique commit subject prefix RBCO-165:; require remote equality and passing test."
+      "gate": "Resolve by unique commit subject prefix RBCO-165:; require remote equality and passing test.",
+      "commit": "ee8d2f605f07dd3285b837edaf139c8a42ecbae7"
+    },
+    "RBCO-166": {
+      "title": "Evaluation manuscript and bounded claims audit",
+      "evidence": "docs/research/CLAIMS_AUDIT.md",
+      "verification": "12000 witness checks and raw counter assertions passed",
+      "gate": "Resolve by unique commit subject prefix RBCO-166:; require remote equality and passing test."
     }
   }
 }
