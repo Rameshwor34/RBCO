@@ -8,3 +8,11 @@
 *.png binary
 *.pdf binary
 SHA256SUMS text eol=lf
+*.cjs text eol=lf
+*.toml text eol=lf
+*.txt text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+Dockerfile text eol=lf
+.dockerignore text eol=lf
+.gitattributes text eol=lf

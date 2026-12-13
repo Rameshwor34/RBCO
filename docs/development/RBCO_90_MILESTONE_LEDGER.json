@@ -1748,75 +1748,126 @@
     }
   ],
   "follow_up": {
+    "RBCO-154": {
+      "title": "Reconcile historical ledger",
+      "evidence": "docs/reference/SPECIFICATION_GAP_MAP.md",
+      "commit": "a84a38f7c51c9529ff030bcd718f529f4fbb90ee",
+      "verification": "Historical artifact; test coverage does not establish scientific validity",
+      "test": "tests/test_project_status.py",
+      "scope": "scoped artifact; see evidence and handoff"
+    },
+    "RBCO-155": {
+      "title": "Targeted literature review only",
+      "evidence": "docs/research/RELATED_WORK_AND_NOVELTY_REVIEW.md",
+      "commit": "11b261fbf5f810328f04bcc305da98484a2482c4",
+      "verification": "Historical artifact; test coverage does not establish scientific validity",
+      "test": "tests/test_repository_checks.py",
+      "scope": "scoped artifact; see evidence and handoff"
+    },
+    "RBCO-156": {
+      "title": "Interval analysis",
+      "evidence": "docs/research/INTERVAL_COVERAGE_ANALYSIS.md",
+      "commit": "98a5708e6504331c999ac4cd0f32fac349378e78",
+      "verification": "Historical artifact; test coverage does not establish scientific validity",
+      "test": "tests/test_experiments/test_coverage.py",
+      "scope": "scoped artifact; see evidence and handoff"
+    },
     "RBCO-157": {
       "title": "Synthetic proxy and topology audit",
       "evidence": "docs/research/TASK_PROXY_AND_TOPOLOGY_AUDIT.md",
       "test": "tests/test_experiments/test_task_proxy.py",
       "gate": "Require a passing digest-bound suite and a reachable RBCO-157 commit; not part of the 90.",
       "commit": "e55eb376eff840bc36a674d7cb843462e0aad2bf",
-      "verification": "1492 tests, 10 repository checks; remote verified"
+      "verification": "1492 tests, 10 repository checks; remote verified",
+      "scope": "scoped artifact; see evidence and handoff"
     },
     "RBCO-158": {
       "title": "P5 input and storage preflight only; plan freeze blocked",
       "evidence": "docs/development/MATRIX_PREFLIGHT.md",
       "test": "tests/test_matrix_preflight.py",
       "gate": "Passing digest-bound suite and reachable RBCO-158 commit; no confirmatory authorization.",
-      "commit": "2e802f672d7fcf40a95e7cce254b9b1180ff2f70"
+      "commit": "2e802f672d7fcf40a95e7cce254b9b1180ff2f70",
+      "scope": "scoped artifact; see evidence and handoff"
     },
     "RBCO-159": {
       "title": "Independent service and exact two-step certificate",
       "evidence": "docs/research/TASK_PROXY_AND_TOPOLOGY_AUDIT.md",
       "verification": "4 service tests passed",
       "gate": "Resolve by unique commit subject prefix RBCO-159:; require remote equality and passing test.",
-      "commit": "13ae71a67c4a5782d050d6c2d2f028ea8e875f66"
+      "commit": "13ae71a67c4a5782d050d6c2d2f028ea8e875f66",
+      "test": "tests/test_experiments/test_service.py",
+      "scope": "scoped artifact; see evidence and handoff"
     },
     "RBCO-160": {
       "title": "Freeze service-v2 protocol, methods and compact pilot",
       "evidence": "docs/development/CONFIRMATORY_EXPERIMENT_PLAN.md",
       "verification": "192 pilot cells; service and policy tests",
       "gate": "Resolve by unique commit subject prefix RBCO-160:; require remote equality and passing test.",
-      "commit": "af9f106c6126416559b3cf37144e7218b8036153"
+      "commit": "af9f106c6126416559b3cf37144e7218b8036153",
+      "test": "tests/test_experiments/test_service_study.py",
+      "scope": "scoped artifact; see evidence and handoff"
     },
     "RBCO-161": {
       "title": "Resumable study and verified compact outcomes",
       "evidence": "reports/service/manifest.json",
       "verification": "800 inputs replayed, 12800 rows, archive integrity and resume tests",
       "gate": "Resolve by unique commit subject prefix RBCO-161:; require remote equality and passing test.",
-      "commit": "def59dd0bc7a9aff4310dacf4a3f24dc5f4c1b42"
+      "commit": "def59dd0bc7a9aff4310dacf4a3f24dc5f4c1b42",
+      "test": "tests/test_service_archive.py",
+      "scope": "scoped artifact; see evidence and handoff"
     },
     "RBCO-162": {
       "title": "Paired inference, ties and sensitivity diagnostics",
       "evidence": "docs/research/STATISTICAL_AND_ABLATION_ANALYSIS.md",
       "verification": "3 analysis tests; 96 tests and 256 stratum summaries",
       "gate": "Resolve by unique commit subject prefix RBCO-162:; require remote equality and passing test.",
-      "commit": "d5379b8c88767e1f4f26be3340ef1cd2ca7dfa53"
+      "commit": "d5379b8c88767e1f4f26be3340ef1cd2ca7dfa53",
+      "test": "tests/test_service_analysis.py",
+      "scope": "scoped artifact; see evidence and handoff"
     },
     "RBCO-163": {
       "title": "Generate four SVG figures and four TeX tables from stored outcomes",
       "evidence": "scripts/service_figures.py",
       "verification": "Figure regeneration test passed; PNG and PDF exports rendered via Chromium 131",
       "gate": "Resolve by unique commit subject prefix RBCO-163:; require remote equality and passing test.",
-      "commit": "214cb39386e56cf2036eab08fa84c249663ec369"
+      "commit": "214cb39386e56cf2036eab08fa84c249663ec369",
+      "test": "tests/test_service_figures.py",
+      "scope": "scoped artifact; see evidence and handoff"
     },
     "RBCO-164": {
       "title": "Offline scientific and artifact reproduction",
       "evidence": "scripts/reproduce_service.py",
       "verification": "isolated CPython replay and checksum verification passed",
       "gate": "Resolve by unique commit subject prefix RBCO-164:; require remote equality and passing test.",
-      "commit": "02816a98160084d1a80d2511b042cc0e56c89b55"
+      "commit": "02816a98160084d1a80d2511b042cc0e56c89b55",
+      "test": "tests/test_service_archive.py",
+      "scope": "scoped artifact; see evidence and handoff"
     },
     "RBCO-165": {
       "title": "Browser replay evidence and Docker integration gate (image unverified)",
       "evidence": "docs/development/deployment.md",
       "verification": "host Chromium 131 A-H passed; no Docker CLI or engine",
       "gate": "Resolve by unique commit subject prefix RBCO-165:; require remote equality and passing test.",
-      "commit": "ee8d2f605f07dd3285b837edaf139c8a42ecbae7"
+      "commit": "ee8d2f605f07dd3285b837edaf139c8a42ecbae7",
+      "test": "tests/test_deployment.py",
+      "scope": "host browser only; Docker gate OPEN"
     },
     "RBCO-166": {
       "title": "Evaluation manuscript and bounded claims audit",
       "evidence": "docs/research/CLAIMS_AUDIT.md",
       "verification": "12000 witness checks and raw counter assertions passed",
-      "gate": "Resolve by unique commit subject prefix RBCO-166:; require remote equality and passing test."
+      "gate": "Resolve by unique commit subject prefix RBCO-166:; require remote equality and passing test.",
+      "commit": "3c772ff0369cc1b7302346381e8a662bd2c71b10",
+      "test": "tests/test_service_claims.py",
+      "scope": "scoped artifact; see evidence and handoff"
+    },
+    "RBCO-167": {
+      "title": "Readiness review, ledger reconciliation and final verification",
+      "evidence": "docs/research/IEEE_TIFS_READINESS_REVIEW.md",
+      "verification": "gate: digest-bound full suite, repository checks and clean replay",
+      "gate": "Resolve by unique commit subject prefix RBCO-167:; require remote equality and passing test.",
+      "test": "tests/test_project_status.py",
+      "scope": "scoped artifact; see evidence and handoff"
     }
   }
 }

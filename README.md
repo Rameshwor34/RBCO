@@ -26,6 +26,8 @@ See [reproduction](docs/development/SERVICE_REPRODUCTION.md),
 [protocol](docs/development/CONFIRMATORY_EXPERIMENT_PLAN.md),
 [measured outcomes](docs/development/CONFIRMATORY_RESULTS_SUMMARY.md) and
 [negative results and sensitivity](docs/research/STATISTICAL_AND_ABLATION_ANALYSIS.md).
+[Evaluation draft](docs/research/RBCO_MANUSCRIPT_DRAFT.md) · [Claims audit](docs/research/CLAIMS_AUDIT.md) · [Readiness review](docs/research/IEEE_TIFS_READINESS_REVIEW.md)
+
 This two-transition experiment is separate from the original proxy and
 controller. Its synthetic scores are not empirical agent performance.
 
