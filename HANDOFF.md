@@ -1,10 +1,13 @@
 # RBCO Engineering Handoff
 
-## Current — RBCO-159
+## Current — RBCO-160
 
-Option A approved; supersedes the historical P4 decision. Next: pilot and freeze compact synthetic study before outcomes.
+P5 frozen. Next: run the specified 800 inputs only after verifying the freeze commit. Historical bulk proposal superseded.
 
 ## Milestone log
+
+- RBCO-160 Freeze service-v2 protocol, methods and compact pilot — docs/development/CONFIRMATORY_EXPERIMENT_PLAN.md; 192 pilot cells; service and policy tests.
+
 
 - RBCO-159 Independent service and exact two-step certificate — docs/research/TASK_PROXY_AND_TOPOLOGY_AUDIT.md; 4 service tests passed.
 

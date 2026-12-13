@@ -1767,7 +1767,14 @@
       "title": "Independent service and exact two-step certificate",
       "evidence": "docs/research/TASK_PROXY_AND_TOPOLOGY_AUDIT.md",
       "verification": "4 service tests passed",
-      "gate": "Resolve by unique commit subject prefix RBCO-159:; require remote equality and passing test."
+      "gate": "Resolve by unique commit subject prefix RBCO-159:; require remote equality and passing test.",
+      "commit": "13ae71a67c4a5782d050d6c2d2f028ea8e875f66"
+    },
+    "RBCO-160": {
+      "title": "Freeze service-v2 protocol, methods and compact pilot",
+      "evidence": "docs/development/CONFIRMATORY_EXPERIMENT_PLAN.md",
+      "verification": "192 pilot cells; service and policy tests",
+      "gate": "Resolve by unique commit subject prefix RBCO-160:; require remote equality and passing test."
     }
   }
 }
