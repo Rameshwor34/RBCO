@@ -1,10 +1,13 @@
 # RBCO Engineering Handoff
 
-## Current — RBCO-163
+## Current — RBCO-164
 
-P8 complete. Next: deterministic verification in fresh checkout. Optional exports use scripts/render_service.cjs.
+P9 clean clone verification to be recorded with next milestone. Next: verify deployment separately from research results.
 
 ## Milestone log
+
+- RBCO-164 Offline scientific and artifact reproduction — scripts/reproduce_service.py; isolated CPython replay and checksum verification passed.
+
 
 - RBCO-163 Generate four SVG figures and four TeX tables from stored outcomes — scripts/service_figures.py; Figure regeneration test passed; PNG and PDF exports rendered via Chromium 131.
 

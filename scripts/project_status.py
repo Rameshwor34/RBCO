@@ -27,9 +27,9 @@ GENERATED_PATHS = {STATUS_PATH.as_posix(), BACKLOG_PATH.as_posix(), SNAPSHOT_PAT
 SKIP_DIRS = {".git", ".venv", "rbco.egg-info", "build", "dist", "tmp", "MachineLearningCVE", ".cloud-attachments", ".freebuff"}
 SOURCE_SUFFIXES = {
     ".py", ".md", ".toml", ".json", ".yml", ".yaml", ".csv", ".txt",
-    ".pdf", ".png",
+    ".pdf", ".png", ".tex", ".svg", ".gz", ".cjs",
 }
-SOURCE_NAMES = {"Dockerfile", ".dockerignore"}
+SOURCE_NAMES = {"Dockerfile", ".dockerignore", "SHA256SUMS", ".gitattributes"}
 REFERENCE_MANIFEST_PATH = Path("docs/reference/manifest.json")
 EXPECTED_TARGET_DIAGRAMS = tuple(
     f"{index:02d}_{name}.png"
@@ -91,6 +91,7 @@ def source_digest() -> str:
             relative = path.relative_to(ROOT).as_posix()
             if (
                 relative not in GENERATED_PATHS
+                and not relative.startswith(("reports/assets/", "experiments/results/"))
                 and (path.suffix.lower() in SOURCE_SUFFIXES or path.name in SOURCE_NAMES)
             ):
                 candidates.append(path)

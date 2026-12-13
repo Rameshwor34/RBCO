@@ -1795,7 +1795,14 @@
       "title": "Generate four SVG figures and four TeX tables from stored outcomes",
       "evidence": "scripts/service_figures.py",
       "verification": "Figure regeneration test passed; PNG and PDF exports rendered via Chromium 131",
-      "gate": "Resolve by unique commit subject prefix RBCO-163:; require remote equality and passing test."
+      "gate": "Resolve by unique commit subject prefix RBCO-163:; require remote equality and passing test.",
+      "commit": "214cb39386e56cf2036eab08fa84c249663ec369"
+    },
+    "RBCO-164": {
+      "title": "Offline scientific and artifact reproduction",
+      "evidence": "scripts/reproduce_service.py",
+      "verification": "isolated CPython replay and checksum verification passed",
+      "gate": "Resolve by unique commit subject prefix RBCO-164:; require remote equality and passing test."
     }
   }
 }

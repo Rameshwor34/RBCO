@@ -16,6 +16,19 @@ algorithm and does not establish recursive feasibility; see
 
 ---
 
+### Reproduce the frozen synthetic service study
+
+```sh
+python -I -S scripts/reproduce_service.py
+```
+
+See [reproduction](docs/development/SERVICE_REPRODUCTION.md),
+[protocol](docs/development/CONFIRMATORY_EXPERIMENT_PLAN.md),
+[measured outcomes](docs/development/CONFIRMATORY_RESULTS_SUMMARY.md) and
+[negative results and sensitivity](docs/research/STATISTICAL_AND_ABLATION_ANALYSIS.md).
+This two-transition experiment is separate from the original proxy and
+controller. Its synthetic scores are not empirical agent performance.
+
 ## 1. Motivation
 
 An agent network is a capability graph with state. Compromise is not a
