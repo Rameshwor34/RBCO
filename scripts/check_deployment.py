@@ -99,8 +99,11 @@ def main():
             print(trace)
             (out/(family+'.log')).write_text(trace+'\n', encoding='utf-8')
         record['traces'] = hashes
-        record['browser'] = run('node', 'scripts/check_browser.cjs', URL, str(out))
-        print(record['browser'])
+        browser = subprocess.run(['node', 'scripts/check_browser.cjs', URL, str(out)],
+                                 cwd=ROOT, text=True, stdout=subprocess.PIPE)
+        print(browser.stdout, flush=True)
+        browser.check_returncode()
+        record['browser'] = browser.stdout.strip()
         record['screenshots'] = {name: hashlib.sha256((out/(name+'.png')).read_bytes()).hexdigest()
                                  for name in FIXTURES}
     finally:

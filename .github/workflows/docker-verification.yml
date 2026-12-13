@@ -18,20 +18,31 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Configure browser automation for runner Chrome
+      - name: Configure the verified Chromium and Playwright versions
         run: |
-          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright-core@1.49.1
-          echo "NODE_PATH=$RUNNER_TEMP/browser/node_modules" >> "$GITHUB_ENV"
-          echo "CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"
-          google-chrome --version
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright-core@1.49.1 @sparticuz/chromium@131.0.1
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
+          browser=$(node -e 'require("@sparticuz/chromium").executablePath().then(console.log)')
+          "$browser" --version
+          echo "NODE_PATH=$NODE_PATH" >> "$GITHUB_ENV"
+          echo "CHROMIUM=$browser" >> "$GITHUB_ENV"
       - name: Build and verify disposable Compose project
-        run: python3 scripts/check_deployment.py
+        run: |
+          python3 scripts/check_deployment.py
+          python3 - <<'PY'
+          import json, os, pathlib
+          report, = pathlib.Path('tmp').glob('rbco-smoke-*/verified.json')
+          record = json.loads(report.read_bytes())
+          if record['revision'] != os.environ['GITHUB_SHA']:
+              raise SystemExit('Stale verification record')
+          print('::notice title=Deployment receipt::' + json.dumps(record))
+          PY
       - name: Retain smoke-test evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: docker-verification-${{ github.sha }}
           path: tmp/rbco-smoke-*/*

@@ -90,3 +90,13 @@ success including teardown, verified.json. The hosted job retains artifacts
 for seven days. Download the artifact for the exact commit before expiry;
 a failed job or screenshots alone are insufficient. Container `git_commit()`
 may be unavailable; the outer record identifies the host checkout separately.
+
+### RBCO-169: hosted evidence
+
+Run 49073610103 failed its combined verification step. Artifact download
+redirected to storage inaccessible from the workspace, so no cause is
+inferred. The follow-up pins the same Chromium 131.0.6778.0 and Playwright
+1.49.1 used in the host test instead of relying on the changing system Chrome.
+No error filters are applied. Inspect the successful job’s **Deployment
+receipt** notice for revision, image ID, isolation checks, trace and screenshot
+hashes, and browser result. A receipt is printed only after a complete run.

@@ -12,7 +12,7 @@ const assert = require('node:assert/strict');
     const page = await browser.newPage({viewport:{width:1520,height:1040}});
     const errors = [];
     page.on('pageerror', e=>errors.push(String(e)));
-    page.on('console', m=>{if(m.type()==='error') errors.push(m.text());});
+    page.on('console', m=>{if(m.type()==='error') errors.push(`${m.location().url}: ${m.text()}`);});
     page.on('response', r=>{if(!r.ok()) errors.push(`${r.status()} ${r.url()}`);});
     assert.equal((await (await page.request.get(url+'/api/health')).json()).status,'ok');
     await page.goto(url, {waitUntil:'networkidle'});
@@ -43,4 +43,11 @@ const assert = require('node:assert/strict');
     assert.deepEqual(errors,[]);
     console.log(browser.version(), headings.length,'panels, two trajectories, forward and rewind; errors:', errors);
   } finally {await browser.close();}
-})().catch(error=>{console.error(error);process.exitCode=1;});
+})().catch(error=>{
+  console.error(error);
+  if(process.env.GITHUB_ACTIONS){
+    const message = String(error).slice(0,1000).replaceAll('%','%25').replaceAll('\r','%0D').replaceAll('\n','%0A');
+    console.log('::error title=Browser verification::'+message);
+  }
+  process.exitCode=1;
+});
