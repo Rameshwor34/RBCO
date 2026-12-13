@@ -1889,7 +1889,14 @@
       "title": "Archive hosted verification and close P10 for tested Linux configuration",
       "evidence": "reports/verification/docker.json",
       "test": "tests/test_deployment.py",
-      "verification": "Check-run 150952992742 and receipt consistency test. Resolve latest commit by RBCO-170: prefix."
+      "verification": "Check-run 150952992742 and receipt consistency test. Resolve latest commit by RBCO-170: prefix.",
+      "commit": "6f8b6635fc804a7fd0520d1bd3df379ca558785d"
+    },
+    "RBCO-171": {
+      "title": "README demo gallery",
+      "evidence": "README.md",
+      "test": "tests/test_readme_consistency.py",
+      "verification": "Two browser PNGs embedded; five README checks passed. Next: interactive studio."
     }
   }
 }

@@ -1,4 +1,4 @@
-# RBCO handoff — RBCO-170 · 2026-12-13
+# RBCO handoff — RBCO-171 · 2026-12-13
 
 **Branch** arena/5f243ba4-rbco. **P10 verified** on hosted Ubuntu at
 `d914120` (run 49073759264). This is not Windows verification. Do not submit.
@@ -39,7 +39,7 @@ The scoped synthetic study is complete; the full original vision is not.
   These apply to the reduced design only. No general benchmark claims.
 - P10 passed on Linux as above. P11–P12 scoped draft and audit delivered, not a
   submission. For post-90 rows use the follow_up section of the ledger;
-  the latest commit is identified by its unique RBCO-170: subject prefix,
+  the latest commit is identified by its unique RBCO-171: subject prefix,
   not a self-referential hash. Verify remote equality before continuing.
 - Out of scope for this freeze: public or live agent data (no validated
   inputs or rights), broad scales (generator limits), general MILP and
@@ -50,6 +50,8 @@ The scoped synthetic study is complete; the full original vision is not.
   claims are in the readiness review. No full Windows or laptop replication.
 
 ## Milestone log
+
+- RBCO-171 README demo gallery. Two browser PNGs embedded; five README checks passed. Next: interactive studio.
 
 - RBCO-170: archived check-run receipt and closed the Docker gate.
 - RBCO-169: verified two containers, persistent traces and browser, run 49073759264.

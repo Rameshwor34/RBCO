@@ -308,3 +308,20 @@ Exact commands, environment, and test counts are recorded in
 | `docs/research/RBCO_LIMITATIONS_AND_REPRODUCIBILITY.md` | Limitations and reproduction report |
 | `docs/development/environment.md` | Environment and commands |
 | `docs/development/optimizer_scalability_analysis.md` | Measured optimizer behaviour |
+
+## 14. Demo gallery
+
+### Command Center · mesh replay
+
+![RBCO Command Center showing the mesh network, capability grants, risk timeline and evidence at step two](reports/verification/mesh.png)
+
+Actual browser capture of `mesh`, scenario seed 9. This is a stored synthetic
+controller trajectory, not an observed security incident.
+
+### Command Center · chain replay
+
+![RBCO Command Center showing the fourth step of the chain simulation and its decision record](reports/verification/chain.png)
+
+Actual browser capture of `chain`, scenario seed 7. Run the [Docker demo](docs/development/deployment.md)
+and open **http://localhost:8765** on the same computer. A temporary cloud
+preview URL is not required.
