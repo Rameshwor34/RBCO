@@ -24,7 +24,7 @@ BACKLOG_PATH = Path("docs/EXPANSION_BACKLOG.md")
 SNAPSHOT_PATH = Path("docs/development/RBCO_STATUS_TEST_SNAPSHOT.json")
 MILESTONE_LEDGER_PATH = Path("docs/development/RBCO_90_MILESTONE_LEDGER.json")
 GENERATED_PATHS = {STATUS_PATH.as_posix(), BACKLOG_PATH.as_posix(), SNAPSHOT_PATH.as_posix()}
-SKIP_DIRS = {".git", ".venv", "build", "dist", "tmp", "MachineLearningCVE", ".cloud-attachments", ".freebuff"}
+SKIP_DIRS = {".git", ".venv", "rbco.egg-info", "build", "dist", "tmp", "MachineLearningCVE", ".cloud-attachments", ".freebuff"}
 SOURCE_SUFFIXES = {
     ".py", ".md", ".toml", ".json", ".yml", ".yaml", ".csv", ".txt",
     ".pdf", ".png",
@@ -51,7 +51,7 @@ DELIVERABLES = (
     ("05", "Robust capability-reallocation optimizer", "WP3", ("src/rbco/reallocation/search.py", "src/rbco/risk/robust_optimizer.py"), ("tests/test_reallocation/test_search.py", "tests/test_risk/test_robust_optimizer.py"), "Partially implemented", "Finite schedule candidates are certified on supported small instances and selection uses task-utility/churn inputs. The PDF MILP/cut loop, dynamic-allocation hardness proof, and broad-scale method are not implemented."),
     ("06", "Receding-horizon algorithm", "WP3", ("src/rbco/reallocation/controller.py", "src/rbco/reallocation/events.py"), ("tests/test_reallocation/test_controller.py", "tests/test_reallocation/test_events.py"), "Implemented as a finite-candidate prototype", "Each step replans from the observed compromise state and writes verifiable events. It is not the PDF's MILP/cut algorithm, uses a synthetic task proxy, and makes no recursive-feasibility claim."),
     ("07", "Baseline implementations", "WP4", ("src/rbco/baselines/comparison.py", "src/rbco/baselines/centrality_hardening.py", "src/rbco/baselines/sample_average.py", "src/rbco/baselines/static_robust.py", "src/rbco/baselines/registered.py"), ("tests/test_baselines/test_comparison.py", "tests/test_baselines/test_sample_average.py", "tests/test_baselines/test_static_robust.py", "tests/test_cli/test_baselines_command.py"), "Partially implemented", "B1–B6 and the proposed method are registered and integrated. B4 selection is a seeded synthetic CVaR proxy; B5 is a fixed schedule. These implementations do not establish the brief's full task or real-workflow validity."),
-    ("08", "Reproducible experimental framework", "WP4", ("src/rbco/experiments/runner.py", "src/rbco/experiments/replay.py", "src/rbco/reallocation/events.py"), ("tests/test_experiments/test_runner.py", "tests/test_experiments/test_replay.py", "tests/test_reallocation/test_events.py"), "Partially implemented", "Run manifests and event logs carry hashes, seeds, source provenance and evidence labels. There are no public workflow-trace adapters or completed confirmatory matrix outputs."),
+    ("08", "Reproducible experimental framework", "WP4", ("src/rbco/experiments/runner.py", "src/rbco/experiments/replay.py", "src/rbco/reallocation/events.py"), ("tests/test_experiments/test_task_proxy.py", "tests/test_experiments/test_runner.py", "tests/test_experiments/test_replay.py", "tests/test_reallocation/test_events.py"), "Partially implemented", "Run manifests and event logs carry hashes, seeds, source provenance and evidence labels. There are no public workflow-trace adapters or completed confirmatory matrix outputs."),
     ("09", "Statistical and sensitivity-analysis pipeline", "WP4", ("src/rbco/experiments/statistics.py", "src/rbco/experiments/coverage.py", "src/rbco/figures/evidence.py"), ("tests/test_experiments/test_statistics.py", "tests/test_experiments/test_bootstrap.py", "tests/test_experiments/test_coverage.py"), "Partially implemented", "Student-t, studentized bootstrap, percentile bootstrap, normal approximation, and asymptotic Wilcoxon/Holm tests are implemented; P3 coverage study quantifies finite-sample undercoverage on skewed/zero-inflated distributions; confirmatory matrix runs remain open."),
     ("10", "Interactive 3D visualization platform", "WP5", ("src/rbco/command_center/api.py", "src/rbco/command_center/frontend.py", "src/rbco/command_center/projection.py"), ("tests/test_command_center/test_frontend.py", "tests/test_command_center/test_event_logs.py"), "Partially implemented", "The A–H read-only views replay checksummed backend events and use backend-projected network points. There is no optimizer-backed what-if/certificate inspector, live job stream, or stored experiment studio."),
     ("11", "Publication-quality figures and tables", "WP5", ("src/rbco/figures/svg.py", "src/rbco/figures/tables.py"), ("tests/test_figures/test_svg.py", "tests/test_figures/test_tables.py"), "Partially implemented", "Utilities exist, but there is no complete set generated from the specified full experiment suite."),
@@ -73,7 +73,7 @@ BACKLOG = (
     ("WP1", "Source-verified review: p^hi dominance and fixed-input M1 risk monotonicity are conditional; the fixed-foothold walk bound and restricted Set Cover reduction have explicit assumptions. Real-agent validation, probability calibration, belief updates, and general dynamic-allocation hardness remain open. A targeted related-work review must not be presented as an exhaustive novelty proof."),
     ("WP2", "The engine is checked against finite exact references, not deployed agents. No red-team probability data or workflow traces are present; calibration and model-fidelity claims cannot be completed from synthetic fixtures."),
     ("WP3", "The finite-candidate controller replans from observed state, certifies supported finite candidates, and stores verifiable events. It does not implement the PDF's MILP/cut loop or critical-task fallback. Maintain model-conditional and no-recursive-feasibility limits; dynamic-allocation hardness is unresolved."),
-    ("WP4", "B1–B6 and the proposed method are registered; B4/B5 have synthetic-task implementations. P3 interval-coverage study is complete (`docs/research/INTERVAL_COVERAGE_ANALYSIS.md`). Remaining work is task-proxy/topology audit, confirmatory plan freeze, matrix execution, stratified analysis, and public-trace adapters."),
+    ("WP4", "B1–B6 and the proposed method are registered; B4/B5 have synthetic-task implementations. P3 interval-coverage study is complete (`docs/research/INTERVAL_COVERAGE_ANALYSIS.md`). P4 (`docs/research/TASK_PROXY_AND_TOPOLOGY_AUDIT.md`) finds constant feasible utility and structural ties. Remaining work is confirmatory plan freeze, matrix execution, stratified analysis, and public-trace adapters."),
     ("WP5", "The offline A–H dashboard replays checksummed backend events, uses the backend projection route, and displays risk/evidence/provenance. Pinned Compose deployment is configured; actual image build needs a running Docker engine. Optimizer-backed what-if and independent certificate-inspection views remain open."),
     ("WP6", "A targeted related-work review (`docs/research/RELATED_WORK_AND_NOVELTY_REVIEW.md`) is complete with directly verified citations. Pre-results manuscript sections, empirical results, supplementary artifacts, and venue-specific readiness review remain open."),
 )
@@ -223,7 +223,7 @@ def milestone_ledger_state(snapshot: dict[str, object]) -> dict[str, object]:
         tests = row.get("test_paths")
         absent_tests = [
             path for path in tests if isinstance(path, str) and not (ROOT / path).exists()
-        ] if isinstance(tests, list) else ["test_paths missing"]
+        ] if isinstance(tests, list) and tests else ["test_paths missing"]
         if absent or absent_tests:
             missing_evidence.append(f"{identifier}: {absent + absent_tests}")
         else:
@@ -413,6 +413,8 @@ def run_suite() -> dict[str, object]:
     command = suite_command()
     completed = subprocess.run(command, cwd=ROOT, text=True, capture_output=True)
     output = completed.stdout + completed.stderr
+    if completed.returncode:
+        print(output, file=sys.stderr)
     match = re.search(r"Ran (\d+) tests?", output)
     return {
         "test_status": "passed" if completed.returncode == 0 else "failed",

@@ -29,7 +29,7 @@
       "ordinal": 1,
       "id": "RBCO-061",
       "title": "Model invariants contract and domain assertion",
-      "commit": "0aa9fa05c92f7e5190e1c8fb9ae9aca4fc2d6de1",
+      "commit": "fd33b406312a4e6cb3fda766b3c2d1ff3fdcd1e1",
       "recorded_commit": "0aa9fa0",
       "subject": "docs: add RBCO model invariants contract module",
       "acceptance": "import + contract assertion probe (passed); full suite 593 OK",
@@ -37,30 +37,36 @@
         "src/rbco/model.py",
         "docs/development/RBCO_90_MILESTONE_PROGRESS.md"
       ],
-      "test_paths": [],
+      "test_paths": [
+        "tests/test_risk/test_model_consistency.py"
+      ],
       "state": "accepted",
-      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md",
+      "historical_object": "0aa9fa05c92f7e5190e1c8fb9ae9aca4fc2d6de1"
     },
     {
       "ordinal": 2,
       "id": "RBCO-062",
       "title": "Structured model-domain validator",
-      "commit": "1d4dafc1e04b584efe2d280a043388a4e2753d74",
+      "commit": "afe384e68ce9956daf8c1aceaea2ea35f152e41b",
       "recorded_commit": "1d4dafc",
       "subject": "feat: add structured model-domain validation layer",
       "acceptance": "validation probe (passed); full suite 619 OK",
       "evidence_paths": [
         "src/rbco/model_validation.py"
       ],
-      "test_paths": [],
+      "test_paths": [
+        "tests/test_risk/test_model_consistency.py"
+      ],
       "state": "accepted",
-      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md",
+      "historical_object": "1d4dafc1e04b584efe2d280a043388a4e2753d74"
     },
     {
       "ordinal": 3,
       "id": "RBCO-063",
       "title": "Independent small-instance model consistency fixtures",
-      "commit": "7e3a9732442ff37e9f4a7ce34eb656e2671a7101",
+      "commit": "b744950852b386fb4159533276550c73a4ae1d17",
       "recorded_commit": "7e3a973",
       "subject": "test: add independent RBCO model consistency fixtures",
       "acceptance": "26 new fixtures (passed); full suite 619 OK",
@@ -71,28 +77,32 @@
         "tests/test_risk/test_model_consistency.py"
       ],
       "state": "accepted",
-      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md",
+      "historical_object": "7e3a9732442ff37e9f4a7ce34eb656e2671a7101"
     },
     {
       "ordinal": 4,
       "id": "RBCO-064",
       "title": "Strengthen probability-domain validation at materialization boundary",
-      "commit": "722e781ff6504255cda49c5bb0d0239000465c8b",
+      "commit": "a5179e8672c0c3f9ff431afa78485d85382de02a",
       "recorded_commit": "722e781",
       "subject": "fix: strengthen propagation probability domain validation",
       "acceptance": "materialization probe (passed); full suite 636 OK",
       "evidence_paths": [
         "src/rbco/uncertainty/types.py"
       ],
-      "test_paths": [],
+      "test_paths": [
+        "tests/test_risk/test_probability_boundaries.py"
+      ],
       "state": "accepted",
-      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md",
+      "historical_object": "722e781ff6504255cda49c5bb0d0239000465c8b"
     },
     {
       "ordinal": 5,
       "id": "RBCO-065",
       "title": "Strengthen probability-domain validation and exact normalization boundaries",
-      "commit": "a9a8de0becf4aa2f5162fd8aaf925c4bcfad8316",
+      "commit": "8a96c52ab98257405a7a6132b37c52a4a6e29dc0",
       "recorded_commit": "a9a8de0",
       "subject": "test: cover exact probability boundary conditions",
       "acceptance": "17 new fixtures (passed); full suite 636 OK",
@@ -103,22 +113,26 @@
         "tests/test_risk/test_probability_boundaries.py"
       ],
       "state": "accepted",
-      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md",
+      "historical_object": "a9a8de0becf4aa2f5162fd8aaf925c4bcfad8316"
     },
     {
       "ordinal": 6,
       "id": "RBCO-066",
       "title": "Document binary-float interpretation and exact rational guarantees",
-      "commit": "e793ff473c7afb7f2d604e1f4726e207d0fca4ed",
+      "commit": "e2777b1d156e3e370623212c40e4a106be05719c",
       "recorded_commit": "e793ff4",
       "subject": "docs: specify probability representation and exactness guarantees",
       "acceptance": "1 doc (passed); full suite 636 OK",
       "evidence_paths": [
         "docs/research/probability_representation.md"
       ],
-      "test_paths": [],
+      "test_paths": [
+        "tests/test_risk/test_probability_boundaries.py"
+      ],
       "state": "accepted",
-      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
+      "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md",
+      "historical_object": "e793ff473c7afb7f2d604e1f4726e207d0fca4ed"
     },
     {
       "ordinal": 7,
@@ -240,7 +254,9 @@
         "src/rbco/risk/robust_objective.py",
         "src/rbco/risk/__init__.py"
       ],
-      "test_paths": [],
+      "test_paths": [
+        "tests/test_risk/test_protected_event_reference.py"
+      ],
       "state": "accepted",
       "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
     },
@@ -272,7 +288,9 @@
       "evidence_paths": [
         "docs/research/protected_event_semantics.md"
       ],
-      "test_paths": [],
+      "test_paths": [
+        "tests/test_risk/test_protected_event_reference.py"
+      ],
       "state": "accepted",
       "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
     },
@@ -308,7 +326,9 @@
         "src/rbco/risk/robust_certificate.py",
         "src/rbco/risk/__init__.py"
       ],
-      "test_paths": [],
+      "test_paths": [
+        "tests/test_risk/test_certificate_encoding.py"
+      ],
       "state": "accepted",
       "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
     },
@@ -341,7 +361,9 @@
         "src/rbco/risk/estimator.py",
         "src/rbco/risk/__init__.py"
       ],
-      "test_paths": [],
+      "test_paths": [
+        "tests/test_risk/test_estimator.py"
+      ],
       "state": "accepted",
       "history_source": "b2a773f:docs/development/RBCO_90_MILESTONE_PROGRESS.md"
     },
@@ -1724,5 +1746,13 @@
       "history_source": "074cff4:docs/EXPANSION_BACKLOG.md",
       "historical_backlog_state": "queued"
     }
-  ]
+  ],
+  "follow_up": {
+    "RBCO-157": {
+      "title": "Synthetic proxy and topology audit",
+      "evidence": "docs/research/TASK_PROXY_AND_TOPOLOGY_AUDIT.md",
+      "test": "tests/test_experiments/test_task_proxy.py",
+      "gate": "Require a passing digest-bound suite and a reachable RBCO-157 commit; not part of the 90."
+    }
+  }
 }

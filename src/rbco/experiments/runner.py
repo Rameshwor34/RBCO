@@ -495,7 +495,7 @@ def _read_completed(
 
 
 def problem_for_scenario(scenario: Scenario) -> ReallocationProblem:
-    """Return the unrestricted outer problem for one scenario.
+    """Return the synthetic task-constrained outer problem for one scenario.
 
     Public so that a replay can rebuild exactly the problem a run used,
     instead of copying the candidate construction and letting the two

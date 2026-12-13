@@ -84,7 +84,9 @@ class TestReferenceBundle(unittest.TestCase):
     def test_status_refresh_prefers_project_virtual_environment(self):
         command = project_status.suite_command()
 
-        self.assertIn(str(ROOT / ".venv" / "Scripts" / "python.exe"), command[0])
+        candidates = [ROOT / ".venv" / name for name in ("Scripts/python.exe", "bin/python")]
+        preferred = next((path for path in candidates if path.is_file()), Path(sys.executable))
+        self.assertEqual(Path(command[0]), preferred)
         self.assertEqual(command[1:4], ["-m", "unittest", "discover"])
 
     def test_baseline_status_is_read_from_the_current_registry(self):
