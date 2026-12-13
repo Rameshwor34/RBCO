@@ -1,4 +1,4 @@
-# RBCO handoff — RBCO-173 · 2026-12-13
+# RBCO handoff — RBCO-174 · 2026-12-13
 
 **Branch** arena/5f243ba4-rbco. **P10 verified** on hosted Ubuntu at
 `d914120` (run 49073759264). This is not Windows verification. Do not submit.
@@ -46,7 +46,7 @@ launch and visual review remain local checks. No published image.
   These apply to the reduced design only. No general benchmark claims.
 - P10 passed on Linux as above. P11–P12 scoped draft and audit delivered, not a
   submission. For post-90 rows use the follow_up section of the ledger;
-  the latest commit is identified by its unique RBCO-173: subject prefix,
+  the latest commit is identified by its unique RBCO-174: subject prefix,
   not a self-referential hash. Verify remote equality before continuing.
 - Out of scope for this freeze: public or live agent data (no validated
   inputs or rights), broad scales (generator limits), general MILP and
@@ -57,6 +57,8 @@ launch and visual review remain local checks. No published image.
   claims are in the readiness review. No full Windows or laptop replication.
 
 ## Milestone log
+
+- RBCO-174 Add studio access and audience walkthrough to the README gallery. Five README checks passed. The guide distinguishes the local app from the static capture and step risk from full-horizon risk.
 
 - RBCO-173 Record hosted studio deployment verification. Ubuntu CI 49077723404 passed at 4818a68. Same image, distinct containers, persistent traces, build revision comparison and both browser flows. No Windows verification.
 

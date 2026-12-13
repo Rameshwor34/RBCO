@@ -1910,7 +1910,14 @@
       "title": "Record hosted studio deployment verification",
       "evidence": "reports/verification/studio-docker.json",
       "test": "tests/test_deployment.py",
-      "verification": "Ubuntu CI 49077723404 passed at 4818a68. Same image, distinct containers, persistent traces, build revision comparison and both browser flows. No Windows verification."
+      "verification": "Ubuntu CI 49077723404 passed at 4818a68. Same image, distinct containers, persistent traces, build revision comparison and both browser flows. No Windows verification.",
+      "commit": "e65719fae177cc41e97c10971a7c84456eced775"
+    },
+    "RBCO-174": {
+      "title": "Add studio access and audience walkthrough to the README gallery",
+      "evidence": "README.md",
+      "test": "tests/test_readme_consistency.py",
+      "verification": "Five README checks passed. The guide distinguishes the local app from the static capture and step risk from full-horizon risk."
     }
   }
 }
