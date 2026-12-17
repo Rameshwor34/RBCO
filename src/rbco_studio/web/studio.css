@@ -992,3 +992,97 @@ pre {
 #estimate {
   overflow-wrap:anywhere
 }
+
+/* ---------- WebGL engine overlays ---------- */
+.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.nlabel{position:absolute;left:0;top:0;display:flex;align-items:center;gap:5px;padding:3px 8px 3px 6px;border-radius:7px;
+  background:#06101dcc;border:1px solid #1f3650;color:#dfecff;font:600 11.5px/1.2 Inter,'Segoe UI',sans-serif;white-space:nowrap;
+  backdrop-filter:blur(6px);will-change:transform;transition:opacity .2s,border-color .2s,color .2s}
+.nlabel svg{width:13px;height:13px;color:#7fe8ff}
+.nlabel.bad{color:#ffb3aa;border-color:#7a2d2a}.nlabel.bad svg{color:#ff7564}
+.nlabel.vault{color:#ddd0ff;border-color:#4b3a80}.nlabel.vault svg{color:#b39aff}
+.nlabel.hot{border-color:var(--cyan);color:#fff;box-shadow:0 0 14px #42dffa55}
+#hud{position:absolute;right:20px;top:76px;z-index:2;font:600 10.5px/1 ui-monospace,Consolas,monospace;color:#7fa5c7;
+  background:#050b15b8;border:1px solid #17283c;border-radius:6px;padding:5px 8px;pointer-events:none;letter-spacing:.2px}
+.sceneHead,.vertical,.legend,#hover,#guide{z-index:3}
+
+/* ---------- evidence badges ---------- */
+.ev{display:inline-flex;align-items:center;margin-left:6px;padding:1px 6px;border-radius:999px;font:700 9.5px/1.5 Inter,sans-serif;
+  letter-spacing:.4px;text-transform:uppercase;text-decoration:none;border:1px solid;cursor:help;vertical-align:middle;white-space:nowrap}
+.ev:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.ev-certificate{color:#4ae8b2;border-color:#2b7a60;background:#0f2a22}
+.ev-bound{color:#9fd6ff;border-color:#2c5676;background:#0d2133}
+.ev-estimate{color:#ffc062;border-color:#7a5a27;background:#2a1f0d}
+.ev-observed{color:#c7d3e6;border-color:#3a4a60;background:#141d2a}
+.ev-assumption{color:#d1bfff;border-color:#4d3f7a;background:#1c1630}
+.ev:before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor;margin-right:5px}
+#estBadge .ev{font-size:9px}
+
+/* ---------- mission control ---------- */
+.dash{height:calc(100dvh - 68px);overflow:auto;padding:22px clamp(16px,1.6vw,34px) 40px;max-width:2400px;margin:auto;
+  background:radial-gradient(1200px 500px at 15% -10%,#0d2a44 0,transparent 60%),radial-gradient(900px 500px at 100% 0,#231544 0,transparent 55%)}
+.dashHead{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:18px}
+.dashHead h2{font-size:24px;gap:10px}.dashHead p{color:var(--muted);margin-top:6px}
+.legendEv{display:flex;gap:6px;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--gap);margin-bottom:var(--gap)}
+.kpi{position:relative;background:linear-gradient(160deg,#111c2c,#0b1320);border:1px solid var(--line);border-radius:14px;padding:16px 18px;overflow:hidden}
+.kpi:after{content:'';position:absolute;inset:auto -30% -60% auto;width:160px;height:160px;border-radius:50%;background:radial-gradient(#42dffa22,transparent 70%)}
+.kl{display:block;color:var(--muted);font-size:12px;margin-bottom:8px}
+.kpi strong{font:700 28px/1.1 Inter,sans-serif;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.kpi .ev{position:absolute;top:14px;right:14px}
+.kpi small{display:block;color:#7f93ad;margin-top:6px;font-size:11.5px}
+.dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
+.panel{padding:16px 18px}.panel .title{margin-bottom:12px;gap:12px;flex-wrap:wrap}
+.span2{grid-column:span 2}.span3{grid-column:1/-1}
+.muted{color:var(--muted);font-size:12px}
+.empty{color:var(--muted);padding:18px;border:1px dashed var(--line);border-radius:10px;text-align:center}
+.certForm{display:grid;grid-template-columns:repeat(3,1fr) 2fr auto;gap:10px;align-items:end;margin-bottom:14px}
+.certForm .pair{gap:8px;flex-wrap:nowrap}.certForm .primary,.certForm .secondary{min-width:96px;white-space:nowrap;padding:0 14px}
+.certOut h3,.panel h3{font-size:13px;margin:16px 0 8px;color:#cfe0f5}
+.status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0b1422}
+.status.certificate{border-color:#2b7a60;background:#0c221c}.status.bound{border-color:#2c5676}
+.status.refused{border-color:#7a2d2a;background:#22100f;color:#ffc9c2;align-items:flex-start}
+.status.refused p{margin-top:4px;color:#e5b5ae}
+.status strong{text-transform:capitalize}
+.gauge,.sweep,.forest{width:100%;height:auto;display:block;margin-top:10px}
+.forest{max-width:760px}.gauge{max-height:110px}
+.nums{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;color:var(--muted);font-size:12px}
+.nums .numv,.limits .numv,.contrasts .numv{color:#eef5ff;font-weight:650;margin-left:4px;font-variant-numeric:tabular-nums}
+td .numv{font-variant-numeric:tabular-nums}
+.audits{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.audit{display:flex;flex-direction:column;gap:2px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:#0b1422;font-size:12.5px;cursor:help}
+.audit b{font-size:16px}.audit small{color:var(--muted)}
+.audit.pass{border-color:#2b7a60}.audit.pass b{color:var(--mint)}
+.audit.fail{border-color:#7a2d2a}.audit.fail b{color:var(--red)}.audit.limit b{color:var(--gold)}
+.witness{display:grid;gap:5px}
+.wrow{display:grid;grid-template-columns:minmax(140px,1.2fr) 2fr 52px;gap:10px;align-items:center;font-size:12px}
+.wrow em{color:var(--muted);font-style:normal}
+.wrow i,.bar i{display:block;height:8px;border-radius:4px;background:#132134;position:relative;overflow:hidden}
+.wrow i:after,.bar i:after{content:'';position:absolute;inset:0 auto 0 0;width:var(--w);background:linear-gradient(90deg,#42dffa,#b39aff);border-radius:4px}
+.wrow b{text-align:right;font-variant-numeric:tabular-nums}
+.bar{width:90px;display:inline-block;margin-right:8px;vertical-align:middle}
+details{margin-top:12px;color:var(--muted);font-size:12px}details code{word-break:break-all}
+summary{cursor:pointer;color:#a9c3e0}
+.tableWrap{overflow:auto;margin-top:10px}
+.panel table{width:100%;border-collapse:collapse;font-size:12.5px}
+.panel th{text-align:left;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+.panel td{padding:6px 8px;border-bottom:1px solid #152234;white-space:nowrap}
+.contrasts{display:grid;gap:7px}
+.crow{display:grid;grid-template-columns:170px 1fr auto;gap:12px;align-items:center;font-size:12px}
+.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;background:#132134}
+.stack i{width:var(--w)}.stack .w{background:#4ae8b2}.stack .t{background:#3b4d66}.stack .l{background:#ff7564}
+.limits .line{justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #152234;font-size:12.5px}
+.limits small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.chip{display:inline-block;padding:1px 7px;border-radius:6px;font:600 11px ui-monospace,Consolas,monospace;border:1px solid var(--line);margin-right:6px}
+.s-exact_optimum,.s-epsilon_optimal{color:#4ae8b2;border-color:#2b7a60}.s-resource_limit{color:#ffc062;border-color:#7a5a27}
+.s-refused,.s-infeasible{color:#ff7564;border-color:#7a2d2a}.s-unknown{color:#c7d3e6}
+.panel ul{margin:6px 0 0;padding-left:18px;color:#c3d1e4;font-size:12.5px;line-height:1.55}
+.panel p{line-height:1.55;font-size:13px}
+.calGrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
+.calGrid p{margin-bottom:10px}
+#fpsChart{width:100%;height:90px;display:block;margin-top:12px;border-top:1px solid var(--line)}
+@media(max-width:1250px){.dgrid{grid-template-columns:1fr 1fr}.span3{grid-column:1/-1}.certForm{grid-template-columns:repeat(3,1fr)}.certForm .wide{grid-column:1/-1}}
+@media(max-width:800px){.dgrid{grid-template-columns:1fr}.span2{grid-column:auto}.audits{grid-template-columns:1fr 1fr}.calGrid{grid-template-columns:1fr}
+  .certForm{grid-template-columns:1fr 1fr}.crow{grid-template-columns:1fr}.kpi strong{font-size:23px}#hud{display:none}}
+@media(prefers-reduced-motion:reduce){.nlabel{transition:none}}
+@media(max-width:620px){header{gap:12px;min-width:0}nav{flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}.connection{flex:none}}

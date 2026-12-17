@@ -76,12 +76,12 @@ def estimate(cfg, draws, enabled):
     return counts
 
 
-def simulate(cfg, revision):
-    validate(cfg)
-    nodes, links = cfg['nodes'], cfg['edges']
+def select_grants(cfg):
+    """Return the granted link indices for a validated scenario."""
+    links = cfg['edges']
     # Keep at least one grant per served target. Revoke highest-p links first.
     # Selection and evaluation use disjoint streams, shared across policies.
-    planning, evaluation = np.random.SeedSequence(cfg['seed']).spawn(2)
+    planning, _ = np.random.SeedSequence(cfg['seed']).spawn(2)
     enabled = set(range(len(links)))
     incoming = Counter(b for _,b,_ in links)
     if cfg['policy'] != 'Open grants':
@@ -94,6 +94,14 @@ def simulate(cfg, revision):
                 break
             enabled.remove(i)
             incoming[b] -= 1
+    return enabled
+
+
+def simulate(cfg, revision):
+    validate(cfg)
+    nodes, links = cfg['nodes'], cfg['edges']
+    enabled = select_grants(cfg)
+    _, evaluation = np.random.SeedSequence(cfg['seed']).spawn(2)
     draws = np.random.default_rng(evaluation).random((cfg['steps'],TRIALS,len(links)))
     counts = estimate(cfg, draws, enabled)
     # Each link is a distinct capability of its source agent (or the first

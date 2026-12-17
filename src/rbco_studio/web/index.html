@@ -3,7 +3,7 @@
 <title>RBCO · Simulation Studio</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/studio.css"></head>
 <body>
 <header><div class="brand"><svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><path fill="#50e5ff" d="M20 1 37 10 29 15 20 10 11 15 3 10Z"/><path fill="#2dd6ff" d="M3 13 10 17 10 25 18 30 18 39 3 30Z"/><path fill="#129afa" d="M37 13 30 17 30 25 22 30 22 39 37 30Z"/><path fill="#82f4ff" d="M20 13 27 17 20 21 13 17Z"/><path fill="#00bbff" d="M13 19 20 23 27 19 27 24 20 28 13 24Z"/></svg>RBCO</div>
-<nav id="nav"><button data-page="sim" class="active"><i data-icon="pulse"></i>Simulation</button><button data-page="editor"><i data-icon="network"></i>Network editor</button><button data-page="experiments"><i data-icon="lab"></i>Experiments</button><button data-page="history"><i data-icon="history"></i>Run history</button></nav>
+<nav id="nav"><button data-page="sim" class="active"><i data-icon="pulse"></i>Simulation</button><button data-page="dash"><i data-icon="layers"></i>Mission control</button><button data-page="editor"><i data-icon="network"></i>Network editor</button><button data-page="experiments"><i data-icon="lab"></i>Experiments</button><button data-page="history"><i data-icon="history"></i>Run history</button></nav>
 <div class="connection"><span id="online">Connecting</span><button id="help" title="Guide and shortcuts"><i data-icon="help"></i></button></div></header>
 <main><section class="left">
 <div class="card stage" id="stage">
@@ -21,11 +21,12 @@
 <form id="setup"><label>Network preset<select id="preset"></select></label><label>Allocation policy<select id="policy"><option>Budget-aware</option><option>Open grants</option><option>Minimum grants</option></select></label>
 <div class="pair"><label>Horizon<input type="number" id="steps" min="2" max="48" required></label><label>Seed<input type="number" id="seed" min="0" max="999999" required><button type="button" id="random" title="Randomize seed"><i data-icon="dice"></i></button></label></div>
 <label><span class="line">Risk budget <output id="budgetText"></output></span><input id="budget" type="range" min="1" max="100" aria-label="Risk budget"></label>
-<button class="primary" id="run"><i data-icon="play"></i>Run simulation</button></form></section>
+<button class="primary" id="run"><i data-icon="play"></i>Run simulation</button><button type="button" class="secondary" id="certify"><i data-icon="focus"></i>Certify worst case</button></form></section>
 <section class="card monitor"><div class="title"><h2><i data-icon="pulse"></i>Risk monitor</h2><button id="details" title="Risk evidence and run details"><i data-icon="info"></i></button></div>
-<div class="reading"><strong id="estimate">—</strong><span id="verdict"></span></div><div class="sub">Estimated vault risk · full horizon</div><div id="plot"></div>
+<div class="reading"><strong id="estimate">—</strong><span id="verdict"></span><span id="estBadge"></span></div><div class="sub">Estimated vault risk · full horizon</div><div id="plot"></div>
 <div id="metrics"></div></section></aside>
 </main>
+<section id="dash" class="dash" hidden aria-label="Mission control dashboard"></section>
 <dialog id="modal"><div class="title"><h2 id="modalTitle"></h2><button id="close" title="Close"><i data-icon="x"></i></button></div><div id="body"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script type="module" src="/studio.js"></script></body></html>

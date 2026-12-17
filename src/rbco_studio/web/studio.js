@@ -1,5 +1,6 @@
 import {icon} from './icons.js';
 import {scene} from './scene.js';
+import {mountDashboard,badge} from './dashboard.js';
 const $=id=>document.getElementById(id), clone=structuredClone;
 // Keep editable configuration separate from the last evaluated trajectory.
 const pct=n=>(n*100).toFixed(1)+'%',pad=n=>String(n).padStart(2,'0');
@@ -30,7 +31,7 @@ function markTab(page) {
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page))
 }
 $('close').onclick=()=>$('modal').close();
-$('modal').onclose=()=>markTab(edit?'editor':'sim');
+$('modal').onclose=()=>markTab($('dash').hidden?(edit?'editor':'sim'):'dash');
 $('modal').onclick=e=> {
   if(e.target===$('modal'))$('modal').close()
 };
@@ -155,6 +156,7 @@ function display() {
   $('estimate').textContent=pct(estimate);
   $('verdict').textContent=ok?'Within budget':'Over budget';
   $('verdict').className=ok?'':'bad';
+  $('estBadge').innerHTML=badge('estimate',`${run.trials} Monte Carlo trials, ±${pct(run.half_width)} Hoeffding 95%`);
   $('metrics').innerHTML=[['alert','Compromised',`${f.compromised.length} / ${run.config.nodes.length}`,'bad'],['link','Active links',`${run.grants.length} / ${run.config.edges.length}`,''],['vault','Vault status',f.compromised.some(i=>run.config.nodes[i].type==='vault')?'Compromised':'Intact',f.compromised.some(i=>run.config.nodes[i].type==='vault')?'bad':'good']].map(([ic,label,value,color])=>`<div class="line"><span>${icon(ic)}${label}</span><strong class="${color}">${value}</strong></div>`).join('');
   chart();
   renderLog();
@@ -471,10 +473,39 @@ function experiments() {
     }
   };
 }
+const dash=mountDashboard({root:$('dash'),request,toast,stats:()=>graph.stats(),bench:n=>graph.bench?.(n),scenario:()=>({cfg:settings(),run})});
+function page(showDash) {
+  $('dash').hidden=!showDash;
+  document.querySelector('main').hidden=showDash;
+  if(showDash) {
+    pause();
+    dash.show()
+  }
+  else dash.hide()
+}
+// Deep links for demos: #mission opens mission control, #mission-certify also runs a certificate.
+function deepLink() {
+  if(!run||!location.hash.startsWith('#mission'))return;
+  markTab('dash');
+  page(true);
+  if(location.hash==='#mission-certify')$('dash').querySelector('#certRun').click()
+}
+$('certify').onclick=()=> {
+  if(!$('setup').reportValidity()||!run)return;
+  markTab('dash');
+  page(true);
+  $('dash').querySelector('#certRun').click()
+};
 $('nav').onclick=e=> {
   const tab=e.target.closest('button')?.dataset.page;
   if(!tab||!run||busy)return;
   markTab(tab);
+  if(tab==='dash') {
+    if($('setup').reportValidity())page(true);
+    else markTab(edit?'editor':'sim');
+    return
+  }
+  page(false);
   if(tab==='sim'||tab==='editor')editor(tab==='editor');
   else if(tab==='history')historyPage();
   else if($('setup').reportValidity())experiments();
@@ -488,7 +519,9 @@ request('/studio/bootstrap').then(data=> {
   token=data.token;
   load(data.demo,5);
   $('online').textContent='Engine online';
-  $('online').className='ok'
+  $('online').className='ok';
+  deepLink();
+  window.addEventListener('hashchange',deepLink)
 }).catch(e=> {
   $('online').textContent='Engine offline';
   toast(e.message)
@@ -504,6 +537,7 @@ function controllerDisplay() {
   $('estimate').textContent=event?.risk_upper_bound??'—';
   $('verdict').textContent=event?.risk_evidence_class??'Initial state';
   $('verdict').className='';
+  $('estBadge').innerHTML=event?badge('bound','controller log, decision-local look-ahead'):'';
   document.querySelector('.monitor .sub').textContent=event?`Upper bound · ${event.risk_bound_horizon} step look-ahead`:'Advance to see the first decision';
   $('plot').innerHTML=event?`<p>Budget ${esc(event.risk_budget)} · lower bound ${esc(event.risk_lower_bound)}</p><p>${esc(event.certificate_status)}</p>`:'';
   $('metrics').innerHTML=`<div>Compromised: ${f.compromised.length} / ${config.nodes.length}</div><div>Active links: ${f.grants.length} / ${f.edges.length}</div><div>Protected event: ${event?.protected_event_observed?'observed':'not observed'}</div>`;

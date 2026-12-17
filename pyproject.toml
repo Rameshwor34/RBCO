@@ -33,4 +33,4 @@ where = ["src"]
 include = ["rbco*"]
 
 [tool.setuptools.package-data]
-rbco_studio = ["web/*.html", "web/*.js", "web/*.css"]
+rbco_studio = ["web/*.html", "web/*.js", "web/*.css", "data/*.csv"]

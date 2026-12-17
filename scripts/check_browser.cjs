@@ -22,11 +22,14 @@ const assert = require('node:assert/strict');
     await waitText('online','Engine online');
     await waitText('at','05');
     await page.screenshot({path:path.join(out,'studio.png')});
-    const pixels = () => page.locator('#scene').evaluate(el=>el.toDataURL());
+    // WebGL canvases do not keep their drawing buffer, so compare real pixels.
+    const pixels = () => page.locator('#scene').screenshot();
     const initial = await pixels();
     assert.ok(initial.length>10000);
     await click('#plus');
-    await page.waitForFunction(image=>document.querySelector('#scene').toDataURL()!==image, initial);
+    let moved=false;
+    for (let i=0;i<20&&!moved;i++){await page.waitForTimeout(100);moved=!(await pixels()).equals(initial);}
+    assert.ok(moved,'camera zoom changed no pixels');
     await click('#forward');
     await waitText('at','06');
     await click('[data-page=editor]');
@@ -63,7 +66,19 @@ const assert = require('node:assert/strict');
     await click('#launch');
     await waitText('end','04');
     await waitText('at','01');
-    console.log('Studio: camera, editor, launch, playback, comparison, history and controller passed');
+    await click('[data-page=sim]');
+    await click('[data-page=dash]');
+    await click('#certRun');
+    await page.waitForSelector('#certOut .status',{timeout:20000});
+    assert.equal(await page.locator('#certOut .audit.pass').count(),4);
+    assert.ok((await page.locator('#certOut .status').textContent()).includes('Certificate'));
+    await page.waitForFunction(()=>document.querySelectorAll('#studyOut .numv').length>20 && document.querySelectorAll('#calOut circle').length===28,null,{timeout:10000});
+    // Every rendered number must carry an evidence badge.
+    const unbadged = await page.evaluate(()=>[...document.querySelectorAll('#dash .numv, #dash .kpi strong')]
+      .filter(el=>!(el.closest('.kpi')?.querySelector('.ev') || el.nextElementSibling?.classList.contains('ev'))).map(el=>el.textContent));
+    assert.deepEqual(unbadged,[]);
+    await page.screenshot({path:path.join(out,'mission.png')});
+    console.log('Studio: camera, editor, launch, playback, comparison, history, controller and mission control passed');
     await page.goto(url+'/classic',{waitUntil:'networkidle'});
     const headings = await page.locator('.panel h2').allTextContents();
     assert.equal(headings.map(h=>h[0]).join(''),'ABCDEFGH');

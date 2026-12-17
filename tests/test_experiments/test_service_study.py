@@ -8,7 +8,7 @@ from rbco.experiments.service_study import METHODS, RHO, LAMBDA, TRIALS, run_cel
 
 class StudyTests(unittest.TestCase):
     def test_plan(self):
-        plan = json.loads((Path(__file__).parents[2]/'configs/confirmatory_plan.json').read_text())
+        plan = json.loads((Path(__file__).parents[2]/'configs/confirmatory_plan.json').read_text(encoding='utf-8'))
         self.assertEqual(tuple(plan['methods']), METHODS)
         self.assertEqual((F(plan['rho']), F(plan['lambda']), plan['mc_trials']), (RHO, LAMBDA, TRIALS))
         self.assertGreater(plan['first_seed'], 2011)

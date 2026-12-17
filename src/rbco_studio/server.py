@@ -12,10 +12,12 @@ from .controller import launch, spatial
 from rbco.experiments.runner import git_commit
 from .engine import Archive, encode, simulate
 from .templates import PRESETS
+from . import calibration, certify, insights
 
 WEB = Path(__file__).with_name('web')
 ASSETS = {'/studio.css':'text/css', '/studio.js':'text/javascript', '/scene.js':'text/javascript',
-          '/icons.js':'text/javascript', '/index.html':'text/html'}
+          '/icons.js':'text/javascript', '/scene2d.js':'text/javascript',
+          '/dashboard.js':'text/javascript', '/index.html':'text/html'}
 
 
 def handler(root, revision):
@@ -56,6 +58,13 @@ def handler(root, revision):
                     return self.send_data(spatial(store.event_log(unquote(path[16:]))))
                 except (ApiError, KeyError, ValueError):
                     return self.send_data({'error':'Missing or unsupported controller log'},422)
+            views = {'/studio/limits': insights.limits, '/studio/study': insights.study,
+                     '/studio/calibration': calibration.table}
+            if path in views:
+                try:
+                    return self.send_data(views[path]())
+                except (OSError, ValueError, KeyError) as exc:
+                    return self.send_data({'error': f'Stored artifact unavailable: {exc}'}, 422)
             if path=='/studio/history':
                 with lock:
                     rows=[]
@@ -77,21 +86,40 @@ def handler(root, revision):
                 return self.send_data(run)
             return super().do_GET()
 
+        def discard_body(self):
+            # Read a small unread body before rejecting: closing a socket with unread
+            # bytes makes Windows reset the connection, and the client loses the reply.
+            self.close_connection=True
+            try:
+                size=int(self.headers.get('Content-Length','0'))
+                self.connection.settimeout(10)
+                while 0<size and size<=65536:
+                    chunk=self.rfile.read(min(size,8192))
+                    if not chunk:
+                        break
+                    size-=len(chunk)
+            except (ValueError, OSError):
+                pass
+
         def do_POST(self):
-            if self.path not in ('/studio/run','/studio/control'):
+            if self.path not in ('/studio/run','/studio/control','/studio/certificate'):
                 return super().do_POST()
             if self.headers.get('Content-Type')!='application/json' or self.headers.get('X-Studio-Token')!=token:
+                self.discard_body()
                 return self.send_data({'error':'Refresh the page to connect to this engine.'},403)
             try:
                 size=int(self.headers.get('Content-Length','0'))
                 if not 0<size<=16384:
+                    self.discard_body()
                     raise ValueError('Scenario must fit in 16 KiB')
                 self.connection.settimeout(10)
                 cfg=json.loads(self.rfile.read(size))
                 if not lock.acquire(blocking=False):
                     return self.send_data({'error':'Engine busy. Retry shortly.'},429)
                 try:
-                    if self.path=='/studio/control':
+                    if self.path=='/studio/certificate':
+                        result = certify.certify(cfg)
+                    elif self.path=='/studio/control':
                         key = launch(root,cfg,revision)
                         result = spatial(store.event_log(key))
                     else:
