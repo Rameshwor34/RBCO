@@ -13,11 +13,11 @@
 
 <br>
 
-<a href="docs/media/rbco-studio-demo.mp4" title="Play the 20-second RBCO Simulation Studio demo">
+<a href="https://cdn.jsdelivr.net/gh/Rameshwor34/RBCO@40a62d5/docs/media/rbco-studio-demo.mp4" title="Play rbco-studio-demo.mp4 (0:20)">
   <img src="docs/media/rbco-studio-demo-thumbnail.jpg" alt="Play the 20-second RBCO Simulation Studio demo: the 3D Agent mesh network with compromised nodes in red, the step counter, compromised count, vault status and full-horizon risk estimate" width="100%">
 </a>
 
-<sub>▶ <b>Click the preview to play the 20-second demo.</b> The clip is stored in this repository and was drawn by the studio's own renderer (<code>src/rbco_studio/web/scene.js</code>) from the built-in Agent mesh run: seed 8, 12 steps, Budget-aware policy. The 23.3% figure is a Monte Carlo estimate over 1,024 trials, not a certified bound.</sub>
+<sub><b>rbco-studio-demo.mp4</b> · 0:20 · click the thumbnail to play the demo in your browser · <a href="docs/media/rbco-studio-demo.mp4">MP4 in this repo</a> (1.8 MB)<br>The clip was drawn by the studio's own renderer (<code>src/rbco_studio/web/scene.js</code>) from the built-in Agent mesh run: seed 8, 12 steps, Budget-aware policy. The 23.3% figure is a Monte Carlo estimate over 1,024 trials, not a certified bound.</sub>
 
 <br><br>
 
