@@ -6,6 +6,8 @@
 *.tex text eol=lf
 *.gz binary
 *.png binary
+*.jpg binary
+*.mp4 binary
 *.pdf binary
 SHA256SUMS text eol=lf
 *.cjs text eol=lf
