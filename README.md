@@ -2,42 +2,38 @@
 
 # RBCO
 
-### Risk-Bounded Capability Reallocation for Stateful LLM-Agent Networks
+**Risk-Bounded Capability Reallocation for Stateful LLM-Agent Networks**
 
 *How likely is it that a compromise reaches the vault within H steps, in the worst case the uncertainty allows, and can that number be certified?*
 
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](pyproject.toml)
-[![NumPy](https://img.shields.io/badge/runtime%20dependency-numpy%202.x-013243?style=flat-square&logo=numpy&logoColor=white)](pyproject.toml)
-[![Tests](https://img.shields.io/badge/unittest-1%2C519%20passing-2ea44f?style=flat-square)](docs/development/RBCO_STATUS_TEST_SNAPSHOT.json)
-[![Docker](https://img.shields.io/badge/Docker-one%20command%20demo-2496ED?style=flat-square&logo=docker&logoColor=white)](docs/development/deployment.md)
-[![Arithmetic](https://img.shields.io/badge/feasibility-exact%20rational%20arithmetic-6f42c1?style=flat-square)](docs/research/evidence_classification.md)
+[![Tests](https://img.shields.io/badge/tests-1%2C519%20passing-2ea44f?style=flat-square)](docs/development/RBCO_STATUS_TEST_SNAPSHOT.json)
+[![Docker](https://img.shields.io/badge/demo-one%20Docker%20command-2496ED?style=flat-square&logo=docker&logoColor=white)](docs/development/deployment.md)
 [![Status](https://img.shields.io/badge/status-research%20artifact-orange?style=flat-square)](docs/research/IEEE_TIFS_READINESS_REVIEW.md)
 
 <br>
 
-<a href="YOUTUBE_URL" title="Watch the 20-second RBCO Simulation Studio demo on YouTube">
-  <img src="docs/media/rbco-studio-demo.webp" alt="RBCO Simulation Studio: the 3D Agent mesh network orbits while compromise spreads from the Gateway over 12 steps, with the step counter, compromised count, vault status and full-horizon risk estimate" width="100%">
+<a href="docs/media/rbco-studio-demo.mp4" title="Play the 20-second RBCO Simulation Studio demo">
+  <img src="docs/media/rbco-studio-demo-thumbnail.jpg" alt="Play the 20-second RBCO Simulation Studio demo: the 3D Agent mesh network with compromised nodes in red, the step counter, compromised count, vault status and full-horizon risk estimate" width="100%">
 </a>
 
-<a href="YOUTUBE_URL"><img src="https://img.shields.io/badge/%E2%96%B6%20Watch%20the%20demo-YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch the 20-second demo on YouTube" height="38"></a>
-
-<sub>The 3D scene above is drawn by the studio's own renderer (<code>src/rbco_studio/web/scene.js</code>) from the built-in Agent mesh run: seed 8, 12 steps, Budget-aware policy. The 23.3% figure is a Monte Carlo estimate over 1,024 trials, not a certified bound.</sub>
+<sub>▶ <b>Click the preview to play the 20-second demo.</b> The clip is stored in this repository and was drawn by the studio's own renderer (<code>src/rbco_studio/web/scene.js</code>) from the built-in Agent mesh run: seed 8, 12 steps, Budget-aware policy. The 23.3% figure is a Monte Carlo estimate over 1,024 trials, not a certified bound.</sub>
 
 <br><br>
 
-[**Quick start**](#-quick-start) ·
-[**The model**](#2-model-summary) ·
-[**How it works**](#3-pipeline) ·
-[**Results**](#-results-service-v2-study) ·
-[**Studio**](#14-demo-gallery) ·
-[**Limitations**](#12-limitations) ·
-[**Docs**](#13-further-documentation)
+[Overview](#1-overview) ·
+[Quick start](#2-quick-start) ·
+[How it works](#3-how-it-works) ·
+[Results](#5-results) ·
+[Studio](#9-simulation-studio) ·
+[Limitations](#11-limitations) ·
+[Docs](#12-documentation)
 
 </div>
 
----
+<br>
 
-## ✨ At a glance
+## 1. Overview
 
 RBCO is the companion research codebase for **"Risk-Bounded Capability Reallocation for Stateful LLM-Agent Networks under Uncertain Compromise Propagation"** by Rameshwor Poudel and Sudip Dhungana (National College of Engineering, Tribhuvan University). It asks one narrow, checkable question:
 
@@ -94,15 +90,13 @@ The repository answers the risk question exactly and verifiably on small
 instances, and includes finite-candidate schedule search plus a receding-
 horizon controller prototype. The controller is not the PDF's MILP/cut
 algorithm and does not establish recursive feasibility; see
-[Limitations](#12-limitations).
+[Limitations](#11-limitations).
 
----
-
-## 🚀 Quick start
+## 2. Quick start
 
 <table>
 <tr>
-<th width="50%">🐳 Run the studio (Docker)</th>
+<th width="50%">🐳 Run the studio with Docker</th>
 <th width="50%">🐍 Install the library and CLI</th>
 </tr>
 <tr>
@@ -140,17 +134,16 @@ rbco serve --results experiments/results
 python -I -S scripts/reproduce_service.py
 ```
 
-See [reproduction](docs/development/SERVICE_REPRODUCTION.md) ·
-[protocol](docs/development/CONFIRMATORY_EXPERIMENT_PLAN.md) ·
-[measured outcomes](docs/development/CONFIRMATORY_RESULTS_SUMMARY.md) ·
-[negative results and sensitivity](docs/research/STATISTICAL_AND_ABLATION_ANALYSIS.md) ·
-[evaluation draft](docs/research/RBCO_MANUSCRIPT_DRAFT.md) ·
-[claims audit](docs/research/CLAIMS_AUDIT.md) ·
-[readiness review](docs/research/IEEE_TIFS_READINESS_REVIEW.md)
+| Read next | |
+|---|---|
+| [Reproduction guide](docs/development/SERVICE_REPRODUCTION.md) | Exact replay of the service study |
+| [Protocol](docs/development/CONFIRMATORY_EXPERIMENT_PLAN.md) · [Measured outcomes](docs/development/CONFIRMATORY_RESULTS_SUMMARY.md) | What was planned and what was measured |
+| [Negative results and sensitivity](docs/research/STATISTICAL_AND_ABLATION_ANALYSIS.md) | Paired tests, ablations and every negative finding |
+| [Evaluation draft](docs/research/RBCO_MANUSCRIPT_DRAFT.md) · [Claims audit](docs/research/CLAIMS_AUDIT.md) · [Readiness review](docs/research/IEEE_TIFS_READINESS_REVIEW.md) | Manuscript, claim checks and open gaps |
 
----
+## 3. How it works
 
-## 1. Motivation
+### Motivation
 
 An agent network is a capability graph with state. Compromise is not a
 one-shot event: it persists, it spreads along authorized attempts, and it
@@ -167,7 +160,7 @@ usually mishandled when such systems are reasoned about informally:
 
 RBCO makes both explicit and keeps every feasibility decision exact.
 
-## 2. Model summary
+### Model
 
 | Element | Definition |
 |---|---|
@@ -199,7 +192,7 @@ probability of the protected event under the tensor $p(d)$.
   floats; exactness is relative to those stored binary values
   (`Fraction.from_float`), which is stated wherever it matters.
 
-## 3. Pipeline
+### Pipeline
 
 ```mermaid
 flowchart LR
@@ -244,49 +237,6 @@ Set ───────────┘                                        
 
 </details>
 
-## 📊 Results: service-v2 study
-
-A frozen, pre-registered **synthetic** two-transition experiment: 800
-generated inputs per policy, common budget Γ = 1, risk threshold ρ = 1/5,
-churn weight λ = 1/40. Primary score Y = 1[R ≤ 0.20] (U − 0.025 C). Values
-below are copied from
-[`CONFIRMATORY_RESULTS_SUMMARY.md`](docs/development/CONFIRMATORY_RESULTS_SUMMARY.md)
-(generated by `scripts/service_summary.py`).
-
-| Policy | Inputs | Met threshold | Mean worst-case risk | Mean reward U | Mean changes C | **Mean net score Y** | Stress failures |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| static | 800 | 550 | 0.1637 | 0.5805 | 0.935 | 0.3851 | 252 |
-| degree-hardening | 800 | 626 | 0.1108 | 0.5763 | 1.475 | 0.4219 | 181 |
-| nominal | 800 | 697 | 0.0590 | 0.7781 | 2.533 | 0.6184 | 166 |
-| sample-cvar | 800 | 741 | 0.0338 | 0.7704 | 2.533 | 0.6504 | 126 |
-| fixed-robust | 800 | 739 | 0.0380 | 0.6525 | 1.413 | 0.5729 | 62 |
-| greedy | 800 | 791 | 0.0169 | 0.7565 | 2.653 | 0.6852 | 98 |
-| **robust** | 800 | **800** | **0.0111** | 0.7574 | 2.570 | **0.6931** | 70 |
-
-**What this shows, and what it does not.** Allowing the capability owner to
-change raised the mean feasible net score from **0.572875 to 0.693125**, at
-the cost of more changes (**1.4125 → 2.5700**). Because the robust candidate
-set contains the fixed set, that direction is structural; the size and the
-operational cost are the outcomes of interest. A one-pass greedy repair chose
-the same pair in 733 of 800 cases, and 70 robust schedules exceeded the
-threshold under an out-of-set probability shift. No deployed agents or
-external workflows were measured.
-
-<table>
-<tr>
-<td width="50%"><img src="reports/service/assets/F1-budget.svg" alt="Threshold failures under specified and shifted probabilities, per policy"></td>
-<td width="50%"><img src="reports/service/assets/F2-paired.svg" alt="Feasible net service: dynamic minus fixed robust, by graph, size and foothold"></td>
-</tr>
-<tr>
-<td align="center"><sub><b>F1</b> · Threshold failures under specified and shifted probabilities</sub></td>
-<td align="center"><sub><b>F2</b> · Paired difference, dynamic minus fixed robust</sub></td>
-</tr>
-</table>
-
-Full tables (including the eight secondary variants), paired sign tests with
-Holm correction and every negative finding are in
-[`STATISTICAL_AND_ABLATION_ANALYSIS.md`](docs/research/STATISTICAL_AND_ABLATION_ANALYSIS.md).
-
 ## 4. Repository structure
 
 ```
@@ -326,18 +276,55 @@ docs/development/     milestone ledger, environment, scalability analysis
 The interactive studio lives in `src/rbco_studio/` (local server, simulation
 engine, controller bridge and the `web/` front end with the 3D renderer).
 
-## 5. Installation
+## 5. Results
+
+**Service-v2 study.** A frozen, pre-registered **synthetic** two-transition
+experiment: 800 generated inputs per policy, common budget Γ = 1, risk
+threshold ρ = 1/5, churn weight λ = 1/40. Primary score
+Y = 1[R ≤ 0.20] (U − 0.025 C). Values below are copied from
+[`CONFIRMATORY_RESULTS_SUMMARY.md`](docs/development/CONFIRMATORY_RESULTS_SUMMARY.md)
+(generated by `scripts/service_summary.py`).
+
+| Policy | Inputs | Met threshold | Mean worst-case risk | Mean reward U | Mean changes C | **Mean net score Y** | Stress failures |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| static | 800 | 550 | 0.1637 | 0.5805 | 0.935 | 0.3851 | 252 |
+| degree-hardening | 800 | 626 | 0.1108 | 0.5763 | 1.475 | 0.4219 | 181 |
+| nominal | 800 | 697 | 0.0590 | 0.7781 | 2.533 | 0.6184 | 166 |
+| sample-cvar | 800 | 741 | 0.0338 | 0.7704 | 2.533 | 0.6504 | 126 |
+| fixed-robust | 800 | 739 | 0.0380 | 0.6525 | 1.413 | 0.5729 | 62 |
+| greedy | 800 | 791 | 0.0169 | 0.7565 | 2.653 | 0.6852 | 98 |
+| **robust** | 800 | **800** | **0.0111** | 0.7574 | 2.570 | **0.6931** | 70 |
+
+> [!NOTE]
+> **What this shows, and what it does not.** Allowing the capability owner to
+> change raised the mean feasible net score from **0.572875 to 0.693125**, at
+> the cost of more changes (**1.4125 → 2.5700**). Because the robust candidate
+> set contains the fixed set, that direction is structural; the size and the
+> operational cost are the outcomes of interest. A one-pass greedy repair chose
+> the same pair in 733 of 800 cases, and 70 robust schedules exceeded the
+> threshold under an out-of-set probability shift. No deployed agents or
+> external workflows were measured.
+
+<table>
+<tr>
+<td width="50%"><img src="reports/service/assets/F1-budget.svg" alt="Threshold failures under specified and shifted probabilities, per policy"></td>
+<td width="50%"><img src="reports/service/assets/F2-paired.svg" alt="Feasible net service: dynamic minus fixed robust, by graph, size and foothold"></td>
+</tr>
+<tr>
+<td align="center"><sub><b>F1</b> · Threshold failures under specified and shifted probabilities</sub></td>
+<td align="center"><sub><b>F2</b> · Paired difference, dynamic minus fixed robust</sub></td>
+</tr>
+</table>
+
+Full tables (including the eight secondary variants), paired sign tests with
+Holm correction and every negative finding are in
+[`STATISTICAL_AND_ABLATION_ANALYSIS.md`](docs/research/STATISTICAL_AND_ABLATION_ANALYSIS.md).
+
+## 6. Command-line usage
 
 The library has one runtime dependency (NumPy 2.x, pinned in
-[`pyproject.toml`](pyproject.toml)) and installs the `rbco` command:
-
-```bash
-python -m venv .venv
-.venv/Scripts/python -m pip install -e .        # Windows
-# .venv/bin/python -m pip install -e .          # POSIX
-```
-
-## 6. Command-line runs, reports, and assets
+[`pyproject.toml`](pyproject.toml)) and installs the `rbco` command
+(see [Quick start](#2-quick-start)).
 
 `rbco run --config` reads a strict JSON grid. `families` and `seeds` are
 required; `family_parameters`, `absolute_tolerance` (a rational string), and
@@ -386,7 +373,7 @@ inputs return exit code 2 and do not produce empty reports, assets, or bundles.
 
 </details>
 
-<details open>
+<details>
 <summary><b>Controller runs and replayable event logs</b></summary>
 
 The controller library stores the graph, exact risk fractions, applied grants,
@@ -408,6 +395,9 @@ confirmatory experiment matrix.
 
 </details>
 
+<details>
+<summary><b>Local studio server</b></summary>
+
 Start the local studio with `rbco serve --results experiments/results`.
 Run history lists saved simulations and verified controller events. The
 read-only Command Center is still available at `/classic`. The server
@@ -415,7 +405,9 @@ binds to loopback by default. A version-pinned Docker Compose setup is
 documented in [`docs/development/deployment.md`](docs/development/deployment.md);
 its host port is also restricted to loopback.
 
-## 7. Tests
+</details>
+
+## 7. Tests and benchmarks
 
 ```bash
 .venv/Scripts/python -m unittest discover -s tests
@@ -432,8 +424,6 @@ establish agreement on those cases; they are not proofs for arbitrary inputs.
 See [`docs/research/evidence_classification.md`](docs/research/evidence_classification.md)
 for the evidence levels used throughout.
 
-## 8. Benchmarks
-
 ```bash
 .venv/Scripts/python scripts/benchmark_robust_optimizer.py --quick
 .venv/Scripts/python scripts/benchmark_robust_optimizer.py                 # all cases
@@ -441,13 +431,13 @@ for the evidence levels used throughout.
 .venv/Scripts/python scripts/benchmark_robust_optimizer.py --measure-memory
 ```
 
-Output is CSV with `#` provenance lines and a `# summary` block. Each case
-checks its certificate against a closed-form optimum before printing, so a
-broken bound cannot be reported as a measurement. Every number in
-[`optimizer_scalability_analysis.md`](docs/development/optimizer_scalability_analysis.md)
+Benchmark output is CSV with `#` provenance lines and a `# summary` block.
+Each case checks its certificate against a closed-form optimum before
+printing, so a broken bound cannot be reported as a measurement. Every number
+in [`optimizer_scalability_analysis.md`](docs/development/optimizer_scalability_analysis.md)
 came from a stated command on a stated environment.
 
-## 9. Verification layers
+## 8. Verification and errors
 
 | Layer | Module | Question answered |
 |---|---|---|
@@ -459,14 +449,91 @@ came from a stated command on a stated environment.
 These are deliberately independent: none of them is a wrapper around the
 optimizer's own conclusions.
 
-## 10. Error model
+**Error model**
 
-- `TypeError`: wrong type (including `bool` where an `int` is required).
-- `ValueError`: right type, invalid value or infeasible model.
-- `CertificateVerificationLimitError`: the check did not finish. This is
-  **not** a verdict on the certificate.
+| Error | Meaning |
+|---|---|
+| `TypeError` | Wrong type (including `bool` where an `int` is required) |
+| `ValueError` | Right type, invalid value or infeasible model |
+| `CertificateVerificationLimitError` | The check did not finish. This is **not** a verdict on the certificate |
 
-## 11. Reproduction
+## 9. Simulation Studio
+
+<table>
+<tr>
+<td width="62%" valign="top">
+
+![RBCO Studio at step five, with the network, playback timeline, setup, event log and vault risk](reports/verification/studio.png)
+
+<sub>Actual Chromium capture of the built-in seed 8 simulation. Red nodes show
+one replay at step 5. The 23.3% estimate is for the **full 12 steps** across
+1,024 evaluation trials, not a certified bound.</sub>
+
+</td>
+<td width="38%" valign="top">
+
+**Open it.** Run the Docker command from [Quick start](#2-quick-start), then
+open [http://localhost:8765/](http://localhost:8765/) on the same computer.
+**Agent mesh** loads by default. To return to it, choose **Simulation setup →
+Network preset → Agent mesh** and click **Run simulation**.
+
+If the page doesn't open or you see the old dashboard, start Docker Desktop,
+run the command again from the updated RBCO folder and reload the page.
+
+| Key | Action |
+|---|---|
+| <kbd>Space</kbd> | Play / pause |
+| <kbd>←</kbd> <kbd>→</kbd> | Step backward / forward |
+| <kbd>C</kbd> | Cinematic orbit |
+| <kbd>F</kbd> | Fullscreen |
+
+</td>
+</tr>
+</table>
+
+<details>
+<summary><b>🎬 How to demonstrate it to an audience</b></summary>
+
+1. Open the **Agent mesh** simulation. Click an empty part of the network view so the keyboard shortcuts work.
+2. Press **F** for fullscreen.
+3. Press **C** to activate cinematic camera rotation.
+4. Press **Space** to start propagation playback.
+5. Point out the red compromised nodes. Press **F** again to leave fullscreen, then scrub the timeline to show how the step risk in **Event log** changes. The **Risk monitor** headline shows the full-horizon estimate.
+6. Reduce **Risk budget** under **Simulation setup** and click **Run simulation** again.
+7. Open **Network editor** and modify the topology. For example, use **Edit links** to add a directed link, then click **Run simulation**.
+8. Open **Experiments** and click **Start comparison** to compare mean risk and active grants across the three allocation policies.
+
+Once the studio is running, you can demonstrate the engine without entering additional terminal commands.
+
+</details>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Command Center · mesh replay**
+
+![RBCO Command Center showing the mesh network, capability grants, risk timeline and evidence at step two](reports/verification/mesh.png)
+
+<sub>Actual browser capture of `mesh`, scenario seed 9. This is a stored synthetic
+controller trajectory, not an observed security incident.</sub>
+
+</td>
+<td width="50%" valign="top">
+
+**Command Center · chain replay**
+
+![RBCO Command Center showing the fourth step of the chain simulation and its decision record](reports/verification/chain.png)
+
+<sub>Actual browser capture of `chain`, scenario seed 7. Run the
+[Docker demo](docs/development/deployment.md) and open
+**http://localhost:8765** on the same computer.</sub>
+
+</td>
+</tr>
+</table>
+
+## 10. Reproduction
 
 Exact commands, environment, and test counts are recorded in
 [`docs/development/RBCO_60_MILESTONE_PROGRESS.md`](docs/development/RBCO_60_MILESTONE_PROGRESS.md),
@@ -476,7 +543,7 @@ The project was built one verified milestone per commit (`RBCO-NNN`), with
 the ledger in [`RBCO_90_MILESTONE_LEDGER.json`](docs/development/RBCO_90_MILESTONE_LEDGER.json)
 and a hand-off summary in [`HANDOFF.md`](HANDOFF.md).
 
-## 12. Limitations
+## 11. Limitations
 
 > [!IMPORTANT]
 > RBCO is a reproducible **small-instance research artifact**. The current
@@ -504,7 +571,7 @@ and a hand-off summary in [`HANDOFF.md`](HANDOFF.md).
 - **Single-machine timings.** Performance numbers are wall clock on one
   desktop, one run per case, with no CPU isolation.
 
-## 13. Further documentation
+## 12. Documentation
 
 | Document | Content |
 |---|---|
@@ -520,82 +587,15 @@ and a hand-off summary in [`HANDOFF.md`](HANDOFF.md).
 | [`optimizer_scalability_analysis.md`](docs/development/optimizer_scalability_analysis.md) | Measured optimizer behaviour |
 | [`target_diagrams/`](docs/reference/target_diagrams) | Original design-brief diagrams (target state, not all implemented) |
 
-## 14. Demo gallery
-
-### 🛰️ Simulation Studio · Agent mesh
-
-**[Open Simulation Studio](http://localhost:8765/)** on the computer running
-RBCO. **Agent mesh** loads by default. To return to it, choose **Simulation
-setup → Network preset → Agent mesh** and click **Run simulation**.
-The screenshot below is a preview, not the interactive app.
-
-If the page doesn't open or you see the old dashboard, start Docker Desktop
-and run `docker compose up --build --wait -d` from the updated RBCO folder.
-Then reload [http://localhost:8765/](http://localhost:8765/).
-
-![RBCO Studio at step five, with the network, playback timeline, setup, event log and vault risk](reports/verification/studio.png)
-
-Actual Chromium capture of the built-in seed 8 simulation. Red nodes show
-one replay at step 5. The 23.3% estimate is for the **full 12 steps** across
-1,024 evaluation trials, not a certified bound.
-
-<details open>
-<summary><b>🎬 How to demonstrate it to an audience</b></summary>
-
-1. Open the **Agent mesh** simulation. Click an empty part of the network view so the keyboard shortcuts work.
-2. Press **F** for fullscreen.
-3. Press **C** to activate cinematic camera rotation.
-4. Press **Space** to start propagation playback.
-5. Point out the red compromised nodes. Press **F** again to leave fullscreen, then scrub the timeline to show how the step risk in **Event log** changes. The **Risk monitor** headline shows the full-horizon estimate.
-6. Reduce **Risk budget** under **Simulation setup** and click **Run simulation** again.
-7. Open **Network editor** and modify the topology. For example, use **Edit links** to add a directed link, then click **Run simulation**.
-8. Open **Experiments** and click **Start comparison** to compare mean risk and active grants across the three allocation policies.
-
-Once the studio is running, you can demonstrate the engine without entering additional terminal commands.
-
-| Key | Action |
-|---|---|
-| <kbd>Space</kbd> | Play / pause |
-| <kbd>←</kbd> <kbd>→</kbd> | Step backward / forward |
-| <kbd>C</kbd> | Cinematic orbit |
-| <kbd>F</kbd> | Fullscreen |
-
-</details>
-
-<table>
-<tr>
-<td width="50%" valign="top">
-
-### Command Center · mesh replay
-
-![RBCO Command Center showing the mesh network, capability grants, risk timeline and evidence at step two](reports/verification/mesh.png)
-
-Actual browser capture of `mesh`, scenario seed 9. This is a stored synthetic
-controller trajectory, not an observed security incident.
-
-</td>
-<td width="50%" valign="top">
-
-### Command Center · chain replay
-
-![RBCO Command Center showing the fourth step of the chain simulation and its decision record](reports/verification/chain.png)
-
-Actual browser capture of `chain`, scenario seed 7. Run the [Docker demo](docs/development/deployment.md)
-and open **http://localhost:8765** on the same computer.
-
-</td>
-</tr>
-</table>
-
----
-
-## 👥 Authors
+## 13. Authors
 
 | | |
 |---|---|
 | **Rameshwor Poudel** | [@Rameshwor34](https://github.com/Rameshwor34) · National College of Engineering, Tribhuvan University |
 | **Sudip Dhungana** | National College of Engineering, Tribhuvan University |
 
+<br>
+
 <div align="center">
-<sub>Built milestone by milestone, one verified <code>RBCO-NNN</code> commit at a time. Synthetic results only; read the <a href="#12-limitations">limitations</a> before citing a number.</sub>
+<sub>Built milestone by milestone, one verified <code>RBCO-NNN</code> commit at a time. Synthetic results only; read the <a href="#11-limitations">limitations</a> before citing a number.</sub>
 </div>
