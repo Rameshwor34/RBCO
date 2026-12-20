@@ -1,0 +1,39 @@
+{
+  "schema": "rbco-service-v3-exposure-r1",
+  "sizes": {
+    "exposure": [4]
+  },
+  "footholds": ["random", "degree"],
+  "first_seed": 3000,
+  "seed_count": 50,
+  "methods": [
+    "static",
+    "degree-hardening",
+    "nominal",
+    "sample-cvar",
+    "fixed-robust",
+    "greedy",
+    "robust",
+    "no-churn",
+    "high-churn",
+    "half-gamma",
+    "box",
+    "tight",
+    "loose",
+    "no-fallback",
+    "replan",
+    "constant-reward"
+  ],
+  "horizon": 2,
+  "grants_per_step": 1,
+  "rho": "1/5",
+  "gamma": "1",
+  "lambda": "1/40",
+  "mc_trials": 512,
+  "cvar_scenarios": 40,
+  "cvar_alpha": 0.9,
+  "primary": "exposure workload distribution: feasible/infeasible/uncertified over all cells, not filtered by proposed method",
+  "interval": "paired t nominal 95% and bounded Hoeffding 95%",
+  "family": "200 two-sided exact conditional sign tests; Holm 0.05",
+  "protocol": "docs/development/CONFIRMATORY_EXPERIMENT_PLAN.md"
+}

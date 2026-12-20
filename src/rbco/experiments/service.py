@@ -43,8 +43,23 @@ def tasks(n, seed):
     return Service(tuple(rows), rng.randrange(n))
 
 
+def exposure_tasks(n, seed, foothold):
+    """Force the only feasible high-utility pair to go through the foothold.
+
+    One required grant reaches the compromised foothold; the second must then
+    reach the designated next agent before any other move is allowed. This
+    makes exposure to the foothold edge mandatory for that seed, while older
+    seeds keep the original proxy workload as a labelled control.
+    """
+    nxt = (foothold + 1) % n
+    values = [[-1] * n for _ in range(2)]
+    values[0][foothold] = 5
+    values[1][nxt] = 5
+    return Service(tuple(map(tuple, values)), foothold)
+
+
 def instance(family, n, seed, attacker):
-    if family not in ('erdos-renyi', 'barabasi-albert', 'watts-strogatz', 'stochastic-block'):
+    if family not in ('erdos-renyi', 'barabasi-albert', 'watts-strogatz', 'stochastic-block', 'exposure'):
         raise ValueError('Not a two-service graph')
     scenario = build_scenario(family, seed, nodes=n)
     u = scenario.uncertainty
@@ -67,7 +82,11 @@ def instance(family, n, seed, attacker):
         foothold = random.Random(f'foothold:{seed}:{n}').randrange(n)
     else:
         raise ValueError('Unknown foothold rule')
-    return tasks(n, seed), edges, tuple(degree), foothold
+    if family == 'exposure' and seed % 2 == 0:
+        service = exposure_tasks(n, seed, foothold)
+    else:
+        service = tasks(n, seed)
+    return service, edges, tuple(degree), foothold
 
 
 def path(edges, n, foothold, pair):

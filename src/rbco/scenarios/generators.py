@@ -774,11 +774,35 @@ def mesh_scenario(
     )
 
 
+def exposure_scenario(
+    *,
+    nodes: int = 4,
+    seed: int = 0,
+) -> Scenario:
+    """A star/mesh around one centre with a compulsory risky second grant.
+
+    Every agent can reach every other agent in the first transition and the
+    vault in the second, so any grant path is a candidate exposure path.
+    ``service.exposure_tasks`` can make one mandatory grant start at the
+    foothold for some seeds.
+    """
+
+    agents = _validate_positive("nodes", nodes, 2)
+    seed = _validate_positive("seed", seed, 0)
+    return _build(
+        "exposure",
+        seed,
+        {"nodes": agents},
+        _mesh_shape(agents, 2),
+    )
+
+
 SCENARIO_BUILDERS = {
     "chain": chain_scenario,
     "fanout": fanout_scenario,
     "layered": layered_scenario,
     "mesh": mesh_scenario,
+    "exposure": exposure_scenario,
     "erdos-renyi": erdos_renyi_scenario,
     "barabasi-albert": barabasi_albert_scenario,
     "watts-strogatz": watts_strogatz_scenario,
@@ -817,6 +841,7 @@ def default_scenarios() -> tuple[Scenario, ...]:
         fanout_scenario(),
         layered_scenario(),
         mesh_scenario(),
+        exposure_scenario(),
         erdos_renyi_scenario(),
         barabasi_albert_scenario(),
         watts_strogatz_scenario(),
