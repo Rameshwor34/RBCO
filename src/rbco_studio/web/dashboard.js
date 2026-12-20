@@ -1,25 +1,9 @@
 // Mission control: every number on this page passes through tile()/num(),
 // which refuse to render a value without one of the five evidence classes.
 import {icon} from './icons.js';
+import {EVIDENCE, badge, num, tile, pct, sci, esc} from './evidence.js';
+export {EVIDENCE, badge, num, tile, pct, sci, esc};
 
-export const EVIDENCE={
-  certificate:['Certificate','Exact rational result from the research engine; the certificate passed the independent audits shown beside it.'],
-  bound:['Bound','Sound analytical interval. Valid, but not certified optimal (for example a resource limit stopped the search).'],
-  estimate:['Estimate','Monte Carlo simulation estimate with sampling error. Never a guarantee.'],
-  observed:['Observed','Measured on this machine or copied from a published table. Not a model output.'],
-  assumption:['Assumption','A modelling input chosen by the user or the scenario, not derived from data.'],
-};
-const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-export function badge(cls,source=''){
-  if(!EVIDENCE[cls])throw Error('Unknown evidence class '+cls);
-  return `<abbr class="ev ev-${cls}" tabindex="0" title="${esc(EVIDENCE[cls][1]+(source?' Source: '+source:''))}">${EVIDENCE[cls][0]}</abbr>`;
-}
-export function num(value,cls,source){return `<span class="numv">${esc(value)}</span>${badge(cls,source)}`}
-function tile(label,value,cls,source,sub=''){
-  return `<div class="kpi"><span class="kl">${esc(label)}</span><strong>${esc(value)}</strong>${badge(cls,source)}${sub?`<small>${sub}</small>`:''}</div>`;
-}
-const pct=(x,d=2)=>x==null?'NA':(100*x).toFixed(d)+'%';
-const sci=x=>x==null?'NA':x===0?'0':x<1e-3?x.toExponential(2):x.toFixed(5);
 
 export function mountDashboard({root,request,scenario,stats,toast,bench}){
   let limits,study,cal,timer,fpsHist=[],lastCert=null,lastBench=null;
@@ -70,7 +54,7 @@ export function mountDashboard({root,request,scenario,stats,toast,bench}){
   }
   function witness(c){
     if(!c.witness.length)return '';
-    const rows=c.witness.map(w=>{const d=w.d.value;return `<div class="wrow"><span>${esc(w.source)} → ${esc(w.target)} <em>t=${w.t}</em></span><i style="--w:${(d*100).toFixed(1)}%"></i><b>${d.toFixed(3)}</b></div>`}).join('');
+    const rows=c.witness.map(w=>{const d=w.d.value;return `<div class="wrow"><span>${esc(w.source)} → ${esc(w.target)} <em>t=${w.t}</em></span><i style="--w:${(d*100).toFixed(1)}%"></i><b>${num(d.toFixed(3),c.evidence==='exact-certificate'?'certificate':'bound','worst-case deviation')}</b></div>`}).join('');
     return `<h3>Worst-case deviation d* ${badge(c.evidence==='exact-certificate'?'certificate':'bound','certificate witness')}</h3><div class="witness">${rows}</div>`;
   }
   function renderCert(c){

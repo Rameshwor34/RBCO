@@ -13,9 +13,9 @@
 <div class="vertical"><button id="plus" title="Zoom in"><i data-icon="plus"></i></button><button id="minus" title="Zoom out"><i data-icon="minus"></i></button><button id="reset" title="Reset camera"><i data-icon="focus"></i></button><button id="orbit" title="Cinematic orbit (C)"><i data-icon="movie"></i></button></div>
 <div class="legend"><span><b></b>Healthy</span><span><b class="red"></b>Compromised</span><span><b class="purple"></b>Protected</span></div>
 <div id="hover" hidden></div><div id="guide" hidden></div></div>
-<div id="transport"><div class="playBtns"><button id="back" title="Previous step"><i data-icon="prev"></i></button><button id="play" title="Play / pause (Space)"><i data-icon="play"></i></button><button id="forward" title="Next step"><i data-icon="next"></i></button></div><div id="scrubber"><input type="range" min="0" max="12" value="5" id="time" aria-label="Simulation step"><div id="ticks"></div></div><div class="timeLabel">Step <strong id="at">–</strong> / <span id="end">–</span></div><select id="speed" aria-label="Playback speed"><option>0.5×</option><option selected>1×</option><option>2×</option><option>4×</option></select></div>
+<div id="transport"><div class="playBtns"><button id="back" title="Previous step"><i data-icon="prev"></i></button><button id="play" title="Play / pause (Space)"><i data-icon="play"></i></button><button id="forward" title="Next step"><i data-icon="next"></i></button></div><div id="scrubber"><input type="range" min="0" max="12" value="5" id="time" aria-label="Simulation step"><div id="ticks"></div></div><div class="timeLabel">Step <strong id="at" data-num="1">–</strong> / <span id="end" data-num="1">–</span> <span id="stepEvidence"></span></div><select id="speed" aria-label="Playback speed"><option>0.5×</option><option selected>1×</option><option>2×</option><option>4×</option></select></div>
 </div>
-<section class="card activity"><div class="title"><h2><i data-icon="terminal"></i>Event log</h2><div class="group"><button id="filter" title="Filter log"><i data-icon="filter"></i><span>All events</span></button><button id="save" title="Download run JSON"><i data-icon="download"></i></button></div></div><div id="log"></div></section>
+<section class="card activity"><div class="title"><h2><i data-icon="terminal"></i>Event log</h2><div class="group"><span id="logEvidence"></span><button id="filter" title="Filter log"><i data-icon="filter"></i><span>All events</span></button><button id="save" title="Download run JSON"><i data-icon="download"></i></button></div></div><div id="log"></div></section>
 </section>
 <aside><section class="card setup"><div class="title"><h2><i data-icon="sliders"></i>Simulation setup</h2><button id="defaults" title="Reset setup"><i data-icon="undo"></i></button></div>
 <form id="setup"><label>Network preset<select id="preset"></select></label><label>Allocation policy<select id="policy"><option>Budget-aware</option><option>Open grants</option><option>Minimum grants</option></select></label>
@@ -23,7 +23,7 @@
 <label><span class="line">Risk budget <output id="budgetText"></output></span><input id="budget" type="range" min="1" max="100" aria-label="Risk budget"></label>
 <button class="primary" id="run"><i data-icon="play"></i>Run simulation</button><button type="button" class="secondary" id="certify"><i data-icon="focus"></i>Certify worst case</button></form></section>
 <section class="card monitor"><div class="title"><h2><i data-icon="pulse"></i>Risk monitor</h2><button id="details" title="Risk evidence and run details"><i data-icon="info"></i></button></div>
-<div class="reading"><strong id="estimate">—</strong><span id="verdict"></span><span id="estBadge"></span></div><div class="sub">Estimated vault risk · full horizon</div><div id="plot"></div>
+<div class="reading"><strong id="estimate" data-num="1">—</strong><span id="estBadge"></span><span id="verdict"></span></div><div class="sub">Estimated vault risk · full horizon</div><div id="plot"></div>
 <div id="metrics"></div></section></aside>
 </main>
 <section id="dash" class="dash" hidden aria-label="Mission control dashboard"></section>
