@@ -141,6 +141,22 @@ const assert = require('node:assert/strict');
     assert.ok(browserStudy.includes('Cell rows') && browserStudy.includes('Paired differences') && browserStudy.includes('Figures and tables'), browserStudy.slice(0,400));
     assert.ok(browserStudy.includes('negative'), browserStudy.slice(0,400));
     assert.equal(await page.locator('#browserOut tbody').first().locator('tr').count(),16);
+    // U5 provenance and U7 live job stream in the studio.
+    await click('[data-page=sim]');
+    await click('#run');
+    await page.waitForFunction(()=>document.querySelector('#estimate')?.textContent!=='—',null,{timeout:20000});
+    await click('#details');
+    await page.waitForFunction(()=>document.querySelector('#modal')?.textContent.includes('Config SHA-256'),null,{timeout:20000});
+    const provenance = await page.locator('#modal').textContent();
+    assert.ok(provenance.includes('Download provenance bundle') && provenance.includes('Reproduction:') && provenance.includes('Seeds'), provenance.slice(0,500));
+    await click('#close');
+    await click('[data-page=experiments]');
+    await page.waitForSelector('#jobRun',{timeout:20000});
+    await click('#jobRun');
+    await page.waitForFunction(()=>document.querySelector('#jobStatus')?.textContent.includes('Finished'),null,{timeout:30000});
+    const job = await page.locator('#jobStatus').textContent();
+    assert.ok(job.includes('Open') && (await page.locator('#jobStatus a[href^="/studio/runs/"]').count())>=1, job.slice(0,500));
+    await click('#close');
     await page.waitForFunction(()=>document.querySelectorAll('#studyOut .numv').length>20 && document.querySelectorAll('#calOut circle').length===28,null,{timeout:10000});
     await badgedIn('document');
     // Every rendered number must carry an evidence badge.

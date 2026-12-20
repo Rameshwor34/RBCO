@@ -268,10 +268,40 @@ $('setup').onsubmit=async e=> {
   }
 };
 
-function details() {
+async function details() {
   if(run.controller)return controllerDetails();
-  showModal('Risk evidence',`<h3>${esc(run.config.name)} · ${esc(run.config.policy)}</h3><p>Monte Carlo estimate, not a certificate. The graph shows cumulative vault compromise over ${num(String(run.trials),'estimate','independent evaluation trajectories')} trajectories. The red nodes belong to one separate seeded replay.</p><p>Full-horizon risk: ${num(`${run.frames.at(-1).hits} / ${run.trials} · ${pct(run.frames.at(-1).hits/run.trials)}`,'estimate','point estimate from the evaluation draws')}. Pointwise 95% Hoeffding half-width: ${num('±'+pct(run.half_width,2),'estimate','sampling error bound, not a guarantee')}. Thresholds apply to point estimates only.</p><p>Budget-aware removes the highest probability redundant links until the 128-draw pilot meets the budget or one incoming grant per served node remains. Minimum grants continues to this minimum. Open grants keeps every link.</p><p>Scenario inputs: seed ${num(String(run.config.seed),'assumption','user-selected scenario seed')} · ${num(String(run.config.steps),'assumption','scenario horizon')} steps · ${num(`${run.config.budget}%`,'assumption','user-selected risk budget')} budget · NumPy ${num(esc(run.numpy),'observed','installed numerical library')}</p><p>Revision ${num(run.revision,'observed','simulation revision')}<br>Run SHA-256 ${num(run.id||'Built-in demo · run to save','observed','archive digest or unsaved run')}</p><button class="primary" id="json">Export evidence</button>`);
+  let provenance='';
+  if(run.id) {
+    try {
+      const p=await request('/studio/provenance/'+run.id);
+      provenance=`<p>Revision ${num(p.revision,'observed','simulation revision')} · Run SHA-256 ${num(p.run_sha256,'observed','archive id')} · Config SHA-256 ${num(p.config_sha256,'observed','canonical config digest')}</p><p>Seeds ${num(p.seeds.join(', '),'assumption','scenario seeds')} · NumPy ${num(p.numpy,'observed','installed numerical library')} · Python ${num(p.python,'observed','interpreter')}</p><p>Reproduction: <code>${esc(p.reproduction.command)}</code></p>`;
+    } catch(e) { provenance=`<p class="error" role="alert">${esc(e.message)}</p>`; }
+  } else {
+    provenance=`<p>This run is not stored yet. Save it to history to obtain a provenance bundle and reproduction command.</p>`;
+  }
+  const bundle=run.id?`<a class="button" id="bundle" href="/studio/export/${run.id}" download>Download provenance bundle</a> <button id="verifyBundle">Verify bundle</button><div id="verifyOut" role="status"></div>`:'';
+  showModal('Risk evidence',`<h3>${esc(run.config.name)} · ${esc(run.config.policy)}</h3><p>Monte Carlo estimate, not a certificate. The graph shows cumulative vault compromise over ${num(String(run.trials),'estimate','independent evaluation trajectories')} trajectories. The red nodes belong to one separate seeded replay.</p><p>Full-horizon risk: ${num(`${run.frames.at(-1).hits} / ${run.trials} · ${pct(run.frames.at(-1).hits/run.trials)}`,'estimate','point estimate from the evaluation draws')}. Pointwise 95% Hoeffding half-width: ${num('±'+pct(run.half_width,2),'estimate','sampling error bound, not a guarantee')}. Thresholds apply to point estimates only.</p><p>Budget-aware removes the highest probability redundant links until the 128-draw pilot meets the budget or one incoming grant per served node remains. Minimum grants continues to this minimum. Open grants keeps every link.</p><p>Scenario inputs: seed ${num(String(run.config.seed),'assumption','user-selected scenario seed')} · ${num(String(run.config.steps),'assumption','scenario horizon')} steps · ${num(`${run.config.budget}%`,'assumption','user-selected risk budget')} budget · NumPy ${num(esc(run.numpy),'observed','installed numerical library')}</p>${provenance}<div class="actions"><button class="primary" id="json">Export evidence</button>${bundle}</div>`);
   $('json').onclick=()=>$('save').click()
+  if(run.id) {
+    $('verifyBundle').onclick=async()=> {
+      try {
+        const blob=await (await fetch('/studio/export/'+run.id)).blob();
+        const reply=await fetch('/studio/export/'+run.id+'/verify',{method:'POST',headers:{'Content-Type':'application/zip','X-Studio-Token':token},body:blob});
+        const out=await reply.json();
+        $('verifyOut').textContent=out.ok?'Bundle verified':'Verification failed: '+(out.error||'unknown error');
+      } catch(e) { $('verifyOut').textContent=e.message; }
+    };
+  } else {
+    $('json').textContent='Save to history';
+    $('json').onclick=async()=> {
+      try {
+        const saved=await request('/studio/run',run.config);
+        run=saved;
+        $('modal').close();
+        details();
+      } catch(e) { toast(e.message); }
+    };
+  }
 }
 $('details').onclick=details;
 $('help').onclick=()=>showModal('Simulation guide',`<h3>Explore the network</h3><p>Drag to orbit, scroll to zoom and click a node to inspect it. The camera button starts cinematic orbit. Solid arrows are active grants, dashed links are withheld. Red routes are recorded attempts, not necessarily successful. Glowing pulses repeat those attempts during playback.</p><p>Space · play / pause &nbsp; ← → · step &nbsp; C · orbit &nbsp; F · fullscreen</p><h3>Build and compare</h3><p>Open Network editor to move nodes in 2D, change roles, set a foothold, or connect nodes. Run simulation to evaluate your draft. Experiments compares policies with the same seed streams.</p><p>This is an exploratory synthetic M1 simulator, separate from the frozen study. Use the risk information button for assumptions. Saved CLI controller runs are available in <a href="/classic" target="_blank">Classic replay ↗</a>.</p>`);
@@ -432,10 +462,12 @@ function historyPage() {
 
 function experiments() {
   const c=settings();
-  showModal('Experiment studio',`<p>${esc(c.name)} · ${c.steps} steps · ${c.budget}% budget · first seed ${c.seed}</p><p>Compare all three policies using paired random streams. Each result uses 1,024 evaluation trials. Estimates are not certificates.</p><label>Number of consecutive seeds<select id="batch"><option>1</option><option>3</option><option>5</option><option>10</option></select></label><button class="primary" id="compare">Start comparison</button><div id="progress" aria-live="polite"></div><div id="results"></div><div id="export"></div>`);
+  showModal('Experiment studio',`<p>${esc(c.name)} · ${c.steps} steps · ${c.budget}% budget · first seed ${c.seed}</p><p>Compare all three policies using paired random streams. Each result uses 1,024 evaluation trials. Estimates are not certificates.</p><label>Number of consecutive seeds<select id="batch"><option>1</option><option>3</option><option>5</option><option>10</option></select></label><button class="primary" id="compare">Start comparison</button><button id="jobRun" class="secondary">Run server job (12 seeds)</button><button id="jobCancel" class="secondary" disabled>Cancel job</button><div id="progress" aria-live="polite"></div><div id="jobStatus" aria-live="polite"></div><div id="results"></div><div id="export"></div>`);
   let cancel=false;
   const button=$('compare'),box=$('results'),progress=$('progress'),out=$('export');
-  $('modal').addEventListener('close',()=>cancel=true,{once:true});
+  const jobButton=$('jobRun'),jobCancel=$('jobCancel'),jobStatus=$('jobStatus');
+  let jobId=null,jobTimer=null;
+  $('modal').addEventListener('close',()=>{cancel=true;if(jobTimer)clearInterval(jobTimer);},{once:true});
   button.onclick=async()=> {
     if(busy) {
       cancel=true;
@@ -474,6 +506,57 @@ function experiments() {
         out.firstChild.onclick=()=>download(rows,'rbco-experiments')
       }
     }
+  };
+  jobButton.onclick=async()=> {
+    if(jobId)return;
+    jobButton.disabled=true;
+    jobCancel.disabled=false;
+    jobStatus.textContent='Starting server job…';
+    try {
+      const job=await request('/studio/job',{config:c,count:12});
+      jobId=job.id;
+      const tick=async()=> {
+        try {
+          const current=await request('/studio/job/'+jobId);
+          if(current.status==='finished') {
+            jobStatus.innerHTML=`<p>Finished · ${num(current.run_ids.length,'observed','stored runs')}</p><div>${current.run_ids.map(id=>`<code>${esc(id.slice(0,16))}…</code> <a href="/studio/runs/${id}">Open</a>`).join(' ')}</div>`;
+          } else if(current.status==='cancelled') {
+            jobStatus.innerHTML=`<p>Cancelled after ${num(current.completed,'observed','completed runs')} of ${num(current.total,'observed','total runs')}</p>`;
+          } else if(current.status==='failed') {
+            jobStatus.innerHTML=`<p class="error" role="alert">${esc(current.error||'Job failed')}</p>`;
+          } else {
+            jobStatus.innerHTML=`<p>Running · ${num(current.completed,'observed','completed runs')} / ${num(current.total,'observed','total runs')} · ${num(Math.round(current.progress*100)+'%','observed','engine-reported progress')}</p><progress value="${current.completed}" max="${current.total}"></progress>`;
+          }
+          if(['finished','cancelled','failed'].includes(current.status)) {
+            jobButton.disabled=false;
+            jobCancel.disabled=true;
+            clearInterval(jobTimer);
+            jobTimer=null;
+          } else jobTimer=setInterval(tick,250);
+        }
+        catch(e) {
+          jobStatus.innerHTML=`<p class="error" role="alert">${esc(e.message)}</p>`;
+          jobButton.disabled=false;
+          jobCancel.disabled=true;
+          clearInterval(jobTimer);
+          jobTimer=null;
+        }
+      };
+      tick();
+    }
+    catch(e) {
+      jobStatus.innerHTML=`<p class="error" role="alert">${esc(e.message)}</p>`;
+      jobButton.disabled=false;
+    }
+  };
+  jobCancel.onclick=async()=> {
+    if(!jobId)return;
+    jobCancel.disabled=true;
+    try {
+      const current=await request('/studio/job/'+jobId+'/cancel',{});
+      jobStatus.textContent=`Cancel requested · ${current.completed}/${current.total} runs`;
+    }
+    catch(e) { jobStatus.textContent=e.message; jobCancel.disabled=false; }
   };
 }
 const dash=mountDashboard({root:$('dash'),request,toast,stats:()=>graph.stats(),bench:n=>graph.bench?.(n),scenario:()=>({cfg:settings(),run}),presets});
