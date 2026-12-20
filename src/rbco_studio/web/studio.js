@@ -476,7 +476,7 @@ function experiments() {
     }
   };
 }
-const dash=mountDashboard({root:$('dash'),request,toast,stats:()=>graph.stats(),bench:n=>graph.bench?.(n),scenario:()=>({cfg:settings(),run})});
+const dash=mountDashboard({root:$('dash'),request,toast,stats:()=>graph.stats(),bench:n=>graph.bench?.(n),scenario:()=>({cfg:settings(),run}),presets});
 function page(showDash) {
   $('dash').hidden=!showDash;
   document.querySelector('main').hidden=showDash;
@@ -519,6 +519,7 @@ window.addEventListener('keydown',e=> {
 });
 request('/studio/bootstrap').then(data=> {
   presets=data.presets;
+  dash.setPresets(presets);
   token=data.token;
   load(data.demo,5);
   $('online').textContent='Engine online';

@@ -9,7 +9,7 @@
   ],
   "return_code": 0,
   "source_commit": "2a2ebe222759",
-  "source_digest": "04f325c4f38d673e6e85a1cd3ffcc620ba41079ad8ff3f658ba9acdf1ba1407f",
+  "source_digest": "247bd98ad550ac3025f1e48e9b3fb5d8b553c55c892fe7a6051836785a987cb0",
   "test_status": "passed",
-  "tests_run": 1539
+  "tests_run": 1544
 }

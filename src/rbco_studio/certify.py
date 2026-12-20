@@ -238,3 +238,34 @@ def certify(body):
                 polynomial_sha256=robust_polynomial_sha256(polynomial),
                 certificate_sha256=certificate_sha256(certificate),
                 ms=round(elapsed, 3))
+
+
+def certificate_panel(body):
+    """Return a certificate-only view: certify, or refuse with the cap named.
+
+    ``/studio/certificate`` may return an analytical bound up to the exact
+    cap. This endpoint is the certificate gate: it refuses a certificate
+    above the branch-and-bound cap unless the result is an exact zero
+    (epsilon-optimal) proof, and it never substitutes a Monte Carlo estimate.
+    """
+    result = certify(body)
+    caps = result.get('caps') or {}
+    bnb = caps.get('bnb', DEFAULT_MAX_BNB_COORDINATES)
+    exact = caps.get('exact', DEFAULT_MAX_EXACT_COORDINATES)
+    coords = result.get('coordinates', 0)
+    if result.get('status') == 'refused':
+        return dict(result, panel='refused', certificate=False)
+    if coords > bnb and result.get('evidence') != 'exact-certificate':
+        return dict(result, panel='bound-only', certificate=False, status='refused',
+                    reason=(f'{coords} relevant edge-time coordinates exceed the branch-and-bound '
+                            f'certificate cap of {bnb}. The exact evaluator can return a bound up to '
+                            f'{exact}, but a bound is not a certificate. No Monte Carlo estimate '
+                            'is substituted.'))
+    audits = result.get('audits') or []
+    if result.get('evidence') != 'exact-certificate' or any(a.get('verdict') != 'pass' for a in audits):
+        return dict(result, panel='bound-only', certificate=False,
+                    status='bound' if result.get('evidence') == 'analytical-bound' else 'refused',
+                    reason=('The search did not produce a verified exact certificate inside the caps '
+                            '(resource limit or a known frozen-source defect). The interval is a bound, '
+                            'not a certificate, and no Monte Carlo estimate is substituted.'))
+    return dict(result, panel='certificate', certificate=True, status='certificate', reason=None)

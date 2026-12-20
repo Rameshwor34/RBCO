@@ -102,7 +102,7 @@ def handler(root, revision):
                 pass
 
         def do_POST(self):
-            if self.path not in ('/studio/run','/studio/control','/studio/certificate'):
+            if self.path not in ('/studio/run','/studio/control','/studio/certificate','/studio/certificate/panel'):
                 return super().do_POST()
             if self.headers.get('Content-Type')!='application/json' or self.headers.get('X-Studio-Token')!=token:
                 self.discard_body()
@@ -119,6 +119,8 @@ def handler(root, revision):
                 try:
                     if self.path=='/studio/certificate':
                         result = certify.certify(cfg)
+                    elif self.path=='/studio/certificate/panel':
+                        result = certify.certificate_panel(cfg)
                     elif self.path=='/studio/control':
                         key = launch(root,cfg,revision)
                         result = spatial(store.event_log(key))

@@ -5,7 +5,7 @@ import {EVIDENCE, badge, num, tile, pct, sci, esc} from './evidence.js';
 export {EVIDENCE, badge, num, tile, pct, sci, esc};
 
 
-export function mountDashboard({root,request,scenario,stats,toast,bench}){
+export function mountDashboard({root,request,scenario,stats,toast,bench,presets=[]}){
   let limits,study,cal,timer,fpsHist=[],lastCert=null,lastBench=null;
   root.innerHTML=`<div class="dashHead"><div><h2>${icon('pulse')}Mission control</h2><p>Each value carries its evidence class. Hover or focus a badge for its definition and source.</p></div>
   <div class="legendEv">${Object.keys(EVIDENCE).map(k=>badge(k)).join('')}</div></div>
@@ -17,8 +17,13 @@ export function mountDashboard({root,request,scenario,stats,toast,bench}){
      <label>Uncertainty radius<select id="cR"><option value="0.25">+25%</option><option value="0.5" selected>+50%</option><option value="1">+100%</option><option value="2">+200%</option></select></label>
      <label>Budget Γ<select id="cG">${[0,.5,1,2,3,4].map(g=>`<option ${g===2?'selected':''}>${g}</option>`).join('')}</select></label>
      <label class="wide">Link probabilities<select id="cC"><option value="">Scenario values (assumption)</option></select></label>
-     <div class="pair"><button class="primary" id="certRun">${icon('play')}Certify</button><button type="button" class="secondary" id="sweep">Γ sweep</button></div>
+     <div class="pair"><button class="primary" id="certRun">${icon('play')}Certify</button><button type="button" class="secondary" id="panelRun">Certificate panel</button><button type="button" class="secondary" id="sweep">Γ sweep</button></div>
     </form>
+    <div class="pair panelProbes" id="panelProbes" role="group" aria-label="Certificate coordinate-cap probes">
+      <button type="button" class="secondary" id="panel8" data-panel-probe="8">8 coords · certify</button>
+      <button type="button" class="secondary" id="panel9" data-panel-probe="9">9 coords · refuse (BNB cap 8)</button>
+      <button type="button" class="secondary" id="panel24" data-panel-probe="24">24 coords · refuse (exact cap 16)</button>
+    </div>
     <div id="certOut" class="certOut" aria-live="polite"><p class="empty">Run a certificate. Graphs above the exact cap are refused with the reason; no estimate is substituted.</p></div>
    </section>
    <section class="card panel" id="telemetry"><div class="title"><h2>${icon('pulse')}Render telemetry</h2><button class="secondary" id="benchBtn" type="button">Benchmark</button></div><div id="tele"></div><div id="benchOut" aria-live="polite"></div><canvas id="fpsChart" height="90"></canvas></section>
@@ -60,10 +65,10 @@ export function mountDashboard({root,request,scenario,stats,toast,bench}){
   function renderCert(c){
     lastCert=c;kpis(c);
     if(c.status==='refused'){
-      $('#certOut').innerHTML=`<div class="status refused">${icon('alert')}<div><strong>Refused · ${c.coordinates} relevant coordinates</strong><p>${esc(c.reason)}</p><p>Exact cap ${num(c.caps.exact,'observed','rbco.risk.DEFAULT_MAX_EXACT_COORDINATES')} · reduced from ${num(c.unreduced_coordinates,'observed','scenario links × look-ahead')}</p></div></div>`;return}
-    const audits=c.audits.length?c.audits.map(a=>`<div class="audit ${a.verdict}" title="${esc(a.detail+(a.known_defect?' · '+a.known_defect:''))}"><b>${a.verdict==='pass'?'✓':a.verdict==='limit'?'…':'✕'}</b>${esc(a.name)}<small>${esc(a.verdict)}</small></div>`).join(''):'<p class="muted">No coordinates: nothing to audit.</p>';
+      $('#certOut').innerHTML=`<div class="status refused">${icon('alert')}<div><strong>Refused · ${c.coordinates} relevant coordinates</strong><p>Panel ${esc(c.panel||'refused')} · ${esc(c.reason)}</p><p>Exact cap ${num(c.caps.exact,'observed','rbco.risk.DEFAULT_MAX_EXACT_COORDINATES')} · reduced from ${num(c.unreduced_coordinates,'observed','scenario links × look-ahead')}</p></div></div>`;return}
+    const audits=c.audits.length?c.audits.map(a=>`<div class="audit ${a.verdict}" title="${esc(a.detail+(a.known_defect?' · '+a.known_defect:''))}"><b>${a.verdict==='pass'?'✓':a.verdict==='limit'?'…':'✕'}</b>${esc(a.name)}<small>${esc(a.verdict)}</small>${badge('certificate',a.detail+(a.known_defect?' · '+a.known_defect:''))}</div>`).join(''):'<p class="muted">No coordinates: nothing to audit.</p>';
     const cls=c.evidence==='exact-certificate'?'certificate':'bound';
-    $('#certOut').innerHTML=`<div class="status ${cls}"><strong>${esc(c.status.replace('_',' '))}</strong> ${badge(cls,'rbco.risk + four audits')}<span class="muted">${c.termination?esc(c.termination)+' · ':''}${c.ms} ms · grants ${c.grants.length}</span></div>
+    $('#certOut').innerHTML=`<div class="status ${cls}"><strong>${esc(c.status.replace('_',' '))}</strong> ${badge(cls,'rbco.risk + four audits')}<span class="muted">${c.panel?`panel · ${esc(c.panel)} · `:''}${c.termination?esc(c.termination)+' · ':''}${c.ms} ms · grants ${c.grants.length}</span></div>
       ${c.reason?`<p>${esc(c.reason)}</p>`:''}${gauge(c)}
       <div class="nums"><div>Lower ${num(c.lower.exact.length>28?sci(c.lower.value):c.lower.exact,cls,'witness risk, exact rational')}</div><div>Upper ${num(sci(c.upper.value),cls,'global Bernstein bound')}</div><div>Gap ${num(sci(c.gap.value),cls,'upper − lower, absolute tolerance '+c.tolerance.exact)}</div><div>Relative gap ${num(c.relative_gap?pct(c.relative_gap.value,1):'0%','bound','(upper − lower) / upper')}</div>
       <div>Coordinates ${num(`${c.coordinates} of ${c.unreduced_coordinates}`,'observed','exact relevance reduction')}</div><div>Γ ${num(c.gamma,'assumption','user input')}</div><div>Radius ${num(c.calibration?'dataset':'+'+c.radius*100+'%','assumption',c.calibration?c.calibration.id:'user input')}</div></div>
@@ -74,6 +79,35 @@ export function mountDashboard({root,request,scenario,stats,toast,bench}){
     const sc=scenario();
     return {scenario:sc.cfg,horizon:+$('#cH').value,radius:+$('#cR').value,gamma:+$('#cG').value,calibration:$('#cC').value||null,...extra};
   }
+  function probeScenario(kind){
+    if(!presets.length)throw new Error('Presets are not available');
+    const hub=presets.find(p=>p.name==='Hub and spoke')||presets[2];
+    const mesh=presets.find(p=>p.name==='Agent mesh')||presets[0];
+    if(kind===8)return {...structuredClone(hub),edges:[...hub.edges,[3,4,0.05]]};
+    if(kind===9)return structuredClone(hub);
+    return structuredClone(mesh);
+  }
+  function panelBody(kind){
+    return {scenario:probeScenario(kind),horizon:kind===24?4:5,radius:.5,gamma:2,calibration:null};
+  }
+  async function runPanel(kind,button){
+    if(button)button.disabled=true;
+    $('#certOut').innerHTML='<p class="empty">Checking the certificate cap…</p>';
+    try{renderCert(await request('/studio/certificate/panel',panelBody(kind)))}
+    catch(err){$('#certOut').innerHTML=`<div class="status refused" role="alert">${esc(err.message)}</div>`}
+    finally{if(button)button.disabled=false}
+  }
+  $('#panelRun').onclick=async()=>{
+    const b=$('#panelRun');b.disabled=true;
+    $('#certOut').innerHTML='<p class="empty">Checking the certificate cap…</p>';
+    try{renderCert(await request('/studio/certificate/panel',body()))}
+    catch(err){$('#certOut').innerHTML=`<div class="status refused" role="alert">${esc(err.message)}</div>`}
+    finally{b.disabled=false}
+  };
+  $('#panelProbes').addEventListener('click',e=>{
+    const b=e.target.closest('[data-panel-probe]');
+    if(b)runPanel(+b.dataset.panelProbe,b);
+  });
   $('#certForm').onsubmit=async e=>{e.preventDefault();const b=$('#certRun');b.disabled=true;
     $('#certOut').innerHTML='<p class="empty">Certifying with exact rational arithmetic…</p>';
     try{renderCert(await request('/studio/certificate',body()))}catch(err){$('#certOut').innerHTML=`<div class="status refused" role="alert">${esc(err.message)}</div>`}
@@ -140,5 +174,6 @@ export function mountDashboard({root,request,scenario,stats,toast,bench}){
   return {
     show(){kpis(lastCert);clearInterval(timer);timer=setInterval(()=>{telemetry();kpis(lastCert)},500);telemetry()},
     hide(){clearInterval(timer)},
+    setPresets(list){presets=list||[]},
   };
 }

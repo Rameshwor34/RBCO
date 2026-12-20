@@ -31,6 +31,11 @@ def request(scenario, horizon, radius=.5, gamma=2, cal=None):
     return dict(scenario=scenario, horizon=horizon, radius=radius, gamma=gamma, calibration=cal)
 
 
+def preset2_with_edge(probability=.05):
+    edges = list(PRESETS[2]['edges']) + [[3, 4, probability]]
+    return dict(PRESETS[2], edges=edges)
+
+
 class ReductionIdentity(unittest.TestCase):
     """The reduced polynomial is the unreduced one restricted to kept coordinates."""
 
@@ -199,6 +204,46 @@ class Routes(unittest.TestCase):
         self.call('/studio/certificate', dict(body, horizon=9), 400)
         result = self.call('/studio/certificate', body)
         self.assertEqual(result['evidence'], 'exact-certificate')
+
+    def test_certificate_panel_certifies_at_eight_coordinates(self):
+        result = self.call('/studio/certificate/panel', request(preset2_with_edge(), 5))
+        self.assertTrue(result['certificate'])
+        self.assertEqual(result['panel'], 'certificate')
+        self.assertEqual(result['status'], 'certificate')
+        self.assertEqual(result['evidence'], 'exact-certificate')
+        self.assertEqual(result['coordinates'], 8)
+        self.assertEqual([a['verdict'] for a in result['audits']], ['pass'] * 4)
+        self.assertLessEqual(Fraction(result['upper']['exact']),
+                             Fraction(result['lower']['exact']) + Fraction(result['tolerance']['exact']))
+
+    def test_certificate_panel_refuses_nine_with_bnb_cap(self):
+        result = self.call('/studio/certificate/panel', request(PRESETS[2], 5))
+        self.assertEqual(result['coordinates'], 9)
+        self.assertFalse(result['certificate'])
+        self.assertEqual(result['status'], 'refused')
+        self.assertEqual(result['panel'], 'bound-only')
+        self.assertEqual(result['evidence'], 'analytical-bound')
+        self.assertIn(str(DEFAULT_MAX_BNB_COORDINATES), result['reason'])
+        self.assertIn('branch-and-bound', result['reason'])
+        self.assertNotIn('estimate', result)
+
+    def test_certificate_panel_refuses_above_exact_cap(self):
+        result = self.call('/studio/certificate/panel', request(PRESETS[0], 4))
+        self.assertFalse(result['certificate'])
+        self.assertEqual(result['status'], 'refused')
+        self.assertEqual(result['panel'], 'refused')
+        self.assertIn(str(DEFAULT_MAX_EXACT_COORDINATES), result['reason'])
+        self.assertIn('exact-evaluator', result['reason'])
+
+    def test_certificate_panel_allows_exact_certificate_above_bnb_cap(self):
+        result = self.call('/studio/certificate/panel', request(PRESETS[1], 5))
+        self.assertTrue(result['certificate'])
+        self.assertEqual(result['status'], 'certificate')
+        self.assertEqual(result['evidence'], 'exact-certificate')
+        self.assertGreater(result['coordinates'], DEFAULT_MAX_BNB_COORDINATES)
+
+    def test_certificate_panel_rejects_malformed(self):
+        self.call('/studio/certificate/panel', dict(request(PRESETS[0], 9)), 400)
 
 
 if __name__ == '__main__':
