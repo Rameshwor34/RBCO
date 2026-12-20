@@ -219,18 +219,37 @@ def replay_cell(
     results_path = directory / RESULTS_NAME
     stored_rows = read_results(results_path)
 
-    stored = {
-        row["method"]: row
-        for row in stored_rows
+    stored_rows = [
+        row for row in stored_rows
         if row["cell_fingerprint"] == cell.fingerprint
-    }
+    ]
+    if not stored_rows:
+        raise ValueError(f"The results file has no rows for cell {cell.fingerprint!r}.")
+    stored = {row["method"]: row for row in stored_rows}
+    expected_methods = tuple(result.name for result in comparison.results)
 
-    if not stored:
-        raise ValueError(
-            f"The results file has no rows for cell {cell.fingerprint!r}."
-        )
+    if "methods" in manifest:
+        declared = manifest["methods"]
+        if not isinstance(declared, list) or declared != list(expected_methods):
+            raise ValueError(
+                "Manifest method list differs from the registered method count/order."
+            )
+
+    duplicates = sorted(
+        method for method in set(row["method"] for row in stored_rows)
+        if sum(row["method"] == method for row in stored_rows) != 1
+    )
+    if duplicates:
+        raise ValueError(f"Results contain duplicate method rows: {duplicates}")
 
     mismatches: list[FieldMismatch] = []
+    if set(stored) != set(expected_methods):
+        extra = sorted(set(stored) - set(expected_methods))
+        if extra:
+            mismatches.append(
+                FieldMismatch(extra[0], "method", "unexpected", "absent")
+            )
+
     methods: list[str] = []
 
     for result in comparison.results:
@@ -304,7 +323,7 @@ def replay_cell(
                         else ""
                     ),
                     "task_utility_evidence_class": (
-                        "simulation_estimate"
+                        "analytical_bound"
                         if result.task_utility is not None
                         else ""
                     ),

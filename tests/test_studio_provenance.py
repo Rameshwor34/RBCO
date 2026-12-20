@@ -1,6 +1,7 @@
 """Provenance bundles, replay and the studio export router."""
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -13,6 +14,31 @@ from rbco_studio.engine import Archive, encode, simulate
 from rbco_studio.provenance import build_bundle, config_sha256, replay_record, verify_bundle
 from rbco_studio.server import handler
 from rbco_studio.templates import PRESETS
+
+
+def _without_provenance_field(data: bytes, field: str) -> bytes:
+    with zipfile.ZipFile(io.BytesIO(data)) as bundle:
+        provenance = json.loads(bundle.read('provenance.json'))
+        reproduction = provenance.get('reproduction')
+        if isinstance(reproduction, dict) and field in reproduction:
+            reproduction.pop(field)
+        elif isinstance(provenance.get('files'), dict) and field in provenance['files']:
+            provenance['files'].pop(field)
+        else:
+            provenance.pop(field, None)
+        payloads = {name: bundle.read(name) for name in bundle.namelist()}
+    payloads['provenance.json'] = json.dumps(provenance, sort_keys=True,
+                                             separators=(',', ':')).encode()
+    checksums = []
+    for name in ('run.json', 'config.json', 'provenance.json'):
+        digest = hashlib.sha256(payloads[name]).hexdigest()
+        checksums.append(f'{digest}  {name}')
+    payloads['checksums.sha256'] = ('\n'.join(checksums) + '\n').encode()
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, 'w') as bundle:
+        for name in ('run.json', 'config.json', 'provenance.json', 'checksums.sha256'):
+            bundle.writestr(name, payloads[name])
+    return out.getvalue()
 
 
 def tampered_copy(data: bytes, name: str, replacement: bytes) -> bytes:
@@ -81,6 +107,19 @@ class ProvenanceFunctions(unittest.TestCase):
         self.assertFalse(verify_bundle(extra.getvalue())['ok'])
         self.assertFalse(verify_bundle(bundle, expected_id='0' * 64)['ok'])
         self.assertFalse(verify_bundle(b'not a zip')['ok'])
+
+    def test_every_provenance_field_is_required(self):
+        bundle = build_bundle(self.stored, self.root)
+        for field in ('schema', 'revision', 'run_sha256', 'config_sha256',
+                      'seeds', 'numpy', 'python', 'reproduction', 'files',
+                      'command', 'expected_run_sha256', 'run', 'config',
+                      'provenance', 'checksums'):
+            with self.subTest(field=field):
+                result = verify_bundle(_without_provenance_field(bundle, field),
+                                       expected_id=self.id)
+                self.assertFalse(result['ok'])
+                if field not in ('schema', 'run_sha256', 'config_sha256'):
+                    self.assertIn('Provenance missing', result['error'])
 
     def test_replay_record_reproduces_the_run(self):
         result = replay_record(self.root, self.id)

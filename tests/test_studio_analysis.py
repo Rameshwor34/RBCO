@@ -62,6 +62,11 @@ class StudyWhatIf(unittest.TestCase):
             self.assertEqual(int(row['rank']), candidate['rank'])
             self.assertEqual(row['certified'], str(candidate['certified']).lower())
             self.assertEqual(row['binding'], candidate['binding'] or '')
+            self.assertEqual(row['evidence_class'], candidate['evidence_class'])
+            self.assertEqual(row['risk_evidence_class'], candidate['risk_evidence_class'])
+            self.assertEqual(row['utility_evidence_class'], candidate['utility_evidence_class'])
+            self.assertEqual(row['violation_evidence_class'], candidate['violation_evidence_class'])
+            self.assertEqual(row['penalty_evidence_class'], candidate['penalty_evidence_class'])
             if candidate['risk'] is not None:
                 self.assertEqual(row['risk'], candidate['risk'])
                 self.assertEqual(Fraction(row['violation']), Fraction(candidate['violation']))
@@ -142,6 +147,11 @@ class Routes(unittest.TestCase):
             self.assertEqual(int(row['rank']), candidate['rank'])
             self.assertEqual(row['certified'], str(candidate['certified']).lower())
             self.assertEqual(row['binding'], candidate['binding'] or '')
+            self.assertEqual(row['evidence_class'], candidate['evidence_class'])
+            self.assertEqual(row['risk_evidence_class'], candidate['risk_evidence_class'])
+            self.assertEqual(row['utility_evidence_class'], candidate['utility_evidence_class'])
+            self.assertEqual(row['violation_evidence_class'], candidate['violation_evidence_class'])
+            self.assertEqual(row['penalty_evidence_class'], candidate['penalty_evidence_class'])
             if candidate['risk'] is not None:
                 self.assertEqual(row['risk'], candidate['risk'])
                 self.assertEqual(Fraction(row['violation']), Fraction(candidate['violation']))

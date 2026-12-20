@@ -17,6 +17,10 @@ from .engine import Archive, encode, simulate
 
 BUNDLE_SCHEMA = 'rbco-studio-bundle-v1'
 FILES = ('run.json', 'config.json', 'provenance.json', 'checksums.sha256')
+PROVENANCE_FIELDS = ('schema', 'revision', 'run_sha256', 'config_sha256', 'seeds',
+                     'numpy', 'python', 'reproduction', 'files')
+REPRODUCTION_FIELDS = ('command', 'expected_run_sha256')
+FILE_FIELDS = ('run', 'config', 'provenance', 'checksums')
 
 
 def _sha(data: bytes) -> str:
@@ -113,8 +117,17 @@ def verify_bundle(data: bytes, expected_id: str | None = None) -> dict:
                 return {'ok': False, 'error': 'Config digest does not match provenance'}
             if provenance.get('schema') != 'rbco-studio-provenance-v1':
                 return {'ok': False, 'error': 'Unknown provenance schema'}
-            missing = [key for key in ('revision', 'run_sha256', 'config_sha256',
-                                      'seeds', 'numpy', 'reproduction') if key not in provenance]
+            missing = [key for key in PROVENANCE_FIELDS if key not in provenance]
+            reproduction = provenance.get('reproduction')
+            if isinstance(reproduction, dict):
+                missing.extend(key for key in REPRODUCTION_FIELDS if key not in reproduction)
+            else:
+                missing.append('reproduction')
+            files = provenance.get('files')
+            if isinstance(files, dict):
+                missing.extend(key for key in FILE_FIELDS if key not in files)
+            else:
+                missing.append('files')
             if missing:
                 return {'ok': False, 'error': 'Provenance missing: ' + ', '.join(missing)}
             return {'ok': True, 'run_sha256': run['id'], 'files': sorted(names),

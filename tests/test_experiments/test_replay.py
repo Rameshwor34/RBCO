@@ -11,6 +11,7 @@ from __future__ import annotations
 import csv
 from fractions import Fraction
 from pathlib import Path
+import json
 import subprocess
 import sys
 import tempfile
@@ -123,6 +124,29 @@ class TestReplay(unittest.TestCase):
         self.assertEqual(len(report.mismatches), 1)
         self.assertEqual(report.mismatches[0].field, "method")
         self.assertEqual(report.mismatches[0].stored, "absent")
+
+    def test_an_extra_method_row_is_reported(self):
+        def edit(rows):
+            extra = dict(rows[0])
+            extra["method"] = "not-registered"
+            return rows + [extra]
+
+        self._rewrite(edit)
+        report = replay_cell(self.run)
+
+        self.assertEqual(len(report.mismatches), 1)
+        self.assertEqual(report.mismatches[0].method, "not-registered")
+        self.assertEqual(report.mismatches[0].field, "method")
+        self.assertEqual(report.mismatches[0].stored, "unexpected")
+
+    def test_a_manifest_method_count_mismatch_is_an_error(self):
+        manifest_path = self.run / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["methods"] = list(REGISTERED_METHOD_ORDER[:-1])
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+        with self.assertRaisesRegex(ValueError, "method list differs"):
+            replay_cell(self.run)
 
     def test_the_command_exits_three_on_a_mismatch(self):
         def edit(rows):

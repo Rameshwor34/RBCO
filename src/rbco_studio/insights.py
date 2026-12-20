@@ -111,6 +111,15 @@ def whatif(index):
             net=part['row'].get('net'), rank=ranks[i],
             binding=None if i == chosen else _binding(part, parsed[chosen]),
             chosen=i == chosen,
+            evidence_class='certificate' if part['certified'] else 'simulation_estimate',
+            risk_evidence_class=('analytical_bound' if part['certified']
+                                else 'not_computed'),
+            utility_evidence_class=('analytical_bound' if part['certified']
+                                   else 'simulation_estimate'),
+            violation_evidence_class=('analytical_bound' if part['certified']
+                                     else 'not_computed'),
+            penalty_evidence_class=('analytical_bound' if part['certified']
+                                   else 'not_computed'),
         ))
     return dict(
         index=index, key=cells[index]['key'], cells=len(cells),
@@ -144,7 +153,9 @@ def assets():
 def whatif_csv(index):
     data = whatif(index)
     fields = ('rank,method,pair,risk,risk_decimal,violation,penalty,utility,churn,'
-              'status,certified,feasible,fallback,binding,chosen')
+              'status,certified,feasible,fallback,binding,chosen,evidence_class,'
+              'risk_evidence_class,utility_evidence_class,violation_evidence_class,'
+              'penalty_evidence_class')
     lines = [fields]
     for candidate in sorted(data['candidates'], key=lambda item: item['rank']):
         lines.append(','.join([
@@ -157,6 +168,11 @@ def whatif_csv(index):
             str(candidate['feasible']).lower(),
             str(candidate['fallback']).lower(), candidate['binding'] or '',
             'true' if candidate['chosen'] else 'false',
+            candidate['evidence_class'],
+            candidate['risk_evidence_class'],
+            candidate['utility_evidence_class'],
+            candidate['violation_evidence_class'],
+            candidate['penalty_evidence_class'],
         ]))
     return '\n'.join(lines) + '\n'
 

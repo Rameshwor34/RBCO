@@ -202,7 +202,7 @@ class TestExecute(unittest.TestCase):
         self.assertTrue(all(row["task_utility"] == "1/1" for row in rows))
         self.assertTrue(
             all(
-                row["task_utility_evidence_class"] == "simulation_estimate"
+                row["task_utility_evidence_class"] == "analytical_bound"
                 for row in rows
             )
         )
