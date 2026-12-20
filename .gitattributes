@@ -18,3 +18,7 @@ SHA256SUMS text eol=lf
 Dockerfile text eol=lf
 .dockerignore text eol=lf
 .gitattributes text eol=lf
+*.js text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.ps1 text eol=lf

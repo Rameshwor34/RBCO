@@ -19,14 +19,50 @@ const assert = require('node:assert/strict');
     const click = selector => page.click(selector,{timeout:5000});
     const waitText = (id,text) => page.waitForFunction(([id,text])=>
         document.getElementById(id)?.textContent.includes(text), [id,text], {timeout:10000});
+    const badgedIn = async scope => {
+      const bad = await page.evaluate(scope=>{
+        const root = scope === 'document' ? document : document.querySelector(scope);
+        if(!root) return [];
+        const hasBadge = el => {
+          if (el.closest('.kpi')?.querySelector('.ev')) return true;
+          if (el.closest('[data-evidence]')) {
+            const marked = el.closest('[data-evidence]');
+            if (marked.querySelector('.ev')) return true;
+            const card = marked.closest('section,article,main,dialog,.card');
+            if (card?.querySelector('.ev')) return true;
+          }
+          if (el.nextElementSibling?.classList.contains('ev')) return true;
+          if (el.querySelector('.ev') || el.closest('.ev')) return true;
+          const row = el.closest('.line,.hist,tr,.chartHead,.reading,.timeLabel');
+          if (row?.querySelector('.ev')) return true;
+          return false;
+        };
+        return [...root.querySelectorAll('[data-num],.numv,.kpi strong,#metrics strong[data-num],.hist strong[data-num]')]
+          .filter(el=>!hasBadge(el)).map(el=>el.textContent.trim());
+      }, scope);
+      assert.deepEqual(bad, [], `unbadged numbers in ${scope}: ${bad.join(' | ')}`);
+      const unannotated = await page.evaluate(scope=>{
+        const root = scope === 'document' ? document : document.querySelector(scope);
+        if(!root) return [];
+        return [...root.querySelectorAll('[data-evidence]')]
+          .filter(el=>!el.querySelector('.ev') && !el.closest('.ev')
+            && !(el.closest('section,article,main,dialog,.card')?.querySelector('.ev')))
+          .map(el=>el.tagName+'.'+(el.className||''));
+      }, scope);
+      assert.deepEqual(unannotated, [], `unannotated evidence containers in ${scope}: ${unannotated.join(' | ')}`);
+    };
     await waitText('online','Engine online');
     await waitText('at','05');
+    await badgedIn('document');
     await page.screenshot({path:path.join(out,'studio.png')});
-    const pixels = () => page.locator('#scene').evaluate(el=>el.toDataURL());
+    // WebGL canvases do not keep their drawing buffer, so compare real pixels.
+    const pixels = () => page.locator('#scene').screenshot();
     const initial = await pixels();
     assert.ok(initial.length>10000);
     await click('#plus');
-    await page.waitForFunction(image=>document.querySelector('#scene').toDataURL()!==image, initial);
+    let moved=false;
+    for (let i=0;i<20&&!moved;i++){await page.waitForTimeout(100);moved=!(await pixels()).equals(initial);}
+    assert.ok(moved,'camera zoom changed no pixels');
     await click('#forward');
     await waitText('at','06');
     await click('[data-page=editor]');
@@ -39,6 +75,7 @@ const assert = require('node:assert/strict');
     await click('#edgeForm .primary');
     await waitText('counts','20 links');
     await click('#close');
+    await badgedIn('document');
     const response = page.waitForResponse(r=>r.url().endsWith('/studio/run'));
     await click('#run');
     const result = await (await response).json();
@@ -49,12 +86,17 @@ const assert = require('node:assert/strict');
     await click('#compare');
     await waitText('progress','Complete · 3');
     assert.equal(await page.locator('#results td:first-child').count(),3);
+    await badgedIn('#results');
     await click('#close');
     await click('[data-page=history]');
+    await page.waitForFunction(()=>document.querySelectorAll('#runs .hist').length>0 || document.getElementById('runs').textContent.includes('Run a simulation'),null,{timeout:10000});
+    await badgedIn('#runs');
+    await page.waitForFunction(()=>document.querySelectorAll('#controllers .hist').length>0,null,{timeout:10000});
+    await badgedIn('#controllers');
     await click(`[data-id="${result.id}"]`);
     await waitText('at','12');
     await click('[data-page=history]');
-    await click('[data-log=mesh]');
+    await click('#controllers .hist');
     await waitText('graphTitle','Controller replay');
     await waitText('verdict','analytical_bound');
     await click('#back');
@@ -63,11 +105,44 @@ const assert = require('node:assert/strict');
     await click('#launch');
     await waitText('end','04');
     await waitText('at','01');
-    console.log('Studio: camera, editor, launch, playback, comparison, history and controller passed');
+    await click('[data-page=sim]');
+    await click('[data-page=dash]');
+    await click('#certRun');
+    await page.waitForSelector('#certOut .status',{timeout:20000});
+    assert.equal(await page.locator('#certOut .audit.pass').count(),4);
+    assert.ok((await page.locator('#certOut .status').textContent()).includes('Certificate'));
+    await click('#panel8');
+    await page.waitForFunction(()=>document.querySelector('#certOut .status')?.textContent.includes('Certificate'),null,{timeout:20000});
+    assert.equal(await page.locator('#certOut .audit.pass').count(),4);
+    assert.equal(await page.locator('#certOut .audit .ev').count(),4);
+    const panel8 = await page.locator('#certOut').textContent();
+    assert.ok(panel8.includes('panel · certificate') && panel8.includes('Coordinates 8 of'), panel8.slice(0,400));
+    await click('[data-panel-probe="9"]');
+    await page.waitForFunction(()=>document.querySelector('#certOut .status.refused')?.textContent.includes('Refused'),null,{timeout:20000});
+    const panel9 = await page.locator('#certOut').textContent();
+    assert.ok(panel9.includes('Refused · 9 relevant coordinates'), panel9.slice(0,400));
+    assert.ok(panel9.includes('branch-and-bound') && panel9.includes('cap of 8'), panel9.slice(0,600));
+    assert.equal(await page.locator('#certOut .ev-estimate').count(),0);
+    await click('[data-panel-probe="24"]');
+    await page.waitForFunction(()=>document.querySelector('#certOut .status.refused')?.textContent.includes('Refused'),null,{timeout:20000});
+    const panel24 = await page.locator('#certOut').textContent();
+    assert.ok(panel24.includes('Refused · 24 relevant coordinates'), panel24.slice(0,400));
+    assert.ok(panel24.includes('exact-evaluator') && panel24.includes('cap of 16'), panel24.slice(0,600));
+    assert.equal(await page.locator('#certOut .ev-estimate').count(),0);
+    await page.waitForFunction(()=>document.querySelectorAll('#studyOut .numv').length>20 && document.querySelectorAll('#calOut circle').length===28,null,{timeout:10000});
+    await badgedIn('document');
+    // Every rendered number must carry an evidence badge.
+    const unbadged = await page.evaluate(()=>[...document.querySelectorAll('#dash .numv, #dash .kpi strong')]
+      .filter(el=>!(el.closest('.kpi')?.querySelector('.ev') || el.nextElementSibling?.classList.contains('ev'))).map(el=>el.textContent));
+    assert.deepEqual(unbadged,[]);
+    await page.screenshot({path:path.join(out,'mission.png')});
+    console.log('Studio: camera, editor, launch, playback, comparison, history, controller and mission control passed');
     await page.goto(url+'/classic',{waitUntil:'networkidle'});
     const headings = await page.locator('.panel h2').allTextContents();
     assert.equal(headings.map(h=>h[0]).join(''),'ABCDEFGH');
-    for (const id of ['chain','mesh']) {
+    const logs = (await (await page.request.get(url+'/api/event-logs')).json()).event_logs;
+    assert.ok(logs.length >= 2, 'at least two controller logs for replay');
+    for (const {event_id:id} of logs.slice(0,2)) {
       const data = await (await page.request.get(url+'/api/event-logs/'+id)).json();
       await page.selectOption('#event-log',id);
       await page.waitForFunction(id=>document.querySelector('#provenance').textContent.includes(`"event_log": "${id}"`),id);

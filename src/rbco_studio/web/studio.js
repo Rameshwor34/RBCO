@@ -1,5 +1,6 @@
 import {icon} from './icons.js';
 import {scene} from './scene.js';
+import {mountDashboard,badge,num} from './dashboard.js';
 const $=id=>document.getElementById(id), clone=structuredClone;
 // Keep editable configuration separate from the last evaluated trajectory.
 const pct=n=>(n*100).toFixed(1)+'%',pad=n=>String(n).padStart(2,'0');
@@ -30,7 +31,7 @@ function markTab(page) {
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page))
 }
 $('close').onclick=()=>$('modal').close();
-$('modal').onclose=()=>markTab(edit?'editor':'sim');
+$('modal').onclose=()=>markTab($('dash').hidden?(edit?'editor':'sim'):'dash');
 $('modal').onclick=e=> {
   if(e.target===$('modal'))$('modal').close()
 };
@@ -95,15 +96,17 @@ function chart() {
   const y=v=>93-85*v/limit,x=i=>i/c.steps*300;
   const points=frames.map(f=>`${x(f.step)},${y(f.hits/trials)}`).join(' ');
   const target=y(c.budget/100),last=y(frames.at(-1).hits/trials);
-  $('plot').innerHTML=`<svg viewBox="0 0 300 116" preserveAspectRatio="none" role="img" aria-label="Cumulative vault risk by step, dashed line at ${c.budget}%"><defs><linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#24d8ff" stop-opacity=".32"/><stop offset="1" stop-color="#24d8ff" stop-opacity=".01"/></linearGradient></defs>
+  $('plot').innerHTML=`<div class="chartHead"><strong>Vault risk estimate</strong>${badge('estimate',`${trials} Monte Carlo trajectories, ±${pct(run.half_width)} Hoeffding 95%`)}</div><div data-evidence="estimate"><svg viewBox="0 0 300 116" preserveAspectRatio="none" role="img" aria-label="Cumulative vault risk by step, dashed line at ${c.budget}%"><defs><linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#24d8ff" stop-opacity=".32"/><stop offset="1" stop-color="#24d8ff" stop-opacity=".01"/></linearGradient></defs>
   ${[28,50,72,94].map(v=>`<path stroke="#203044" d="M0 ${v}h300"/>`).join('')}
   <path d="M0 94 L${points} L300 94Z" fill="url(#area)"/><polyline fill="none" stroke="#43e2fe" stroke-width="2.1" points="${points}"/><circle cx="300" cy="${last}" r="3" fill="#5feaff"/>
   <path d="M0 ${target}h300" stroke="#ffb563" stroke-width="1.15" stroke-dasharray="5 4"/><text x="0" y="${target-5}" font-size="11" fill="#f5b963">Budget ${c.budget}%</text>
   ${[0,.25,.5,.75,1].map((v,i)=>`<text x="${v*300}" text-anchor="${i===0?'start':i===4?'end':'middle'}" y="111" font-size="11" fill="#8b9eb8">${Math.round(c.steps*v)}</text>`).join('')}
-  <path d="M${x(step)} 6V94" stroke="#7eacc877" stroke-dasharray="2 3"/><circle cx="${x(step)}" cy="${y(frames[step].hits/trials)}" r="4" stroke="#d4fdff" fill="#24b3ef"/></svg>`;
+  <path d="M${x(step)} 6V94" stroke="#7eacc877" stroke-dasharray="2 3"/><circle cx="${x(step)}" cy="${y(frames[step].hits/trials)}" r="4" stroke="#d4fdff" fill="#24b3ef"/></svg></div><figcaption class="muted">Monte Carlo estimate, not a certificate. Thresholds apply to point estimates only.</figcaption>`;
 }
 
 function renderLog() {
+  $('logEvidence').innerHTML=badge('estimate','Monte Carlo trajectory, step risk');
+  $('log').dataset.evidence='estimate';
   const events=[],{nodes,edges}=run.config;
   for(const f of run.frames.slice(0,step+1).reverse()) {
     const fresh=f.compromised.filter(i=>!run.frames[f.step-1]?.compromised.includes(i));
@@ -136,7 +139,7 @@ function display() {
   const grants=control?f.grants:run.grants;
   $('filter').hidden=!!run.controller;
   $('save').title=run.controller?'Download spatial replay JSON':'Download run JSON';
-  $('counts').textContent=`${nodes.length} nodes  ·  ${edges.length} links  ·  ${name}`;
+  $('counts').innerHTML=num(`${nodes.length} nodes  ·  ${edges.length} links  ·  ${name}`,'observed','graph topology and active grants');
   $('graphTitle').textContent=edit?'Network editor':'Network topology';
   const frame=edit?{compromised:nodes.flatMap((n,i)=>n.initial?[i]:[]),attempts:[],fired:[]}:f;
   graph.show({nodes,edges,frame,playing,edit,selected,grants:edit?edges.map((_,i)=>i):grants});
@@ -145,6 +148,7 @@ function display() {
   $('time').value=step;
   $('time').style.setProperty('--value',step/run.config.steps*100+'%');
   $('at').textContent=pad(step);
+  $('stepEvidence').innerHTML=badge('observed','simulation frame');
   $('play').innerHTML=icon(playing?'pause':'play');
   if(run.controller) {
     controllerDisplay();
@@ -155,7 +159,8 @@ function display() {
   $('estimate').textContent=pct(estimate);
   $('verdict').textContent=ok?'Within budget':'Over budget';
   $('verdict').className=ok?'':'bad';
-  $('metrics').innerHTML=[['alert','Compromised',`${f.compromised.length} / ${run.config.nodes.length}`,'bad'],['link','Active links',`${run.grants.length} / ${run.config.edges.length}`,''],['vault','Vault status',f.compromised.some(i=>run.config.nodes[i].type==='vault')?'Compromised':'Intact',f.compromised.some(i=>run.config.nodes[i].type==='vault')?'bad':'good']].map(([ic,label,value,color])=>`<div class="line"><span>${icon(ic)}${label}</span><strong class="${color}">${value}</strong></div>`).join('');
+  $('estBadge').innerHTML=badge('estimate',`${run.trials} Monte Carlo trials, ±${pct(run.half_width)} Hoeffding 95%`);
+  $('metrics').innerHTML=[['alert','Compromised',`${f.compromised.length} / ${run.config.nodes.length}`,'bad','observed','this frame, compromised nodes'],['link','Active links',`${run.grants.length} / ${run.config.edges.length}`,'','observed','this frame, granted links'],['vault','Vault status',f.compromised.some(i=>run.config.nodes[i].type==='vault')?'Compromised':'Intact',f.compromised.some(i=>run.config.nodes[i].type==='vault')?'bad':'good','observed','this frame, vault membership']].map(([ic,label,value,color,cls,source])=>`<div class="line"><span>${icon(ic)}${label}</span><strong class="${color}" data-num="1">${esc(value)}</strong>${badge(cls,source)}</div>`).join('');
   chart();
   renderLog();
 }
@@ -265,7 +270,7 @@ $('setup').onsubmit=async e=> {
 
 function details() {
   if(run.controller)return controllerDetails();
-  showModal('Risk evidence',`<h3>${esc(run.config.name)} · ${esc(run.config.policy)}</h3><p>Monte Carlo estimate, not a certificate. The graph shows cumulative vault compromise over ${run.trials} independent evaluation trajectories. The red nodes belong to one separate seeded replay.</p><p>Full-horizon risk: ${run.frames.at(-1).hits} / ${run.trials} · ${pct(run.frames.at(-1).hits/run.trials)}. Pointwise 95% Hoeffding half-width: ±${pct(run.half_width)}. Thresholds apply to point estimates only.</p><p>Budget-aware removes the highest probability redundant links until the 128-draw pilot meets the budget or one incoming grant per served node remains. Minimum grants continues to this minimum. Open grants keeps every link.</p><p>Seed ${run.config.seed} · ${run.config.steps} steps · ${run.config.budget}% budget · NumPy ${esc(run.numpy)}</p>Revision<br><code>${esc(run.revision)}</code><br>Run SHA-256<br><code>${run.id||'Built-in demo · run to save'}</code><button class="primary" id="json">Export evidence</button>`);
+  showModal('Risk evidence',`<h3>${esc(run.config.name)} · ${esc(run.config.policy)}</h3><p>Monte Carlo estimate, not a certificate. The graph shows cumulative vault compromise over ${num(String(run.trials),'estimate','independent evaluation trajectories')} trajectories. The red nodes belong to one separate seeded replay.</p><p>Full-horizon risk: ${num(`${run.frames.at(-1).hits} / ${run.trials} · ${pct(run.frames.at(-1).hits/run.trials)}`,'estimate','point estimate from the evaluation draws')}. Pointwise 95% Hoeffding half-width: ${num('±'+pct(run.half_width,2),'estimate','sampling error bound, not a guarantee')}. Thresholds apply to point estimates only.</p><p>Budget-aware removes the highest probability redundant links until the 128-draw pilot meets the budget or one incoming grant per served node remains. Minimum grants continues to this minimum. Open grants keeps every link.</p><p>Scenario inputs: seed ${num(String(run.config.seed),'assumption','user-selected scenario seed')} · ${num(String(run.config.steps),'assumption','scenario horizon')} steps · ${num(`${run.config.budget}%`,'assumption','user-selected risk budget')} budget · NumPy ${num(esc(run.numpy),'observed','installed numerical library')}</p><p>Revision ${num(run.revision,'observed','simulation revision')}<br>Run SHA-256 ${num(run.id||'Built-in demo · run to save','observed','archive digest or unsaved run')}</p><button class="primary" id="json">Export evidence</button>`);
   $('json').onclick=()=>$('save').click()
 }
 $('details').onclick=details;
@@ -326,8 +331,8 @@ function inspect(i) {
   if(run.controller)return controllerDetails();
   const c=run.config,n=c.nodes[i],f=run.frames[step],status=f.compromised.includes(i)?'Compromised':'Healthy';
   const links=c.edges.map(([a,b,p],j)=>[a,b,p,j]).filter(([a,b])=>a===i||b===i);
-  showModal(`${n.name} · ${n.type}`,`<p>Step ${step} · <strong class="${status==='Healthy'?'good':'bad'}">${status}</strong>${n.initial?' · Initial foothold':''}</p>
-    <table><tr><th>Link</th><th>Probability</th><th>Event</th></tr>${links.map(([a,b,p,j])=>`<tr><td>${esc(c.nodes[a].name)} → ${esc(c.nodes[b].name)}</td><td>${pct(p)}</td><td>${!run.grants.includes(j)?'Withheld':f.fired.includes(j)?'Success':f.attempts.includes(j)?'Failed':'Idle'}</td></tr>`).join('')}</table><button id="goEdit" class="primary">Edit this network</button>`);
+  showModal(`${n.name} · ${n.type}`,`<p>Step ${num(String(step),'observed','current frame')} · <strong class="${status==='Healthy'?'good':'bad'}" data-num="1">${status}</strong>${badge('observed','this frame, node status')}${n.initial?' · Initial foothold':''}</p>
+    <table><tr><th>Link</th><th>Probability</th><th>Event</th></tr>${links.map(([a,b,p,j])=>`<tr><td>${esc(c.nodes[a].name)} → ${esc(c.nodes[b].name)}</td><td>${num(pct(p),'assumption','scenario link probability')}</td><td>${!run.grants.includes(j)?'Withheld':f.fired.includes(j)?'Success':f.attempts.includes(j)?'Failed':'Idle'}${badge('observed','this frame, link event')}</td></tr>`).join('')}</table><button id="goEdit" class="primary">Edit this network</button>`);
   $('goEdit').onclick=()=> {
     $('modal').close();
     setup(c);
@@ -361,7 +366,7 @@ function editNode(i) {
 $('add').onclick=()=>editNode(cfg.nodes.length);
 $('connect').onclick=()=> {
   const options=cfg.nodes.map((n,i)=>`<option value="${i}">${esc(n.name)}</option>`).join('');
-  showModal('Directed links',`<p>Choose a pair to add or update its probability per step.</p><form id="edgeForm"><div class="pair"><label>From<select id="from">${options}</select></label><label>To<select id="to">${options}</select></label></div><div class="pair"><label>Probability (%)<input type="number" id="prob" value="10" min="0" max="100" step="any" required></label><button class="primary">Apply link</button></div><div id="validation" class="bad"></div></form><div id="edges"></div>`);
+  showModal('Directed links',`<div class="listHead"><span>Directed links</span>${badge('assumption','scenario link probabilities')}</div><p>Choose a pair to add or update its probability per step.</p><form id="edgeForm"><div class="pair"><label>From<select id="from">${options}</select></label><label>To<select id="to">${options}</select></label></div><div class="pair"><label>Probability (%)<input type="number" id="prob" value="10" min="0" max="100" step="any" required></label><button class="primary">Apply link</button></div><div id="validation" class="bad"></div></form><div id="edges" data-evidence="assumption"></div>`);
   $('to').selectedIndex=1;
   function list() {
     $('edges').innerHTML=cfg.edges.map(([a,b,p],i)=>`<div class="line"><button data-idx="${i}">${esc(cfg.nodes[a].name)} → ${esc(cfg.nodes[b].name)} · ${pct(p)}</button><button data-del="${i}" title="Delete link">${icon('x')}</button></div>`).join('')
@@ -398,7 +403,7 @@ $('connect').onclick=()=> {
 };
 
 function historyPage() {
-  showModal('Run history',`<div class="actions"><a href="/classic" target="_blank">Classic controller logs ↗</a><button id="restore" class="secondary">Restore draft</button></div><h3>Controller replay</h3><p>Launch a controller with the setup seed and budget, or select a saved CLI trajectory.</p><div class="pair"><select id="family" aria-label="Controller family"><option>chain</option><option>mesh</option></select><button id="launch" class="secondary">Run controller</button></div><div id="controllers"></div><br><h3>Studio simulations</h3><p>Last 100 unique studio runs · select a row to replay</p><div id="runs">Loading…</div>`);
+  showModal('Run history',`<div class="actions"><a href="/classic" target="_blank">Classic controller logs ↗</a><button id="restore" class="secondary">Restore draft</button></div><h3>Controller replay</h3><p>Launch a controller with the setup seed and budget, or select a saved CLI trajectory. ${badge('observed','event-log metadata')} ${badge('bound','decision-local risk bounds')}</p><div class="pair"><select id="family" aria-label="Controller family"><option>chain</option><option>mesh</option></select><button id="launch" class="secondary">Run controller</button></div><div id="controllers"></div><br><h3>Studio simulations</h3><p>Last 100 unique studio runs · select a row to replay ${badge('observed','stored run metadata')} ${badge('estimate','replay risk')}</p><div id="runs">Loading…</div>`);
   $('restore').onclick=()=> {
     const saved=localStorage.getItem('rbco-draft');
     if(!saved)return $('restore').textContent='No saved draft';
@@ -409,7 +414,7 @@ function historyPage() {
   controllerActions();
   const box=$('runs');
   request('/studio/history').then(rows=> {
-    box.innerHTML=rows.map(r=>`<button class="hist" data-id="${r.id}"><span>${esc(r.name)} · ${esc(r.policy)}<br><small>Seed ${r.seed} · ${new Date(r.time*1000).toLocaleString()}</small></span><strong>${pct(r.risk)}</strong></button>`).join('')||'Run a simulation to start your history.';
+    box.innerHTML=rows.map(r=>`<button class="hist" data-id="${r.id}"><span>${esc(r.name)} · ${esc(r.policy)}<br><small>Seed ${r.seed} · ${new Date(r.time*1000).toLocaleString()}</small></span><strong data-num="1">${pct(r.risk)}</strong>${badge('estimate','stored archive run, final frame')}</button>`).join('')||'Run a simulation to start your history.';
     box.onclick=async e=> {
       const key=e.target.closest('button')?.dataset.id;
       if(!key)return;
@@ -427,7 +432,7 @@ function historyPage() {
 
 function experiments() {
   const c=settings();
-  showModal('Experiment studio',`<p>${esc(c.name)} · ${c.steps} steps · ${c.budget}% budget · first seed ${c.seed}</p><p>Compare all three policies using paired random streams. Each result uses 1,024 evaluation trials. Estimates are not certificates.</p><label>Number of consecutive seeds<select id="batch"><option>1</option><option>3</option><option>5</option><option>10</option></select></label><button class="primary" id="compare">Start comparison</button><div id="progress"></div><div id="results"></div><div id="export"></div>`);
+  showModal('Experiment studio',`<p>${esc(c.name)} · ${c.steps} steps · ${c.budget}% budget · first seed ${c.seed}</p><p>Compare all three policies using paired random streams. Each result uses 1,024 evaluation trials. Estimates are not certificates.</p><label>Number of consecutive seeds<select id="batch"><option>1</option><option>3</option><option>5</option><option>10</option></select></label><button class="primary" id="compare">Start comparison</button><div id="progress" aria-live="polite"></div><div id="results"></div><div id="export"></div>`);
   let cancel=false;
   const button=$('compare'),box=$('results'),progress=$('progress'),out=$('export');
   $('modal').addEventListener('close',()=>cancel=true,{once:true});
@@ -452,7 +457,7 @@ function experiments() {
         progress.innerHTML=`<p>Running ${esc(p.value)} · seed ${c.seed+i}</p><progress value="${rows.length}" max="${3*count}"></progress>`;
         const result=await request('/studio/run',{...c,seed:c.seed+i,policy:p.value});
         rows.push(result);
-        box.innerHTML=`<table><tr><th>Policy</th><th>Runs</th><th>Mean risk</th><th>Mean grants</th></tr>${[...$('policy').options].map(o=>{const subset=rows.filter(r=>r.config.policy===o.value);if(!subset.length)return '';return `<tr><td>${esc(o.value)}</td><td>${subset.length}</td><td>${pct(subset.reduce((s,r)=>s+r.frames.at(-1).hits/r.trials,0)/subset.length)}</td><td>${(subset.reduce((s,r)=>s+r.grants.length,0)/subset.length).toFixed(1)}</td></tr>`}).join('')}</table>`;
+        box.innerHTML=`<table><tr><th>Policy</th><th>Runs</th><th>Mean risk</th><th>Mean grants</th></tr>${[...$('policy').options].map(o=>{const subset=rows.filter(r=>r.config.policy===o.value);if(!subset.length)return '';return `<tr><td>${esc(o.value)}</td><td>${num(String(subset.length),'observed','completed runs')}</td><td>${num(pct(subset.reduce((s,r)=>s+r.frames.at(-1).hits/r.trials,0)/subset.length,2),'estimate','mean final-frame risk across runs')}</td><td>${num((subset.reduce((s,r)=>s+r.grants.length,0)/subset.length).toFixed(1),'observed','mean granted links')}</td></tr>`}).join('')}</table>`;
         await new Promise(r=>setTimeout(r,60));
       }
       progress.textContent=`${cancel?'Stopped':'Complete'} · ${rows.length} runs saved to history`
@@ -471,10 +476,39 @@ function experiments() {
     }
   };
 }
+const dash=mountDashboard({root:$('dash'),request,toast,stats:()=>graph.stats(),bench:n=>graph.bench?.(n),scenario:()=>({cfg:settings(),run}),presets});
+function page(showDash) {
+  $('dash').hidden=!showDash;
+  document.querySelector('main').hidden=showDash;
+  if(showDash) {
+    pause();
+    dash.show()
+  }
+  else dash.hide()
+}
+// Deep links for demos: #mission opens mission control, #mission-certify also runs a certificate.
+function deepLink() {
+  if(!run||!location.hash.startsWith('#mission'))return;
+  markTab('dash');
+  page(true);
+  if(location.hash==='#mission-certify')$('dash').querySelector('#certRun').click()
+}
+$('certify').onclick=()=> {
+  if(!$('setup').reportValidity()||!run)return;
+  markTab('dash');
+  page(true);
+  $('dash').querySelector('#certRun').click()
+};
 $('nav').onclick=e=> {
   const tab=e.target.closest('button')?.dataset.page;
   if(!tab||!run||busy)return;
   markTab(tab);
+  if(tab==='dash') {
+    if($('setup').reportValidity())page(true);
+    else markTab(edit?'editor':'sim');
+    return
+  }
+  page(false);
   if(tab==='sim'||tab==='editor')editor(tab==='editor');
   else if(tab==='history')historyPage();
   else if($('setup').reportValidity())experiments();
@@ -485,10 +519,13 @@ window.addEventListener('keydown',e=> {
 });
 request('/studio/bootstrap').then(data=> {
   presets=data.presets;
+  dash.setPresets(presets);
   token=data.token;
   load(data.demo,5);
   $('online').textContent='Engine online';
-  $('online').className='ok'
+  $('online').className='ok';
+  deepLink();
+  window.addEventListener('hashchange',deepLink)
 }).catch(e=> {
   $('online').textContent='Engine offline';
   toast(e.message)
@@ -499,20 +536,23 @@ function controllerDisplay() {
   const f=run.frames[step],event=f.event,config=run.config;
   const rows=run.frames.slice(1,step+1).reverse().map(({event:e,step:t})=>
   `<div class="event"><time>T+${pad(t)}</time><span class="tag guard">${esc(e.controller_status)}</span><span>Granted ${esc(e.grants.map(g=>g.join(':')).join(', ')||'none')} · churn ${esc(e.reconfiguration_cost)} · utility ${esc(e.task_utility)}</span><button data-step="${t}">↗</button></div>`);
-  $('counts').textContent=`${config.nodes.length} nodes · ${f.edges.length} links · ${config.name}`;
+  $('counts').innerHTML=num(`${config.nodes.length} nodes  ·  ${f.edges.length} links  ·  ${config.name}`,'observed','controller topology and active grants');
   $('graphTitle').textContent='Controller replay';
   $('estimate').textContent=event?.risk_upper_bound??'—';
   $('verdict').textContent=event?.risk_evidence_class??'Initial state';
   $('verdict').className='';
+  $('estBadge').innerHTML=event?badge('bound','controller log, decision-local look-ahead'):'';
   document.querySelector('.monitor .sub').textContent=event?`Upper bound · ${event.risk_bound_horizon} step look-ahead`:'Advance to see the first decision';
-  $('plot').innerHTML=event?`<p>Budget ${esc(event.risk_budget)} · lower bound ${esc(event.risk_lower_bound)}</p><p>${esc(event.certificate_status)}</p>`:'';
-  $('metrics').innerHTML=`<div>Compromised: ${f.compromised.length} / ${config.nodes.length}</div><div>Active links: ${f.grants.length} / ${f.edges.length}</div><div>Protected event: ${event?.protected_event_observed?'observed':'not observed'}</div>`;
+  $('plot').innerHTML=event?`<div class="chartHead"><strong>Decision-local bound</strong>${badge('bound','controller log, horizon-limited')}</div><p>Budget ${esc(event.risk_budget)} · lower bound ${esc(event.risk_lower_bound)}</p><p>${esc(event.certificate_status)}</p>`:'';
+  $('metrics').innerHTML=`<div>Compromised: ${num(String(f.compromised.length)+' / '+config.nodes.length,'observed','this replay, compromised nodes')}</div><div>Active links: ${num(String(f.grants.length)+' / '+f.edges.length,'observed','this replay, granted links')}</div><div>Protected event: ${event?.protected_event_observed?'observed':'not observed'}</div>`;
+  $('logEvidence').innerHTML=badge('bound','controller log, decision-local rational bounds');
+  $('log').dataset.evidence='bound';
   $('log').innerHTML=rows.join('')+'<div class="event"><time>T+00</time>Initial state · validated controller log</div>';
 }
 
 function controllerDetails() {
   const event=run.frames[step].event;
-  showModal('Controller evidence',`<p>Validated controller log · ${esc(run.id)}. Each bound applies only to the indicated decision horizon. The trajectory is one simulation, not a guarantee.</p><p>Revision: <code>${esc(run.revision)}</code></p>Header SHA-256<br><code>${esc(run.header_sha256)}</code><pre>${esc(JSON.stringify(event||'Initial state',null,2))}</pre><a href="/classic" target="_blank">Open classic replay ↗</a>`);
+  showModal('Controller evidence',`<p>Validated controller log · ${esc(run.id)}. ${badge('observed','event metadata')} ${badge('bound','decision-local risk bounds')} Each bound applies only to the indicated decision horizon. The trajectory is one simulation, not a guarantee.</p><p>Revision: <code>${esc(run.revision)}</code></p>Header SHA-256<br><code>${esc(run.header_sha256)}</code><pre>${esc(JSON.stringify(event||'Initial state',null,2))}</pre><a href="/classic" target="_blank">Open classic replay ↗</a>`);
 }
 
 function controllerActions() {
@@ -522,7 +562,7 @@ function controllerActions() {
       const item=document.createElement('button');
       item.className='hist';
       item.dataset.log=log.event_id;
-      item.textContent=`${log.event_id} · seed ${log.seed} · ${log.steps} steps`;
+      item.innerHTML=`${esc(log.event_id)} · seed ${num(String(log.seed),'observed','stored event metadata')} · ${num(String(log.steps),'observed','stored event metadata')} steps ${badge('bound','decision-local bounds, if replayed')}`;
       item.onclick=()=>open('/studio/control/'+encodeURIComponent(log.event_id));
       list.append(item);
     }

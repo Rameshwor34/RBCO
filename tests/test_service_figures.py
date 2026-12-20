@@ -8,7 +8,7 @@ class Figures(unittest.TestCase):
         data = assets(load())
         self.assertEqual(len(data), 8)
         for name, content in data.items():
-            self.assertEqual((OUT/'assets'/name).read_text(), content)
+            self.assertEqual((OUT/'assets'/name).read_text(encoding='utf-8'), content)
             if name.endswith('.svg'):
                 root = ET.fromstring(content)
                 self.assertTrue(root.findall('.//{*}circle'))
