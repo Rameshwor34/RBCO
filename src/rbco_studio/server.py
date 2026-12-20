@@ -17,7 +17,7 @@ from . import calibration, certify, insights
 WEB = Path(__file__).with_name('web')
 ASSETS = {'/studio.css':'text/css', '/studio.js':'text/javascript', '/scene.js':'text/javascript',
           '/icons.js':'text/javascript', '/scene2d.js':'text/javascript',
-          '/dashboard.js':'text/javascript', '/index.html':'text/html'}
+          '/dashboard.js':'text/javascript', '/evidence.js':'text/javascript', '/index.html':'text/html'}
 
 
 def handler(root, revision):
@@ -146,3 +146,6 @@ def main(argv=None):
             server.serve_forever()
         except KeyboardInterrupt:
             pass
+
+if __name__ == '__main__':
+    main()
