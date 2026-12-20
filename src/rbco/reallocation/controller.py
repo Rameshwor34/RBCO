@@ -68,6 +68,8 @@ class RecedingHorizonStep:
     compromised_after: tuple[str, ...]
     edge_outcomes: tuple[tuple[str, bool], ...]
     protected_event_observed: bool
+    critical_task: tuple[tuple[str, str], ...] | None = None
+    critical_task_fallback: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -210,6 +212,25 @@ def _first_step_score(
         utility - churn_penalty * churn,
         -churn,
         tuple(sorted(allocation.grants)),
+    )
+
+
+def _critical_task(problem: ReallocationProblem) -> frozenset[tuple[str, str]] | None:
+    if problem.critical_task_options is None:
+        return None
+    return problem.critical_task_options[0]
+
+
+def _critical_task_fallback(
+    problem: ReallocationProblem,
+    allocation: CapabilityAllocation,
+    status: str,
+) -> bool:
+    critical = _critical_task(problem)
+    return (
+        status == "fallback_budget"
+        and critical is not None
+        and bool(allocation.grants.intersection(critical))
     )
 
 
@@ -451,6 +472,14 @@ def run_receding_horizon(
                 risk_budget=risk_budget,
                 risk_budget_violated=budget_violated,
                 fallback_reason=reason,
+                critical_task=(
+                    tuple(problem.critical_task_options[0])
+                    if problem.critical_task_options is not None
+                    else None
+                ),
+                critical_task_fallback=_critical_task_fallback(
+                    problem, allocation, status
+                ),
                 task_utility=step_utility,
                 reconfiguration_cost=churn,
                 compromised_before=state.sorted_compromised_node_ids,

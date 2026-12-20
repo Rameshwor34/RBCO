@@ -102,6 +102,11 @@ def _event(step) -> dict[str, Any]:
         "risk_budget": _fraction(step.risk_budget),
         "risk_budget_violated": step.risk_budget_violated,
         "fallback_reason": step.fallback_reason,
+        "critical_task": (
+            None if step.critical_task is None
+            else [list(pair) for pair in step.critical_task]
+        ),
+        "critical_task_fallback": step.critical_task_fallback,
         "task_utility": _fraction(step.task_utility),
         "reconfiguration_cost": step.reconfiguration_cost,
         "compromised_before": list(step.compromised_before),
@@ -305,6 +310,21 @@ def _check_event(event, index, previous, header, expected_before) -> str:
         raise ValueError(f"Step {index} event flag must be Boolean.")
     if event.get("risk_budget_violated") not in (True, False, None):
         raise ValueError(f"Step {index} risk-budget flag is invalid.")
+    critical = event.get("critical_task")
+    if critical is not None:
+        if (
+            not isinstance(critical, list)
+            or any(
+                not isinstance(pair, list) or len(pair) != 2
+                or any(not isinstance(part, str) or not part for part in pair)
+                for pair in critical
+            )
+        ):
+            raise ValueError(f"Step {index} critical task is invalid.")
+    if "critical_task_fallback" in event and type(
+        event.get("critical_task_fallback")
+    ) is not bool:
+        raise ValueError(f"Step {index} critical-task flag is invalid.")
     return digest
 
 
