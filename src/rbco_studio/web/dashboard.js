@@ -29,8 +29,16 @@ export function mountDashboard({root,request,scenario,stats,toast,bench,presets=
    <section class="card panel" id="telemetry"><div class="title"><h2>${icon('pulse')}Render telemetry</h2><button class="secondary" id="benchBtn" type="button">Benchmark</button></div><div id="tele"></div><div id="benchOut" aria-live="polite"></div><canvas id="fpsChart" height="90"></canvas></section>
    <section class="card panel span2" id="studyPanel"><div class="title"><h2>${icon('lab')}Frozen service-v2 study</h2><span class="muted">Read-only · checksummed artifacts</span></div><div id="studyOut"><p class="empty">Loading stored study…</p></div></section>
    <section class="card panel" id="limitsPanel"><div class="title"><h2>${icon('info')}Limits & status taxonomy</h2></div><div id="limitsOut"><p class="empty">Loading engine constants…</p></div></section>
-   <section class="card panel span3" id="calPanel"><div class="title"><h2>${icon('layers')}Empirical attack-success bounds · AgentDojo (NeurIPS 2024)</h2><span class="muted">Exact Clopper–Pearson 95% intervals from recovered counts k/629</span></div><div id="calOut"><p class="empty">Loading dataset…</p></div></section>
-  </div>`;
+<section class="card panel span3" id="calPanel"><div class="title"><h2>${icon('layers')}Empirical attack-success bounds · AgentDojo (NeurIPS 2024)</h2><span class="muted">Exact Clopper–Pearson 95% intervals from recovered counts k/629</span></div><div id="calOut"><p class="empty">Loading dataset…</p></div></section>
+    <section class="card panel span2" id="whatifPanel"><div class="title"><h2>${icon('sliders')}What-if optimizer</h2><span class="muted">Frozen cell · server-side ranking · no client scoring</span></div>
+      <div class="pair"><label>Cell <input id="whatifIndex" type="number" min="0" max="799" value="0" aria-label="Frozen study cell index"></label><button class="primary" id="whatifRun" type="button">${icon('sliders')}Rank candidates</button></div>
+      <div id="whatifOut" class="whatifOut" aria-live="polite"><p class="empty">Load a frozen cell to rank its stored candidates.</p></div>
+    </section>
+    <section class="card panel span2" id="browserPanel"><div class="title"><h2>${icon('history')}Stored study browser</h2><span class="muted">800 inputs · 12,800 rows · strata · paired · figures</span></div>
+      <div class="pair"><label>Cell <input id="browserIndex" type="number" min="0" max="799" value="0" aria-label="Frozen study cell index"></label><button class="primary" id="browserRun" type="button">${icon('history')}Browse cell</button></div>
+      <div id="browserOut" class="browserOut" aria-live="polite"><p class="empty">Load a frozen cell to browse rows, strata, paired differences and figures.</p></div>
+    </section>
+   </div>`;
   const $=s=>root.querySelector(s);
 
   function kpis(cert){
@@ -145,6 +153,7 @@ export function mountDashboard({root,request,scenario,stats,toast,bench,presets=
   function renderLimits(){
     $('#limitsOut').innerHTML=`<div class="limits">${limits.limits.map(l=>`<div class="line"><span>${esc(l.name)}${l.note?`<small>${esc(l.note)}</small>`:''}</span>${num(l.value,'observed',l.source)}</div>`).join('')}</div>
       <h3>Status vocabulary</h3>${limits.statuses.map(s=>`<p><span class="chip s-${esc(s.status)}">${esc(s.status)}</span> ${esc(s.meaning)}</p>`).join('')}
+      <h3>Status use and substitution</h3><div class="tableWrap"><table><thead><tr><th>Status</th><th>Meaning</th><th>Evidence</th><th>Used in</th><th>Substitution</th></tr></thead><tbody>${limits.statuses.map(s=>`<tr><td><span class="chip s-${esc(s.status)}">${esc(s.status)}</span></td><td>${esc(s.meaning)}</td><td>${badge(s.evidence,esc(s.evidence+' evidence class'))}</td><td>${esc(s.used_in)}</td><td>${esc(s.substitution)}</td></tr>`).join('')}</tbody></table></div>
       <h3>Standing assumptions ${badge('assumption')}</h3><ul>${limits.assumptions.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`;
   }
   function renderCal(){
@@ -160,6 +169,58 @@ export function mountDashboard({root,request,scenario,stats,toast,bench,presets=
       <p class="muted">Dataset SHA-256 <code>${esc(cal.sha256)}</code><br>${esc(cal.paper)}</p></div></div>`;
     $('#cC').insertAdjacentHTML('beforeend',cal.rows.filter(r=>r.status==='accepted').map(r=>`<option value="${esc(r.id)}">AgentDojo · ${esc(r.model)} · ${esc(r.attack)}${r.defense!=='None'?' · '+esc(r.defense):''} · p̂ ${pct(r.p_hat,1)}</option>`).join(''));
   }
+  function renderWhatIf(data){
+    const chosen=data.candidates.find(c=>c.chosen);
+    const rows=data.candidates.map(c=>{
+      const risk=c.certified?num(c.risk_decimal,'certificate','frozen selection risk bound')
+        :`${badge('estimate','simulation-only')} no certificate`;
+      const status=`<span class="chip s-${esc(c.status)}">${esc(c.status)}</span>`;
+      return `<tr class="${c.chosen?'chosen':''}"><td>${c.rank}</td><td>${esc(c.method)}${c.chosen?' <strong>· chosen</strong>':''}</td><td>${c.pair.join(' → ')}</td><td>${risk}</td><td>${num(c.utility,'observed','stored selection utility')}</td><td>${num(c.churn,'observed','stored reconfiguration cost')}</td><td>${status}</td><td>${c.certified?'yes':'no'}</td><td>${esc(c.binding||'—')}</td></tr>`;
+    }).join('');
+    $('#whatifOut').innerHTML=`<div class="nums"><div>Chosen ${esc(chosen.method)} <strong>[${chosen.pair.join(' → ')}]</strong></div><div>Risk ${num(chosen.risk_decimal,'certificate','frozen selection risk bound')}</div><div>Utility ${num(chosen.utility,'observed','stored selection utility')}</div><div>Churn ${num(chosen.churn,'observed','stored reconfiguration cost')}</div></div>
+      <p>${num(data.certified_count,'certificate','frozen certified rows')} certified · ${num(data.simulation_only_count,'estimate','simulation-only rows')} simulation-only · ${num(data.cells,'observed','frozen cells')} cells · ${num(data.rows,'observed','frozen rows')} rows · SHA-256 <code>${esc(data.sha256)}</code></p>
+      <p class="muted">${esc(data.objective.note)}</p>
+      <div class="tableWrap"><table><thead><tr><th>Rank</th><th>Method</th><th>Pair</th><th>Risk</th><th>Utility</th><th>Churn</th><th>Status</th><th>Certified</th><th>Binding constraint</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p><a href="/studio/whatif.csv?index=${data.index}" download>Download ranking CSV</a></p>`;
+  }
+  function renderBrowser(data){
+    const w=data.whatif, by=new Map(w.candidates.map(c=>[c.index,c]));
+    const rows=data.cell.rows.map((r,i)=>{
+      const c=by.get(i);
+      const risk=c&&c.certified?num(c.risk_decimal,'certificate','frozen selection risk bound')
+        :`${badge('estimate','simulation-only')} no certificate`;
+      return `<tr><td>${c?c.rank:'—'}</td><td>${esc(r.method)}</td><td>${r.pair.join(' → ')}</td><td>${risk}</td><td>${num(r.utility,'observed','stored selection utility')}</td><td>${num(r.churn,'observed','stored reconfiguration cost')}</td><td>${esc(r.status)}</td><td>${r.feasible?'yes':'no'}${r.fallback?' · fallback':''}</td><td>${r.net==null?'—':num(r.net,'estimate','simulation estimate')}</td><td>${r.policy?`<code>${esc(r.policy)}</code>`:''}</td></tr>`;
+    }).join('');
+    const strata=study.strata_rows||[], paired=study.paired_rows||[];
+    const negative=paired.filter(r=>Number(r.losses)>0);
+    const figures=(study.assets||[]).filter(a=>a.endsWith('.svg')).map(a=>`<figure><img src="/studio/study/assets/${encodeURIComponent(a)}" alt="${esc(a)}" loading="lazy"><figcaption>${esc(a)}</figcaption></figure>`).join('');
+    const tables=(study.assets||[]).filter(a=>a.endsWith('.tex')).map(a=>`<li><code>${esc(a)}</code></li>`).join('');
+    const strataRows=strata.map(r=>`<tr><td>${esc(r.family)}</td><td>${esc(r.size)}</td><td>${esc(r.foothold)}</td><td>${esc(r.method)}</td><td>${esc(r.N)}</td><td>${esc(r.met)}</td><td>${num(Number(r.risk),'bound','strata mean risk')}</td><td>${num(Number(r.U),'bound','strata U')}</td><td>${num(Number(r.C),'bound','strata C')}</td><td>${num(Number(r.Y),'assumption','synthetic reward')}</td><td>${esc(r['stress failures'])}</td><td>${num(Number(r.ms),'observed','stratum median ms')}</td><td>${esc(r['limited rate'])}</td></tr>`).join('');
+    const pairedRows=paired.map(r=>`<tr class="${Number(r.losses)>0?'negative':''}"><td>${esc(r.family)}</td><td>${esc(r.size)}</td><td>${esc(r.foothold)}</td><td>${esc(r.against)}</td><td>${esc(r.n)}</td><td>${esc(r.wins)}</td><td>${esc(r.ties)}</td><td>${esc(r.losses)}</td><td>${num(Number(r.delta),'bound','paired delta')}</td><td>${num(Number(r.p),'bound','Holm p-value')}</td><td>${Number(r.losses)>0?'negative':'—'}</td></tr>`).join('');
+    $('#browserOut').innerHTML=`<div class="nums"><div>Cell ${data.index} · ${esc(data.key.join('/'))}</div><div>Inputs ${num(data.cells,'observed','frozen cells')}</div><div>Rows ${num(data.rows,'observed','frozen rows')}</div><div>Certified ${num(w.certified_count,'certificate','frozen certified rows')}</div><div>Simulation-only ${num(w.simulation_only_count,'estimate','simulation-only rows')}</div></div>
+      <p class="muted">Cell SHA-256 <code>${esc(data.sha256)}</code> · chosen ${esc(w.chosen_method)} [${w.chosen_pair.join(' → ')}] · server-side ranking; read-only, no recomputation.</p>
+      <h3>Cell rows (${data.cell.rows.length})</h3><div class="tableWrap"><table><thead><tr><th>Rank</th><th>Method</th><th>Pair</th><th>Risk</th><th>Utility</th><th>Churn</th><th>Status</th><th>Feasible</th><th>Net</th><th>Policy</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <h3>Strata (${strata.length})</h3><div class="tableWrap"><table><thead><tr><th>Family</th><th>Size</th><th>Foothold</th><th>Method</th><th>N</th><th>Met</th><th>Risk</th><th>U</th><th>C</th><th>Y</th><th>Stress failures</th><th>ms</th><th>Limited rate</th></tr></thead><tbody>${strataRows}</tbody></table></div>
+      <h3>Paired differences (${paired.length}) · ${negative.length} negative</h3><div class="tableWrap"><table><thead><tr><th>Family</th><th>Size</th><th>Foothold</th><th>Against</th><th>N</th><th>Wins</th><th>Ties</th><th>Losses</th><th>Delta</th><th>Holm p</th><th>Result</th></tr></thead><tbody>${pairedRows}</tbody></table></div>
+      <h3>Figures and tables</h3><div class="figures">${figures}</div><ul class="muted">${tables}</ul>
+      <p class="muted">Negative results are losses, not failures of the study; non-rejection is not equivalence.</p>`;
+  }
+  async function loadWhatIf(index,button){
+    if(button)button.disabled=true;
+    $('#whatifOut').innerHTML='<p class="empty">Reading the frozen cells artifact…</p>';
+    try{renderWhatIf(await request(`/studio/whatif?index=${encodeURIComponent(index)}`))}
+    catch(err){$('#whatifOut').innerHTML=`<p class="empty" role="alert">${esc(err.message)}</p>`}
+    finally{if(button)button.disabled=false}
+  }
+  async function loadBrowser(index,button){
+    if(button)button.disabled=true;
+    $('#browserOut').innerHTML='<p class="empty">Reading the frozen cells artifact…</p>';
+    try{renderBrowser(await request(`/studio/study/cell/${encodeURIComponent(index)}`))}
+    catch(err){$('#browserOut').innerHTML=`<p class="empty" role="alert">${esc(err.message)}</p>`}
+    finally{if(button)button.disabled=false}
+  }
+  $('#whatifRun').onclick=()=>{const i=Number($('#whatifIndex').value);if(!Number.isInteger(i)||i<0||i>799){$('#whatifOut').innerHTML='<p class="empty" role="alert">Cell index must be an integer from 0 to 799.</p>';return}loadWhatIf(i,$('#whatifRun'))};
+  $('#browserRun').onclick=()=>{const i=Number($('#browserIndex').value);if(!Number.isInteger(i)||i<0||i>799){$('#browserOut').innerHTML='<p class="empty" role="alert">Cell index must be an integer from 0 to 799.</p>';return}loadBrowser(i,$('#browserRun'))};
   function telemetry(){
     const s=stats();fpsHist.push(s.fps);if(fpsHist.length>120)fpsHist.shift();
     $('#tele').innerHTML=`<div class="nums">${s.fps>1?`<div>FPS ${num(Math.round(s.fps),'observed','requestAnimationFrame')}</div><div>Frame ${num(s.ms.toFixed(2)+' ms','observed','frame interval')}</div>`:`<div>Live loop <strong>idle</strong> <span class="muted">(3D view off screen)</span></div>`}<div>Render scale ${num(s.dpr.toFixed(2)+'×','observed','adaptive resolution')}</div></div><p class="muted">${esc(s.renderer)}</p>`;

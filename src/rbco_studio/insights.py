@@ -7,9 +7,11 @@ refuses to serve them if ``reports/service/SHA256SUMS`` disagrees.
 from __future__ import annotations
 
 import csv
+import gzip
 import hashlib
 import io
 import json
+from fractions import Fraction
 from pathlib import Path
 
 from rbco.reallocation.search import DEFAULT_MAX_SCHEDULES
@@ -21,6 +23,142 @@ from . import certify, engine
 
 ROOT = Path(__file__).resolve().parents[2]
 SERVICE = ROOT / 'reports' / 'service'
+CELL_GZ = 'reports/service/cells.jsonl.gz'
+RHO = Fraction(1, 5)
+LAMBDA = Fraction(1, 40)
+
+
+def _cells():
+    raw = _checked(CELL_GZ)
+    with gzip.open(io.BytesIO(raw), 'rt', encoding='utf-8') as handle:
+        return tuple(json.loads(line) for line in handle)
+
+
+def _cell_index(index):
+    if isinstance(index, bool) or not isinstance(index, int):
+        raise ValueError('Cell index must be an integer')
+    cells = _cells()
+    if not 0 <= index < len(cells):
+        raise ValueError(f'Cell index out of range (0..{len(cells) - 1})')
+    return cells, index
+
+
+def _objective_parts(row):
+    utility = Fraction(str(row['utility']))
+    churn = int(row['churn'])
+    certified = row.get('status') != 'simulation_only' and 'risk' in row
+    if not certified:
+        return None, utility, churn, None, None, False
+    risk = Fraction(row['risk'])
+    violation = max(Fraction(0), risk - RHO)
+    penalty = LAMBDA * churn - utility
+    return risk, utility, churn, violation, penalty, True
+
+
+def _sort_key(part):
+    if not part['certified']:
+        return (1, Fraction(0), Fraction(0), Fraction(0), part['pair'], part['row']['method'])
+    return (0, part['violation'], part['penalty'], part['risk'],
+            part['pair'], part['row']['method'])
+
+
+def _binding(candidate, chosen):
+    if not candidate['certified']:
+        return 'risk not certified'
+    if not chosen['certified']:
+        return 'risk not certified'
+    if candidate['violation'] > chosen['violation']:
+        return 'risk'
+    if candidate['penalty'] > chosen['penalty']:
+        if candidate['utility'] < chosen['utility']:
+            return 'task utility'
+        if candidate['churn'] > chosen['churn']:
+            return 'reconfiguration cost'
+        return 'selection score'
+    if candidate['risk'] > chosen['risk']:
+        return 'risk'
+    return 'selection score'
+
+
+def whatif(index):
+    cells, index = _cell_index(index)
+    rows = cells[index]['rows']
+    parsed = []
+    for i, row in enumerate(rows):
+        risk, utility, churn, violation, penalty, certified = _objective_parts(row)
+        parsed.append(dict(index=i, row=row, pair=tuple(row['pair']), risk=risk,
+                           utility=utility, churn=churn, violation=violation,
+                           penalty=penalty, certified=certified))
+    certified_indexes = [i for i, part in enumerate(parsed) if part['certified']]
+    pool = certified_indexes or list(range(len(parsed)))
+    chosen = min(pool, key=lambda i: _sort_key(parsed[i]))
+    order = sorted(range(len(parsed)), key=lambda i: _sort_key(parsed[i]))
+    ranks = {i: rank + 1 for rank, i in enumerate(order)}
+    candidates = []
+    for i, part in enumerate(parsed):
+        candidates.append(dict(
+            index=i, method=part['row']['method'], pair=list(part['pair']),
+            risk=str(part['risk']) if part['certified'] else None,
+            risk_decimal=float(part['risk']) if part['certified'] else None,
+            violation=str(part['violation']) if part['certified'] else None,
+            penalty=str(part['penalty']) if part['certified'] else None,
+            utility=float(part['utility']), churn=part['churn'],
+            status=part['row']['status'],
+            feasible=bool(part['row'].get('feasible', False)),
+            certified=part['certified'],
+            fallback=bool(part['row'].get('fallback', False)),
+            nominal=part['row'].get('nominal'), stress=part['row'].get('stress'),
+            net=part['row'].get('net'), rank=ranks[i],
+            binding=None if i == chosen else _binding(part, parsed[chosen]),
+            chosen=i == chosen,
+        ))
+    return dict(
+        index=index, key=cells[index]['key'], cells=len(cells),
+        rows=sum(len(cell['rows']) for cell in cells),
+        sha256=hashlib.sha256(_checked(CELL_GZ)).hexdigest(),
+        certified_count=len(certified_indexes),
+        simulation_only_count=len(parsed) - len(certified_indexes),
+        chosen_index=chosen, chosen_method=parsed[chosen]['row']['method'],
+        chosen_pair=list(parsed[chosen]['pair']),
+        objective=dict(rho='1/5', churn_penalty='1/40',
+                       note='Certified rows rank by risk violation over 1/5, then '
+                            'lambda*churn - utility, then risk, then pair/method; '
+                            'simulation-only rows rank after certified rows and are '
+                            'never called certificates.'),
+        candidates=sorted(candidates, key=lambda item: item['rank']),
+    )
+
+
+def study_cell(index):
+    cells, index = _cell_index(index)
+    return dict(index=index, key=cells[index]['key'], cells=len(cells),
+                rows=sum(len(cell['rows']) for cell in cells),
+                sha256=hashlib.sha256(_checked(CELL_GZ)).hexdigest(),
+                cell=cells[index], whatif=whatif(index))
+
+
+def assets():
+    return sorted(path.name for path in (SERVICE / 'assets').iterdir() if path.is_file())
+
+
+def whatif_csv(index):
+    data = whatif(index)
+    fields = ('rank,method,pair,risk,risk_decimal,violation,penalty,utility,churn,'
+              'status,certified,feasible,fallback,binding,chosen')
+    lines = [fields]
+    for candidate in sorted(data['candidates'], key=lambda item: item['rank']):
+        lines.append(','.join([
+            str(candidate['rank']), candidate['method'],
+            '|'.join(map(str, candidate['pair'])), candidate['risk'] or '',
+            f"{candidate['risk_decimal']:.12g}" if candidate['risk_decimal'] is not None else '',
+            candidate['violation'] or '', candidate['penalty'] or '',
+            f"{candidate['utility']:.12g}", str(candidate['churn']),
+            candidate['status'], str(candidate['certified']).lower(),
+            str(candidate['feasible']).lower(),
+            str(candidate['fallback']).lower(), candidate['binding'] or '',
+            'true' if candidate['chosen'] else 'false',
+        ]))
+    return '\n'.join(lines) + '\n'
 
 
 def limits():
@@ -45,12 +183,24 @@ def limits():
     return dict(
         limits=[dict(name=n, value=v, source=s, note=note) for n, v, s, note in rows],
         statuses=[
-            dict(status='exact_optimum', meaning='Upper and lower bounds are equal.'),
-            dict(status='epsilon_optimal', meaning='Certified gap is within the tolerance.'),
-            dict(status='resource_limit', meaning='A cap stopped the search; the interval is valid but wide.'),
-            dict(status='refused', meaning='Above the exact cap; nothing is computed or substituted.'),
-            dict(status='infeasible', meaning='The model has no admissible schedule.'),
-            dict(status='unknown', meaning='Verification hit its own limit; not a verdict.'),
+            dict(status='exact_optimum', meaning='Upper and lower bounds are equal.',
+                 evidence='certificate', used_in='certificate panel and exact study rows',
+                 substitution='none'),
+            dict(status='epsilon_optimal', meaning='Certified gap is within the tolerance.',
+                 evidence='certificate', used_in='certificate panel and epsilon-optimal study rows',
+                 substitution='none'),
+            dict(status='resource_limit', meaning='A cap stopped the search; the interval is valid but wide.',
+                 evidence='bound', used_in='resource-limited study rows and controller fallback',
+                 substitution='none'),
+            dict(status='refused', meaning='Above the exact cap; nothing is computed or substituted.',
+                 evidence='bound', used_in='certificate panel above the exact cap',
+                 substitution='none; no Monte Carlo estimate is substituted'),
+            dict(status='infeasible', meaning='The model has no admissible schedule.',
+                 evidence='bound', used_in='controller and optimizer infeasibility',
+                 substitution='none'),
+            dict(status='unknown', meaning='Verification hit its own limit; not a verdict.',
+                 evidence='bound', used_in='verification and study limits',
+                 substitution='none; the cell is not reported as a pass'),
         ],
         assumptions=[
             'Probabilities are stored as floats; exactness is relative to their binary values.',
@@ -126,6 +276,9 @@ def study():
         methods=summary,
         contrasts=[dict(against=k, **v) for k, v in contrasts.items()],
         strata=len(strata), paired_tests=len(paired),
+        cells=len(_cells()), rows=sum(len(cell['rows']) for cell in _cells()),
+        cell_keys=[cell['key'] for cell in _cells()],
+        assets=assets(), strata_rows=strata, paired_rows=paired,
         families=sorted({r['family'] for r in strata}),
         evidence=dict(risk='exact-certificate', MC='simulation-estimate', ms='observed-measurement'),
         note=('Frozen synthetic service-v2 study. Read-only; nothing is recomputed in the browser. '

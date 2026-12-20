@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import secrets
 import threading
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from rbco.command_center.api import _make_handler, RunStore, ApiError
 from .controller import launch, spatial
@@ -58,6 +58,31 @@ def handler(root, revision):
                     return self.send_data(spatial(store.event_log(unquote(path[16:]))))
                 except (ApiError, KeyError, ValueError):
                     return self.send_data({'error':'Missing or unsupported controller log'},422)
+            if path=='/studio/whatif':
+                try:
+                    index=int(parse_qs(urlsplit(self.path).query).get('index',['0'])[0])
+                    return self.send_data(insights.whatif(index))
+                except (ValueError, KeyError) as exc:
+                    return self.send_data({'error':str(exc)},404)
+            if path=='/studio/whatif.csv':
+                try:
+                    index=int(parse_qs(urlsplit(self.path).query).get('index',['0'])[0])
+                    return self.send_data(insights.whatif_csv(index).encode('utf-8'),mime='text/csv')
+                except (ValueError, KeyError) as exc:
+                    return self.send_data({'error':str(exc)},404)
+            if path.startswith('/studio/study/cell/'):
+                try:
+                    index=int(path.rsplit('/',1)[1])
+                    return self.send_data(insights.study_cell(index))
+                except (ValueError, KeyError) as exc:
+                    return self.send_data({'error':str(exc)},404)
+            if path.startswith('/studio/study/assets/'):
+                name=path.rsplit('/',1)[1]
+                if name not in insights.assets():
+                    return self.send_data({'error':'Unknown study asset'},404)
+                mime=('image/svg+xml' if name.endswith('.svg') else
+                      'text/plain' if name.endswith(('.tex','.md','.txt')) else 'application/octet-stream')
+                return self.send_data((insights.SERVICE/'assets'/name).read_bytes(),mime=mime)
             views = {'/studio/limits': insights.limits, '/studio/study': insights.study,
                      '/studio/calibration': calibration.table}
             if path in views:
