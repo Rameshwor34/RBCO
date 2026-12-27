@@ -547,6 +547,11 @@ and a hand-off summary in [`HANDOFF.md`](HANDOFF.md).
 
 ## 11. Limitations
 
+- **Shared weaknesses.** Conditional independence can understate chain risk
+  when one input affects several agents. A certificate only covers its stated
+  propagation law. The [shared-risk study](docs/research/SHARED_RISK.md)
+  tests a finite latent-state extension separately from the frozen benchmark.
+
 > [!IMPORTANT]
 > RBCO is a reproducible **small-instance research artifact**. The current
 > evidence does not justify a general security claim for deployed LLM agents.

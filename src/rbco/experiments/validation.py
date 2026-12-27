@@ -544,12 +544,16 @@ def _validate_method_evidence(
             issues.append(
                 ValidationIssue(row_number, "task_utility", problem)
             )
-        if row.get("task_utility_evidence_class") != "simulation_estimate":
+        if row.get("task_utility_evidence_class") not in (
+            "analytical_bound",
+            "simulation_estimate",
+        ):
             issues.append(
                 ValidationIssue(
                     row_number,
                     "task_utility_evidence_class",
-                    "task utility must be labeled simulation_estimate",
+                    "task utility must be labeled analytical_bound or "
+                    "simulation_estimate",
                 )
             )
     elif row.get("task_utility_evidence_class", ""):

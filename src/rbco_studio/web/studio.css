@@ -1075,7 +1075,13 @@ summary{cursor:pointer;color:#a9c3e0}
 .limits small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
 .chip{display:inline-block;padding:1px 7px;border-radius:6px;font:600 11px ui-monospace,Consolas,monospace;border:1px solid var(--line);margin-right:6px}
 .s-exact_optimum,.s-epsilon_optimal{color:#4ae8b2;border-color:#2b7a60}.s-resource_limit{color:#ffc062;border-color:#7a5a27}
-.s-refused,.s-infeasible{color:#ff7564;border-color:#7a2d2a}.s-unknown{color:#c7d3e6}
+.s-refused,.s-infeasible{color:#ff7564;border-color:#7a2d2a}.s-unknown{color:#c7d3e6}.s-exact{color:#4ae8b2;border-color:#2b7a60}.s-simulation_only{color:#ffc062;border-color:#7a5a27}
+.whatifOut tr.chosen,.browserOut tr.chosen{background:#0f2a22}
+.browserOut tr.negative td:first-of-type{box-shadow:inset 3px 0 0 #ff7564}
+.figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+.figures figure{margin:0;border:1px solid var(--line);border-radius:10px;padding:8px;background:#0b1422}
+.figures img{width:100%;height:auto;display:block}
+.figures figcaption{color:var(--muted);font-size:11px;overflow-wrap:anywhere}
 .panel ul{margin:6px 0 0;padding-left:18px;color:#c3d1e4;font-size:12.5px;line-height:1.55}
 .panel p{line-height:1.55;font-size:13px}
 .calGrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}

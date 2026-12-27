@@ -35,12 +35,12 @@ def select(data, method, seed):
     pairs = service.schedules()
     fixed = [pair for pair in pairs if pair[0] == pair[1]]
     if method == 'static':
-        return min(fixed, key=lambda pair: (service.score(pair)[1], pair)), False
+        return min(fixed or pairs, key=lambda pair: (service.score(pair)[1], pair)), False
     if method == 'degree-hardening':
         return min(pairs, key=lambda pair: (sum(degree[i] for i in pair),
                                            service.score(pair)[1], pair)), False
     if method == 'fixed-robust':
-        pairs = fixed
+        pairs = fixed or pairs
     rho = {'tight': F(1, 10), 'loose': F(3, 10)}.get(method, RHO)
     penalty = {'no-churn': 0, 'high-churn': F(1, 10)}.get(method, LAMBDA)
     g = {'nominal': 0, 'half-gamma': F(1, 2), 'box': 2}.get(method, 1)

@@ -565,6 +565,7 @@ def _problem_for(scenario: Scenario) -> ReallocationProblem:
         initial_compromised_node_ids=scenario.initial_compromised_node_ids,
         candidates=tuple(candidates),
         task_grant_options=tuple(task_options),
+        critical_task_options=tuple(frozenset(options) for options in task_options),
         static_candidates=static_candidates,
         initial_allocation=scenario.schedule.allocations[0],
     )
@@ -785,7 +786,7 @@ def execute(
                         else ""
                     ),
                     "task_utility_evidence_class": (
-                        "simulation_estimate"
+                        "analytical_bound"
                         if result.task_utility is not None
                         else ""
                     ),

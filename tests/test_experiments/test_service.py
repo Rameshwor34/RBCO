@@ -43,6 +43,7 @@ class ServiceTests(unittest.TestCase):
 
     def test_exact_engine_at_worst_witness(self):
         scenario = build_scenario('erdos-renyi', 1, nodes=3)
+
         _, edges, _, _ = instance('erdos-renyi', 3, 1, 'degree')
         for a, b in product(range(3), repeat=2):
             route = path(edges, 3, 0, (a, b))
@@ -57,3 +58,30 @@ class ServiceTests(unittest.TestCase):
                 tensor[key] = p + d * delta.get((i, j), 0)
             self.assertEqual(evaluate_fixed_tensor_risk_exact(
                 scenario.graph, schedule, {'vault'}, tensor, {'agent-0'}), bound)
+
+
+class ExposureTests(unittest.TestCase):
+    def test_exposure_family_accepted_and_unknown_rejected(self):
+        self.assertEqual(build_scenario('exposure', seed=0).family, 'exposure')
+        with self.assertRaises(ValueError):
+            instance('not-a-family', 3, 0, 'random')
+
+    def test_exposure_forces_a_single_foothold_pair_for_seed(self):
+        for seed in range(20):
+            if seed % 2 != 0:
+                continue
+            service, edges, degree, foothold = instance('exposure', 4, seed, 'degree')
+            self.assertEqual(service.start, foothold)
+            schedules = service.schedules()
+            self.assertEqual(len(schedules), 1)
+            self.assertEqual(schedules[0][0], foothold)
+            self.assertEqual(schedules[0][1], (foothold + 1) % 4)
+
+    def test_exposure_other_seeds_keep_proxy_control(self):
+        for seed in range(20):
+            if seed % 2 == 0:
+                continue
+            service, _, degree, foothold = instance('exposure', 4, seed, 'degree')
+            self.assertEqual(service, tasks(4, seed))
+            schedules = service.schedules()
+            self.assertTrue(any(a == b for a, b in schedules))

@@ -16,9 +16,13 @@ sys.path.insert(0, str(ROOT/'src'))
 from rbco.experiments.service_study import METHODS, run_cell
 
 FREEZE = 'af9f106c6126416559b3cf37144e7218b8036153'
+EXPOSURE_FREEZE = 'exposure-r1-1'
 PLAN = ROOT/'configs/confirmatory_plan.json'
 OUT = ROOT/'reports/service'
+EXPOSURE_PLAN = ROOT/'configs/exposure_plan.json'
+EXPOSURE_OUT = ROOT/'reports/service-exposure'
 ARCHIVE = 'cells.jsonl.gz'
+FROZEN_INPUT_DIGEST = '59c1d98d14c743f7d5a218e643b17079da8e8ece76e595c32a2b59d750528fa1'
 
 
 def encode(obj):
@@ -33,14 +37,16 @@ def git(*args):
     return subprocess.check_output(['git', *args], cwd=ROOT)
 
 
-def inputs():
-    plan = json.loads(PLAN.read_bytes())
-    files = [PLAN, ROOT/plan['protocol'], *sorted((ROOT/'src/rbco').rglob('*.py'))]
+def inputs(expected_digest: str | None = None, plan: Path = PLAN):
+    plan_path = Path(plan).resolve()
+    plan_doc = json.loads(plan_path.read_bytes())
+    protocol = plan_doc['protocol']
+    files = [plan_path, ROOT/protocol, *sorted((ROOT/'src/rbco').rglob('*.py'))]
     hashes = {p.relative_to(ROOT).as_posix(): digest(p.read_bytes()) for p in files}
-    if digest(encode(hashes)) != 'db6ec59b230a605efedde05faba2ef909cd6bd4ec811df271a2a0f4e638fc5e4':
+    if expected_digest is not None and digest(encode(hashes)) != expected_digest:
         raise ValueError('Frozen input digest mismatch')
-    keys = [(f, n, a, s) for f, sizes in plan['sizes'].items() for n, a, s in
-            product(sizes, plan['footholds'], range(plan['first_seed'], plan['first_seed']+plan['seed_count']))]
+    keys = [(f, n, a, s) for f, sizes in plan_doc['sizes'].items() for n, a, s in
+            product(sizes, plan_doc['footholds'], range(plan_doc['first_seed'], plan_doc['first_seed']+plan_doc['seed_count']))]
     return hashes, keys
 
 
@@ -77,9 +83,13 @@ def checkpoint(path, key, stamp):
     return cell
 
 
-def collect(work, out):
-    hashes, keys = inputs()
-    stamp = {'freeze': FREEZE, 'inputs': digest(encode(hashes)), 'runner': digest(Path(__file__).read_bytes()),
+def collect(work=None, out=None, plan=PLAN, freeze=FREEZE, expected_digest=None):
+    if work is None:
+        work = ROOT/'tmp/service-checkpoints'
+    if out is None:
+        out = OUT
+    hashes, keys = inputs(expected_digest=expected_digest, plan=plan)
+    stamp = {'freeze': freeze, 'inputs': digest(encode(hashes)), 'runner': digest(Path(__file__).read_bytes()),
              'python': platform.python_version(), 'platform': platform.platform(),
              'cpu_count': os.cpu_count(), 'cpu': platform.processor() or platform.machine()}
     work.mkdir(parents=True, exist_ok=True)
@@ -98,11 +108,11 @@ def collect(work, out):
     atomic(out/'manifest.json', json.dumps(manifest, indent=2, sort_keys=True).encode()+b'\n')
 
 
-def load(out=OUT, replay=False):
-    hashes, keys = inputs()
+def load(out=OUT, replay=False, plan=PLAN, freeze=FREEZE, expected_digest=None):
+    hashes, keys = inputs(expected_digest=expected_digest, plan=plan)
     m = json.loads((out/'manifest.json').read_bytes())
     blob = (out/ARCHIVE).read_bytes()
-    if (m['archive_sha256'] != digest(blob) or m['freeze'] != FREEZE
+    if (m['archive_sha256'] != digest(blob) or m['freeze'] != freeze
             or m['runner'] != digest(Path(__file__).read_bytes())
             or m['inputs'] != digest(encode(hashes)) or m['methods'] != list(METHODS)
             or m['cells'] != len(keys) or m['rows'] != len(keys)*len(METHODS)):
@@ -123,7 +133,9 @@ if __name__ == '__main__':
     parser.add_argument('--collect', action='store_true')
     parser.add_argument('--out', type=Path, default=OUT)
     parser.add_argument('--work', type=Path, default=ROOT/'tmp/service-checkpoints')
+    parser.add_argument('--plan', type=Path, default=PLAN)
+    parser.add_argument('--freeze', type=str, default=FREEZE)
     args = parser.parse_args()
     if args.collect:
-        collect(args.work, args.out)
-    print('Verified cells:', len(load(args.out, replay=True)))
+        collect(args.work, args.out, args.plan, args.freeze)
+    print('Verified cells:', len(load(args.out, replay=True, plan=args.plan, freeze=args.freeze)))

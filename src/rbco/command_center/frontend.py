@@ -242,6 +242,12 @@ function renderOtherViews(event) {
   addText(byId('decision'), 'div', 'selection proven: ' + event.selection_proven);
   addText(byId('decision'), 'div', 'protected event observed: ' + (event.protected_event_observed ? 'yes' : 'no'));
   if (event.fallback_reason) { addText(byId('decision'), 'p', event.fallback_reason, 'warn'); }
+  if (event.critical_task_fallback) {
+    addText(byId('decision'), 'p',
+      'critical-task fallback: preserved ' +
+      (event.critical_task || []).map(pair => pair.join(':')).join(', '),
+      'warn');
+  }
   const header = state.eventLog.header, run = header.run_metadata;
   byId('provenance').textContent = JSON.stringify({
     event_log: state.eventLog.event_id,

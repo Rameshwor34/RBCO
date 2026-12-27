@@ -1,5 +1,6 @@
 """Receding-horizon decisions are repeated, bounded and observable."""
 
+from dataclasses import replace
 from fractions import Fraction
 import unittest
 
@@ -51,6 +52,26 @@ class TestRecedingHorizonController(unittest.TestCase):
             "no candidate schedule met the risk budget",
         )
         self.assertEqual(result.steps[0].task_utility, Fraction(1))
+        self.assertTrue(result.steps[0].critical_task_fallback)
+        self.assertEqual(
+            result.steps[0].critical_task,
+            tuple(sorted(problem.task_grant_options[0])),
+        )
+        self.assertTrue(result.steps[0].critical_task)
+
+    def test_budget_failure_without_a_critical_task_stays_generic(self):
+        problem = replace(
+            problem_for_scenario(chain_scenario(length=2)),
+            critical_task_options=None,
+        )
+        result = run_receding_horizon(
+            problem,
+            risk_budget=Fraction(0),
+            seed=0,
+        )
+        self.assertEqual(result.steps[0].controller_status, "fallback_budget")
+        self.assertIsNone(result.steps[0].critical_task)
+        self.assertFalse(result.steps[0].critical_task_fallback)
 
     def test_schedule_limit_falls_back_to_a_certified_one_step_choice(self):
         problem = problem_for_scenario(mesh_scenario(agents=3, horizon=2))

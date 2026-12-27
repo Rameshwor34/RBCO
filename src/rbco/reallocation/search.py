@@ -68,6 +68,7 @@ class ReallocationProblem:
     initial_compromised_node_ids: frozenset[str]
     candidates: tuple[tuple[CapabilityAllocation, ...], ...]
     task_grant_options: tuple[frozenset[tuple[str, str]], ...] | None = None
+    critical_task_options: tuple[frozenset[tuple[str, str]], ...] | None = None
     static_candidates: tuple[CapabilityAllocation, ...] | None = None
     initial_allocation: CapabilityAllocation | None = None
 
@@ -128,6 +129,21 @@ class ReallocationProblem:
                         f"requirement at transition {time_index}."
                     )
 
+        critical_options = self.critical_task_options
+        if critical_options is not None:
+            critical_options = tuple(frozenset(group) for group in critical_options)
+            if len(critical_options) != self.graph.horizon:
+                raise ValueError(
+                    "critical_task_options must supply one requirement set "
+                    f"per transition; got {len(critical_options)} for horizon "
+                    f"{self.graph.horizon}."
+                )
+            for time_index, options in enumerate(critical_options):
+                if not options:
+                    raise ValueError(
+                        f"Transition {time_index} has no critical task grant options."
+                    )
+
         fixed = self.static_candidates
         if fixed is not None:
             fixed = tuple(fixed)
@@ -163,6 +179,7 @@ class ReallocationProblem:
 
         object.__setattr__(self, "candidates", candidates)
         object.__setattr__(self, "task_grant_options", task_options)
+        object.__setattr__(self, "critical_task_options", critical_options)
         object.__setattr__(self, "static_candidates", fixed)
         object.__setattr__(self, "initial_allocation", initial)
         object.__setattr__(

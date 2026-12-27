@@ -3,11 +3,11 @@
   "bytes_raw": 3469763,
   "bytes_stored": 283639,
   "cells": 800,
-  "completed": "2026-12-13T05:34:17.240772+00:00",
+  "completed": "2026-12-20T09:40:30.197617+00:00",
   "cpu": "x86_64",
   "cpu_count": 2,
   "freeze": "af9f106c6126416559b3cf37144e7218b8036153",
-  "inputs": "db6ec59b230a605efedde05faba2ef909cd6bd4ec811df271a2a0f4e638fc5e4",
+  "inputs": "acab7e1bdf00369c46354f109acb18ed32c9535ab1afa80d64fc658a9eaf9d3c",
   "methods": [
     "static",
     "degree-hardening",
@@ -29,7 +29,7 @@
   "platform": "Linux-6.1.158+-x86_64-with-glibc2.36",
   "python": "3.11.2",
   "rows": 12800,
-  "runner": "013af54eee859005dbe6cd8a2528acaab8462786fa4ea9566f76f27d121857c7",
+  "runner": "b8aa5c5c2959d1f2059680a26947be15cd17b11cca73e1370becf9fbe9defc07",
   "schema": "service-v2",
   "scientific_sha256": "f1d1849aaf7cbb3ace3e2d58a412403065d33f792da03171e6f37cd73b47cb39",
   "source": "af9f106c6126416559b3cf37144e7218b8036153"

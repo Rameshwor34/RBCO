@@ -1,6 +1,7 @@
 """Stored controller events retain backend state and bind their bytes."""
 
 import json
+from fractions import Fraction
 from pathlib import Path
 import tempfile
 import unittest
@@ -8,7 +9,7 @@ import unittest
 from rbco.experiments.runner import problem_for_scenario
 from rbco.reallocation.controller import run_receding_horizon
 from rbco.reallocation.events import read_event_log, write_event_log
-from rbco.scenarios import mesh_scenario
+from rbco.scenarios import chain_scenario, mesh_scenario
 
 
 class TestReallocationEventLog(unittest.TestCase):
@@ -44,6 +45,17 @@ class TestReallocationEventLog(unittest.TestCase):
         self.assertEqual(
             loaded.events[0]["grants"],
             [list(grant) for grant in sorted(self.result.steps[0].allocation.grants)],
+        )
+
+    def test_critical_task_fallback_is_stored_and_reloaded(self):
+        problem = problem_for_scenario(chain_scenario(length=2))
+        result = run_receding_horizon(problem, risk_budget=Fraction(0), seed=0)
+        write_event_log(self.path, problem, result)
+        loaded = read_event_log(self.path)
+        self.assertTrue(loaded.events[0]["critical_task_fallback"])
+        self.assertEqual(
+            loaded.events[0]["critical_task"],
+            [list(grant) for grant in sorted(problem.task_grant_options[0])],
         )
 
     def test_corrupt_json_and_changed_event_are_rejected(self):

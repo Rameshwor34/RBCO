@@ -19,7 +19,8 @@ class TaskProxyTests(unittest.TestCase):
         # Family -> (seed, dynamic schedule count, minimal fixed count)
         cases = {
             'chain': (0, 1, 1), 'fanout': (0, 1, 1), 'layered': (0, 1, 1),
-            'mesh': (0, 9, 3), 'erdos-renyi': (1, 6, 2),
+            'mesh': (0, 9, 3), 'exposure': (0, 16, 4),
+            'erdos-renyi': (1, 6, 2),
             'barabasi-albert': (0, 16, 4), 'watts-strogatz': (0, 16, 4),
             'stochastic-block': (0, 12, 3),
         }
